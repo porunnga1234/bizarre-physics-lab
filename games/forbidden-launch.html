@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CASE 03 — 絶対に押してはいけないロケット発射管制室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23181a1d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23d9362e'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(24, 27, 32, 0.84);
+    --panel-border: rgba(255, 255, 255, 0.14);
+    --ivory: #f3f1ec;
+    --muted: rgba(243, 241, 236, 0.65);
+    --amber: #f0a830;
+    --red: #dc352e;
+    --red-bright: #ff473e;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #87b3d4;
+    color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #gl-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 62%, rgba(12, 16, 22, 0.34) 100%);
+    z-index: 2;
+  }
+
+  .hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 20px 18px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .plaque {
+    pointer-events: auto;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 11px 15px;
+    max-width: 340px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
+
+  .plaque-meta {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--amber);
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .plaque-title {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin: 0;
+  }
+
+  .plaque-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 4px 0 0;
+    line-height: 1.45;
+  }
+
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    text-align: right;
+    min-width: 92px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+  }
+
+  .stat-value {
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .stat-value.budget {
+    color: #ff7a6b;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: 5px;
+    height: 32px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: var(--ivory);
+    font-size: 11px;
+    font-weight: 500;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(45, 50, 58, 0.94);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn.active {
+    background: var(--amber);
+    color: #16181c;
+    border-color: var(--amber);
+  }
+
+  /* Radio Chatter Toast */
+  .radio-wrap {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: min(490px, 88vw);
+  }
+
+  .radio-box {
+    background: rgba(18, 21, 26, 0.9);
+    border: 1px solid rgba(240, 168, 48, 0.35);
+    color: #f6f4ef;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .radio-box.hidden {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  /* Bottom Control Console */
+  .hud-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .console-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .mod-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mod-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+    height: 58px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ivory);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mod-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+  }
+
+  .mod-btn.active {
+    background: rgba(240, 168, 48, 0.22);
+    border-color: var(--amber);
+    color: #ffd58a;
+  }
+
+  .mod-name {
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  .mod-state {
+    font-family: "SF Mono", monospace;
+    font-size: 9px;
+    color: var(--amber);
+    margin-top: 1px;
+  }
+
+  /* THE FORBIDDEN BIG RED LAUNCH BUTTON */
+  .launch-housing {
+    position: relative;
+    width: 112px;
+    height: 62px;
+    border-radius: 8px;
+    background: repeating-linear-gradient(
+      -45deg,
+      #e2a829,
+      #e2a829 7px,
+      #1b1d21 7px,
+      #1b1d21 14px
+    );
+    padding: 4px;
+    flex-shrink: 0;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  .launch-btn {
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #ef4339 0%, #b51f18 100%);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), 0 4px 0 #74120d;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
+  }
+
+  .launch-btn:active {
+    transform: translateY(3px);
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.2), 0 1px 0 #74120d;
+  }
+
+  .launch-btn small {
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.88;
+    letter-spacing: 0.04em;
+  }
+
+  .safety-cover {
+    position: absolute;
+    inset: 3px;
+    border-radius: 5px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(210, 45, 35, 0.24));
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+    transform-origin: top center;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  }
+
+  .safety-cover.open {
+    transform: perspective(260px) rotateX(108deg);
+    opacity: 0.18;
+    pointer-events: none;
+  }
+
+  .hint-line {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(18, 22, 28, 0.65);
+    backdrop-filter: blur(8px);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  /* Intro Curtain */
+  .intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(16, 20, 26, 0.86);
+    backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+
+  .intro-overlay.dismissed {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-card {
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    padding: 36px 30px 30px;
+    background: rgba(24, 28, 34, 0.96);
+    border: 1px solid rgba(240, 168, 48, 0.3);
+    border-radius: 6px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  }
+
+  .intro-tag {
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    color: var(--amber);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .intro-title {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 23px;
+    line-height: 1.45;
+    margin: 0 0 14px;
+  }
+
+  .intro-desc {
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--muted);
+    margin: 0 0 24px;
+  }
+
+  .intro-btn {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 13px 34px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(220, 53, 46, 0.38);
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+
+  .intro-btn:hover {
+    background: var(--red-bright);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 720px) {
+    .hud { padding: 10px; }
+    .plaque { max-width: 185px; padding: 8px 10px; }
+    .plaque-title { font-size: 12px; }
+    .plaque-sub, .hint-line { display: none; }
+    .radio-wrap { top: 82px; }
+    .radio-box { font-size: 11px; white-space: normal; }
+    .mod-btn { min-width: 64px; height: 52px; }
+    .launch-housing { width: 96px; height: 54px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+<div class="vignette"></div>
+
+<div class="intro-overlay" id="intro-overlay">
+  <div class="intro-card">
+    <div class="intro-tag">CASE 03 — ORBITAL LAUNCH COMPLEX</div>
+    <h1 class="intro-title">絶対に押してはいけない<br>ロケット発射管制室</h1>
+    <p class="intro-desc">
+      総工費380億円の多段式ロケットが最終点検中です。<br>
+      赤い安全カバーを開けたり、発射台を傾けたり、<br>
+      ブースターを片側だけ増設したりして発射しないでください。
+    </p>
+    <button class="intro-btn" id="enter-btn">管制室に入る</button>
+  </div>
+</div>
+
+<div class="radio-wrap">
+  <div class="radio-box" id="radio-box">管制官「指令官、その赤いカバーは絶対に開けないでください。」</div>
+</div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:10px;font-weight:600;letter-spacing:0.06em;color:#f3f1ec;text-decoration:none;border:1px solid rgba(255,255,255,0.22);border-radius:3px;padding:2px 7px;margin-bottom:6px;opacity:0.82;">← 一覧へ</a>
+      <div class="plaque-meta">
+        <span>LAUNCH PAD 03</span>
+        <span>•</span>
+        <span id="pad-status">STANDBY</span>
+      </div>
+      <h2 class="plaque-title">絶対に押してはいけないロケット発射管制室</h2>
+      <p class="plaque-sub">3Dロケット飛行力学・推力偏向・非対称トルク・爆発破片物理。発射台を改造して好きなだけ誤射できます。</p>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Launches</span>
+          <span class="stat-value" id="stat-launches">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Budget Burned</span>
+          <span class="stat-value budget" id="stat-budget">¥0億</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-reset" title="新しい機体を搬入 (Space)">新機体搬入</button>
+        <button class="icon-btn" id="btn-cam" title="カメラ切替">視点</button>
+        <button class="icon-btn active" id="btn-sound" title="音声オン/オフ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h2M6 8v8M10 5v14M14 9v6M18 7v10M22 12h-1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="console-bar">
+      <div class="mod-group" id="mod-group"></div>
+      <div class="launch-housing">
+        <button class="launch-btn" id="launch-btn">
+          LAUNCH
+          <small>点火発射</small>
+        </button>
+        <div class="safety-cover" id="safety-cover">安全カバー</div>
+      </div>
+    </div>
+    <div class="hint-line">安全カバーをクリックして解除 → LAUNCHで発射 ／ 左または右ドラッグでカメラ回転 ／ Spaceで新機体搬入</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PROCEDURAL ROCKET ROAR, EXPLOSION & CONSOLE CLICK AUDIO
+  // =========================================================================
+  class RocketAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.44;
+      this.master.connect(this.ctx.destination);
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    click(high = true) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(high ? 1400 : 520, now);
+      o.frequency.exponentialRampToValueAtTime(high ? 620 : 180, now + 0.035);
+      g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.045);
+    }
+    alarmBeep() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(880, now);
+      o.frequency.setValueAtTime(660, now + 0.12);
+      g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.3);
+    }
+    roar(dur = 2.6) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const env = Math.min(1, t * 8) * Math.pow(1 - t, 0.8);
+        d[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(420, now);
+      filt.frequency.linearRampToValueAtTime(920, now + 0.4);
+      filt.frequency.exponentialRampToValueAtTime(180, now + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.55, now); g.gain.exponentialRampToValueAtTime(0.01, now + dur);
+      src.connect(filt); filt.connect(g); g.connect(this.master);
+      src.start(now);
+    }
+    explode(power = 1.0) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      // Sub-bass boom
+      const o = this.ctx.createOscillator(), og = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(110, now);
+      o.frequency.exponentialRampToValueAtTime(24, now + 0.65);
+      og.gain.setValueAtTime(Math.min(0.8, 0.55 * power), now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+      o.connect(og); og.connect(this.master); o.start(now); o.stop(now + 0.72);
+      // Crackle roar
+      const dur = 1.1;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+      const s = this.ctx.createBufferSource(); s.buffer = buf;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1600, now); f.frequency.exponentialRampToValueAtTime(140, now + dur);
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.5 * power, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      s.connect(f); f.connect(g); g.connect(this.master); s.start(now);
+    }
+  }
+  const audio = new RocketAudio();
+
+  // =========================================================================
+  // 2. MATRIX & QUATERNION MATH
+  // =========================================================================
+  const M4 = {
+    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+    multiply(out, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+      const a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      for (let i = 0; i < 4; i++) {
+        const b0=b[i*4], b1=b[i*4+1], b2=b[i*4+2], b3=b[i*4+3];
+        out[i*4]   = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+        out[i*4+1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+        out[i*4+2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+        out[i*4+3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+      }
+      return out;
+    },
+    perspective(out, fovy, aspect, near, far) {
+      const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+      out.fill(0);
+      out[0]=f/aspect; out[5]=f; out[10]=(far+near)*nf; out[11]=-1; out[14]=2*far*near*nf;
+      return out;
+    },
+    ortho(out, l, r, b, t, n, f) {
+      const lr=1/(l-r), bt=1/(b-t), nf=1/(n-f);
+      out.fill(0);
+      out[0]=-2*lr; out[5]=-2*bt; out[10]=2*nf; out[12]=(l+r)*lr; out[13]=(t+b)*bt; out[14]=(f+n)*nf; out[15]=1;
+      return out;
+    },
+    lookAt(out, eye, target, up) {
+      let zx=eye[0]-target[0], zy=eye[1]-target[1], zz=eye[2]-target[2];
+      let len=Math.hypot(zx,zy,zz)||1; zx/=len; zy/=len; zz/=len;
+      let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+      len=Math.hypot(xx,xy,xz)||1; xx/=len; xy/=len; xz/=len;
+      const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      out[15]=1;
+      return out;
+    },
+    compose(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+      const cx=Math.cos(rx), sxr=Math.sin(rx), cy=Math.cos(ry), syr=Math.sin(ry), cz=Math.cos(rz), szr=Math.sin(rz);
+      out[0]=(cy*cz+syr*sxr*szr)*sx; out[1]=(cx*szr)*sx; out[2]=(-syr*cz+cy*sxr*szr)*sx; out[3]=0;
+      out[4]=(-cy*szr+syr*sxr*cz)*sy; out[5]=(cx*cz)*sy; out[6]=(syr*szr+cy*sxr*cz)*sy; out[7]=0;
+      out[8]=(syr*cx)*sz; out[9]=(-sxr)*sz; out[10]=(cy*cx)*sz; out[11]=0;
+      out[12]=tx; out[13]=ty; out[14]=tz; out[15]=1;
+      return out;
+    },
+    composeQuat(out, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz) {
+      const x2=qx+qx, y2=qy+qy, z2=qz+qz;
+      const xx=qx*x2, xy=qx*y2, xz=qx*z2, yy=qy*y2, yz=qy*z2, zz=qz*z2, wx=qw*x2, wy=qw*y2, wz=qw*z2;
+      out[0]=(1-(yy+zz))*sx; out[1]=(xy+wz)*sx; out[2]=(xz-wy)*sx; out[3]=0;
+      out[4]=(xy-wz)*sy; out[5]=(1-(xx+zz))*sy; out[6]=(yz+wx)*sy; out[7]=0;
+      out[8]=(xz+wy)*sz; out[9]=(yz-wx)*sz; out[10]=(1-(xx+yy))*sz; out[11]=0;
+      out[12]=tx; out[13]=ty; out[14]=tz; out[15]=1;
+      return out;
+    }
+  };
+
+  // =========================================================================
+  // 3. WEBGL2 COASTAL LAUNCH COMPLEX ENGINE
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) { document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>'; return; }
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  const shadowProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    uniform mat4 uLightVP, uModel;
+    void main() { gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }`,
+    `#version 300 es
+    precision highp float; void main() {}`
+  );
+
+  const mainProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    layout(location=2) in vec2 aUV;
+    uniform mat4 uVP, uLightVP, uModel;
+    out vec3 vWorldPos, vNorm;
+    out vec2 vUV;
+    out vec4 vLightPos;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vNorm = normalize(mat3(uModel) * aNorm);
+      vUV = aUV;
+      vLightPos = uLightVP * wp;
+      gl_Position = uVP * wp;
+    }`,
+    `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos, vNorm;
+    in vec2 vUV;
+    in vec4 vLightPos;
+    uniform sampler2D uShadowMap;
+    uniform vec3 uCamPos, uLightPos;
+    uniform vec4 uColor;
+    uniform vec4 uMat; // x: rough, y: metal/spec, z: emissive, w: patternId
+    uniform float uTime;
+    out vec4 fragColor;
+
+    float calcShadow(vec4 lp, vec3 N, vec3 L) {
+      vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
+      if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 0.0;
+      float bias = max(0.0025 * (1.0 - dot(N, L)), 0.001);
+      float sh = 0.0;
+      vec2 t = 1.0 / vec2(1024.0);
+      for (int x=-1; x<=1; x++) for (int y=-1; y<=1; y++)
+        sh += (p.z - bias > texture(uShadowMap, p.xy + vec2(x,y)*t*1.5).r) ? 1.0 : 0.0;
+      return sh / 9.0;
+    }
+
+    void main() {
+      vec3 N = normalize(vNorm);
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L = normalize(uLightPos - vWorldPos);
+      vec3 H = normalize(L + V);
+
+      vec3 base = uColor.rgb;
+      float rough = uMat.x, emis = uMat.z;
+      int pat = int(uMat.w + 0.5);
+
+      if (pat == 1) {
+        // Concrete launch apron with expansion joints & yellow blast zone circle
+        vec2 g = fract(vWorldPos.xz * 0.28);
+        float seam = smoothstep(0.01, 0.02, g.x) * smoothstep(0.01, 0.02, g.y);
+        float r = length(vWorldPos.xz);
+        float ring = smoothstep(0.18, 0.06, abs(r - 4.4));
+        float stripe = step(0.5, fract(atan(vWorldPos.z, vWorldPos.x) * 6.0));
+        base *= (0.90 + 0.10 * seam);
+        base = mix(base, vec3(0.92, 0.72, 0.16), ring * (0.4 + 0.6 * stripe));
+      } else if (pat == 2) {
+        // Sparkling sunlit ocean waves
+        float w1 = sin(vWorldPos.x * 0.45 + uTime * 1.4) * cos(vWorldPos.z * 0.35 - uTime * 1.1);
+        float w2 = sin(vWorldPos.x * 1.2 - uTime * 2.1 + vWorldPos.z * 0.8) * 0.5;
+        base += vec3(0.05, 0.09, 0.11) * (w1 + w2);
+      } else if (pat == 3) {
+        // Red & white rocket stripe band
+        float band = step(0.45, fract(vUV.y * 4.0));
+        base = mix(vec3(0.95, 0.94, 0.92), vec3(0.82, 0.20, 0.16), band * step(0.62, vUV.y) * step(vUV.y, 0.86));
+      }
+
+      float ndl = max(dot(N, L), 0.0);
+      float sh = calcShadow(vLightPos, N, L);
+      float lit = 1.0 - sh * 0.52;
+
+      vec3 hemi = mix(vec3(0.46, 0.50, 0.54), vec3(0.84, 0.92, 1.0), N.y * 0.5 + 0.5) * 0.52;
+      float spec = pow(max(dot(N, H), 0.0), mix(140.0, 12.0, rough)) * mix(1.0, 0.1, rough) * lit;
+
+      vec3 col = base * (hemi + vec3(1.0, 0.96, 0.88) * ndl * 0.95 * lit) + vec3(1.0, 0.98, 0.93) * spec + base * emis;
+
+      float dist = length(uCamPos - vWorldPos);
+      vec3 skyFog = vec3(0.64, 0.80, 0.92);
+      col = mix(col, skyFog, clamp((dist - 24.0) / 72.0, 0.0, 0.78));
+      col = col / (col + vec3(0.82)) * 1.46;
+      fragColor = vec4(col, uColor.a);
+    }`
+  );
+
+  // Shadow map
+  const SHADOW_SIZE = 1024;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  const sLoc = { uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'), uModel: gl.getUniformLocation(shadowProg, 'uModel') };
+  const mLoc = {
+    uVP: gl.getUniformLocation(mainProg, 'uVP'), uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
+    uModel: gl.getUniformLocation(mainProg, 'uModel'), uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
+    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'), uLightPos: gl.getUniformLocation(mainProg, 'uLightPos'),
+    uColor: gl.getUniformLocation(mainProg, 'uColor'), uMat: gl.getUniformLocation(mainProg, 'uMat'),
+    uTime: gl.getUniformLocation(mainProg, 'uTime'),
+  };
+
+  function uploadMesh(pos, norm, uv, idx) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    [[0, pos, 3], [1, norm, 3], [2, uv, 2]].forEach(([loc, arr, sz]) => {
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+    });
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length };
+  }
+
+  function createBoxMesh() {
+    const h = 0.5;
+    const faces = [
+      { n:[0,0,1],  v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]] },
+      { n:[0,0,-1], v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]] },
+      { n:[0,1,0],  v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]] },
+      { n:[0,-1,0], v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]] },
+      { n:[1,0,0],  v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]] },
+      { n:[-1,0,0], v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]] },
+    ];
+    const p=[], n=[], u=[], i=[];
+    faces.forEach((f, fi) => {
+      f.v.forEach((pt, pi) => { p.push(...pt); n.push(...f.n); u.push(pi===1||pi===2?1:0, pi>=2?1:0); });
+      const o = fi*4; i.push(o,o+1,o+2, o,o+2,o+3);
+    });
+    return uploadMesh(p, n, u, i);
+  }
+
+  function createSphereMesh(segs=18, rings=12) {
+    const p=[], n=[], u=[], i=[];
+    for (let y=0; y<=rings; y++) {
+      const phi = (y/rings)*Math.PI;
+      for (let x=0; x<=segs; x++) {
+        const th = (x/segs)*Math.PI*2;
+        const nx=Math.sin(phi)*Math.cos(th), ny=Math.cos(phi), nz=Math.sin(phi)*Math.sin(th);
+        p.push(nx,ny,nz); n.push(nx,ny,nz); u.push(x/segs, y/rings);
+      }
+    }
+    for (let y=0; y<rings; y++) for (let x=0; x<segs; x++) {
+      const a=y*(segs+1)+x, b=a+segs+1; i.push(a,a+1,b, b,a+1,b+1);
+    }
+    return uploadMesh(p, n, u, i);
+  }
+
+  function createLatheMesh(pts, segs=22) {
+    const p=[], n=[], u=[], i=[];
+    for (let k=0; k<pts.length; k++) {
+      const [r, y] = pts[k];
+      const pv = pts[Math.max(0,k-1)], nx = pts[Math.min(pts.length-1,k+1)];
+      let nr = nx[1]-pv[1], ny = -(nx[0]-pv[0]);
+      const l = Math.hypot(nr, ny) || 1; nr/=l; ny/=l;
+      for (let s=0; s<=segs; s++) {
+        const a = (s/segs)*Math.PI*2, ca = Math.cos(a), sa = Math.sin(a);
+        p.push(r*ca, y, r*sa); n.push(nr*ca, ny, nr*sa); u.push(s/segs, k/(pts.length-1));
+      }
+    }
+    for (let k=0; k<pts.length-1; k++) for (let s=0; s<segs; s++) {
+      const a=k*(segs+1)+s, b=a+segs+1; i.push(a,b,a+1, a+1,b,b+1);
+    }
+    return uploadMesh(p, n, u, i);
+  }
+
+  const MESH = {
+    box: createBoxMesh(),
+    sphere: createSphereMesh(),
+    cylinder: createLatheMesh([[0.001,-0.5],[1,-0.5],[1,0.5],[0.001,0.5]], 20),
+    // Sleek Multi-Stage Orbital Rocket Mesh (origin at COM y=0, total height 6.0, nozzle at -2.7, nose at +3.3)
+    rocket: createLatheMesh([
+      [0.001, -2.70],
+      [0.44,  -2.70], // Engine bell
+      [0.24,  -2.20],
+      [0.46,  -2.10], // First stage body
+      [0.46,   0.85],
+      [0.48,   0.92], // Interstage ring
+      [0.44,   1.00], // Second stage
+      [0.44,   2.15],
+      [0.49,   2.25], // Fairing flare
+      [0.46,   2.75],
+      [0.26,   3.15],
+      [0.001,  3.35], // Nosecone tip
+    ], 24),
+  };
+
+  // =========================================================================
+  // 4. ROCKET FLIGHT DYNAMICS & LAUNCHPAD SIMULATION STATE
+  // =========================================================================
+  const state = {
+    time: 0,
+    launches: 0,
+    budgetOku: 0, // in 億円
+    coverOpen: false,
+    // Modifiers (absurd launch sabotages!)
+    padTiltDeg: 0,     // 0, 15, 32, 48
+    asymBooster: false,// One-sided extra booster -> corkscrew spiral!
+    overfuel: false,   // 300% hyper-volatile fuel -> violent shake & Mach-10 explosion!
+    salvoMode: false,  // 5-rocket battery!
+
+    rockets: [],
+    debris: [],
+    particles: [],
+    engineers: [],
+    gantrySwing: 0,
+    shake: 0,
+    slowMo: 0,
+    radioTimer: 0,
+    autoReloadTimer: 0,
+
+    camPreset: 0,
+    camYaw: 0.48,
+    camPitch: 0.24,
+    camDist: 17.5,
+    targetYaw: 0.48,
+    targetPitch: 0.24,
+    targetDist: 17.5,
+    camTarget: [0, 3.6, 0],
+    camPos: [8, 7, 15],
+  };
+
+  const CAM_PRESETS = [
+    { yaw: 0.48, pitch: 0.24, dist: 17.5 },
+    { yaw: -0.55, pitch: 0.16, dist: 14.5 },
+    { yaw: 0.08, pitch: 0.52, dist: 22.0 },
+    { yaw: 1.45, pitch: 0.20, dist: 16.0 },
+  ];
+
+  // Spawn tiny panicked 3D flight engineers on the apron
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.5;
+    state.engineers.push({
+      x: Math.cos(a) * 5.2, z: Math.sin(a) * 5.2,
+      homeX: Math.cos(a) * 5.2, homeZ: Math.sin(a) * 5.2,
+      vx: 0, vz: 0, phase: Math.random() * 6
+    });
+  }
+
+  const radioEl = document.getElementById('radio-box');
+  function sayRadio(txt) {
+    radioEl.textContent = `管制官「${txt}」`;
+    radioEl.classList.remove('hidden');
+    state.radioTimer = 4.6;
+  }
+
+  function quatFromZAngle(rad) {
+    return [0, 0, Math.sin(rad * 0.5), Math.cos(rad * 0.5)];
+  }
+
+  function rocketBasis(r) {
+    const qx=r.qx, qy=r.qy, qz=r.qz, qw=r.qw;
+    const x2=qx+qx, y2=qy+qy, z2=qz+qz;
+    const xx=qx*x2, xy=qx*y2, xz=qx*z2, yy=qy*y2, yz=qy*z2, zz=qz*z2, wx=qw*x2, wy=qw*y2, wz=qw*z2;
+    r.R[0]=1-(yy+zz); r.R[1]=xy-wz; r.R[2]=xz+wy;
+    r.R[3]=xy+wz;     r.R[4]=1-(xx+zz); r.R[5]=yz-wx;
+    r.R[6]=xz-wy;     r.R[7]=yz+wx;     r.R[8]=1-(xx+yy);
+  }
+
+  function makeRocket(x, z, tiltDeg, asym, overfuel, delay = 0) {
+    const rad = -(tiltDeg * Math.PI) / 180;
+    const q = quatFromZAngle(rad);
+    const r = {
+      x, y: 2.85, z,
+      vx: 0, vy: 0, vz: 0,
+      qx: q[0], qy: q[1], qz: q[2], qw: q[3],
+      wx: 0, wy: 0, wz: 0,
+      R: new Float32Array(9),
+      ignited: false,
+      igniteDelay: delay,
+      fuel: overfuel ? 2.4 : 4.2,
+      maxFuel: overfuel ? 2.4 : 4.2,
+      asym,
+      overfuel,
+      dead: false,
+      flightTime: 0,
+    };
+    rocketBasis(r);
+    return r;
+  }
+
+  function loadPadRockets() {
+    state.rockets = [];
+    state.gantrySwing = 0;
+    state.autoReloadTimer = 0;
+    document.getElementById('pad-status').textContent = state.coverOpen ? 'ARMED!' : 'STANDBY';
+    if (state.salvoMode) {
+      const offsets = [[-2.6, 0], [-1.3, -1.1], [0, 0], [1.3, 1.1], [2.6, 0]];
+      offsets.forEach(([ox, oz], idx) => {
+        state.rockets.push(makeRocket(ox, oz, state.padTiltDeg, state.asymBooster, state.overfuel, idx * 0.22));
+      });
+    } else {
+      state.rockets.push(makeRocket(0, 0, state.padTiltDeg, state.asymBooster, state.overfuel, 0));
+    }
+  }
+
+  function spawnExplosion(x, y, z, power = 1.0) {
+    audio.explode(power);
+    state.shake = Math.min(0.65, state.shake + 0.35 * power);
+    state.slowMo = Math.max(state.slowMo, 0.22);
+    // Fireball & smoke cloud particles
+    for (let i = 0; i < 38; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const elev = (Math.random() - 0.15) * Math.PI * 0.8;
+      const spd = (2.5 + Math.random() * 11.5) * power;
+      const isFire = i < 20;
+      state.particles.push({
+        x: x + (Math.random()-0.5)*0.8,
+        y: Math.max(0.2, y + (Math.random()-0.5)*0.8),
+        z: z + (Math.random()-0.5)*0.8,
+        vx: Math.cos(a) * Math.cos(elev) * spd,
+        vy: Math.abs(Math.sin(elev)) * spd + (isFire ? 2.0 : 3.5),
+        vz: Math.sin(a) * Math.cos(elev) * spd,
+        r: isFire ? (0.45 + Math.random()*0.75)*power : (0.6 + Math.random()*1.1)*power,
+        life: isFire ? (0.45 + Math.random()*0.45) : (1.5 + Math.random()*1.6),
+        maxLife: isFire ? 0.9 : 3.1,
+        type: isFire ? 'fire' : 'smoke',
+      });
+    }
+    // Tumbling 3D metal fuselage debris
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = (4 + Math.random() * 11) * power;
+      state.debris.push({
+        x, y: Math.max(0.4, y), z,
+        vx: Math.cos(a)*spd, vy: 5 + Math.random()*10*power, vz: Math.sin(a)*spd,
+        rx: Math.random()*6, ry: Math.random()*6, rz: Math.random()*6,
+        avx: (Math.random()-0.5)*14, avy: (Math.random()-0.5)*14,
+        sx: 0.25 + Math.random()*0.45, sy: 0.4 + Math.random()*0.8, sz: 0.2 + Math.random()*0.35,
+        col: i % 3 === 0 ? [0.82, 0.22, 0.18] : [0.88, 0.88, 0.86],
+        life: 6.0,
+      });
+    }
+    if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+    if (state.debris.length > 70) state.debris.splice(0, state.debris.length - 70);
+  }
+
+  function triggerLaunch() {
+    if (!state.coverOpen) {
+      sayRadio('安全カバーが閉じています。そのまま閉じておいてください！');
+      return;
+    }
+    const waiting = state.rockets.filter(r => !r.ignited && !r.dead);
+    if (waiting.length === 0) {
+      loadPadRockets();
+      return;
+    }
+    audio.init();
+    audio.roar(2.8);
+    state.launches += waiting.length;
+    state.budgetOku += waiting.length * (state.overfuel ? 640 : 380);
+    document.getElementById('stat-launches').textContent = state.launches;
+    document.getElementById('stat-budget').textContent = `¥${state.budgetOku.toLocaleString()}億`;
+    document.getElementById('pad-status').textContent = 'IGNITION!';
+
+    waiting.forEach(r => { r.ignited = true; });
+    state.shake = Math.max(state.shake, 0.25);
+
+    if (state.asymBooster) sayRadio('ブースターが片側しか点火していません！ 誰ですか設計図を書き換えたのは！');
+    else if (state.padTiltDeg >= 30) sayRadio(`発射台が${state.padTiltDeg}°傾いたまま点火しました！！ 水平に飛んでいきます！！`);
+    else if (state.overfuel) sayRadio('燃料300%で点火！？ 機体が耐えられません！！');
+    else if (state.salvoMode) sayRadio('5機同時発射は予算委員会が黙っていませんよ！！');
+    else sayRadio('ああっ！ 押してしまいましたね！！ 全員退避！！');
+  }
+
+  function callOrbitalDrop() {
+    audio.init();
+    audio.alarmBeep();
+    // Spawn blazing incoming re-entry capsule from high sky aimed at the launchpad!
+    const r = {
+      x: (Math.random()-0.5)*8, y: 34, z: (Math.random()-0.5)*6,
+      vx: 0, vy: -22, vz: 0,
+      qx: 0, qy: 0, qz: 1, qw: 0,
+      wx: 3, wy: 2, wz: 4,
+      R: new Float32Array(9),
+      ignited: true, igniteDelay: 0, fuel: 0, maxFuel: 1,
+      asym: false, overfuel: true, dead: false, flightTime: 0, isMeteor: true,
+    };
+    r.vx = -r.x * 0.65; r.vz = -r.z * 0.65;
+    rocketBasis(r);
+    state.rockets.push(r);
+    state.budgetOku += 920;
+    document.getElementById('stat-budget').textContent = `¥${state.budgetOku.toLocaleString()}億`;
+    sayRadio('衛星軌道から何か落ちてきます！！ 誰ですか帰還コマンドを押したのは！！');
+  }
+
+  function stepSim(dt) {
+    let anyActive = false;
+
+    for (const r of state.rockets) {
+      if (r.dead) continue;
+      anyActive = true;
+      rocketBasis(r);
+
+      if (!r.ignited) {
+        // Keep aligned to current pad tilt while waiting on pad
+        const rad = -(state.padTiltDeg * Math.PI) / 180;
+        const q = quatFromZAngle(rad);
+        r.qx = q[0]; r.qy = q[1]; r.qz = q[2]; r.qw = q[3];
+        r.asym = state.asymBooster;
+        r.overfuel = state.overfuel;
+        // Overfuel cryogenic steam venting
+        if (r.overfuel && Math.random() < 0.35) {
+          state.particles.push({
+            x: r.x + (Math.random()-0.5)*0.9, y: 2.2 + Math.random()*2.5, z: r.z + (Math.random()-0.5)*0.9,
+            vx: (Math.random()-0.5)*1.6, vy: 1.4 + Math.random()*1.2, vz: (Math.random()-0.5)*1.6,
+            r: 0.25 + Math.random()*0.25, life: 0.7, maxLife: 0.7, type: 'steam'
+          });
+        }
+        continue;
+      }
+
+      if (r.igniteDelay > 0) { r.igniteDelay -= dt; continue; }
+
+      state.gantrySwing = Math.min(1.0, state.gantrySwing + dt * 1.8);
+      r.flightTime += dt;
+
+      // Rocket local UP axis (thrust direction)
+      const ux = r.R[1], uy = r.R[4], uz = r.R[7];
+
+      // Gravity
+      r.vy -= 9.8 * dt;
+
+      // Thrust & Fuel depletion & Asymmetric Booster Torque
+      if (r.fuel > 0 && !r.isMeteor) {
+        r.fuel = Math.max(0, r.fuel - dt);
+        const mass = 0.65 + (r.fuel / r.maxFuel) * 1.15; // Lighter as fuel burns!
+        const thrust = (r.overfuel ? 42.0 : 23.5) / mass;
+        r.vx += ux * thrust * dt;
+        r.vy += uy * thrust * dt;
+        r.vz += uz * thrust * dt;
+
+        // Asymmetric single-side booster creates hilarious corkscrew pitch/roll torque!
+        if (r.asym) {
+          r.wz += 4.6 * dt;
+          r.wx += Math.sin(r.flightTime * 5.0) * 2.8 * dt;
+          r.wy += 3.2 * dt;
+        }
+        // Overfuel extreme gimbal wobble + mid-air explosion risk
+        if (r.overfuel) {
+          r.wx += (Math.random() - 0.5) * 9.0 * dt;
+          r.wz += (Math.random() - 0.5) * 9.0 * dt;
+          if (r.flightTime > 1.35 && Math.random() < 0.06) {
+            r.dead = true;
+            spawnExplosion(r.x, r.y, r.z, 1.65);
+            sayRadio('過積載の燃料タンクが上空で臨界突破しました！ 見事な花火です！');
+            continue;
+          }
+        }
+
+        // Emit roaring fire & smoke plume from nozzle
+        const nx = r.x - ux * 2.75, ny = r.y - uy * 2.75, nz = r.z - uz * 2.75;
+        for (let k = 0; k < 2; k++) {
+          const isFire = k === 0;
+          state.particles.push({
+            x: nx + (Math.random()-0.5)*0.3, y: Math.max(0.15, ny), z: nz + (Math.random()-0.5)*0.3,
+            vx: -ux*(8+Math.random()*5) + (Math.random()-0.5)*2.2,
+            vy: -uy*(8+Math.random()*5) + (ny < 1.2 ? 2.5 : 0),
+            vz: -uz*(8+Math.random()*5) + (Math.random()-0.5)*2.2,
+            r: isFire ? (0.45 + Math.random()*0.35) : (0.65 + Math.random()*0.6),
+            life: isFire ? 0.22 : 1.35, maxLife: isFire ? 0.22 : 1.35,
+            type: isFire ? 'fire' : 'smoke',
+          });
+        }
+      } else if (r.isMeteor) {
+        // Blazing re-entry trail
+        state.particles.push({
+          x: r.x, y: r.y, z: r.z, vx: (Math.random()-0.5)*2, vy: 2, vz: (Math.random()-0.5)*2,
+          r: 0.75, life: 0.45, maxLife: 0.45, type: 'fire'
+        });
+      }
+
+      // Aerodynamic drag & gentle fin weathercock torque
+      const spd = Math.hypot(r.vx, r.vy, r.vz);
+      if (spd > 1.0 && !r.isMeteor) {
+        const drag = 0.008 * spd;
+        r.vx -= r.vx * drag * dt; r.vy -= r.vy * drag * dt; r.vz -= r.vz * drag * dt;
+        // Align nose gently toward velocity vector (weathercock stability)
+        const vnx = r.vx / spd, vny = r.vy / spd, vnz = r.vz / spd;
+        const cx = uy*vnz - uz*vny, cy = uz*vnx - ux*vnz, cz = ux*vny - uy*vnx;
+        const finStr = r.asym ? 0.35 : 1.6;
+        r.wx += cx * finStr * dt; r.wy += cy * finStr * dt; r.wz += cz * finStr * dt;
+      }
+
+      r.wx *= 0.985; r.wy *= 0.985; r.wz *= 0.985;
+      r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
+
+      // Integrate quaternion
+      const hdt = 0.5 * dt;
+      let qx = r.qx + hdt*( r.wx*r.qw + r.wy*r.qz - r.wz*r.qy);
+      let qy = r.qy + hdt*(-r.wx*r.qz + r.wy*r.qw + r.wz*r.qx);
+      let qz = r.qz + hdt*( r.wx*r.qy - r.wy*r.qx + r.wz*r.qw);
+      let qw = r.qw + hdt*(-r.wx*r.qx - r.wy*r.qy - r.wz*r.qz);
+      const il = 1 / (Math.hypot(qx, qy, qz, qw) || 1);
+      r.qx=qx*il; r.qy=qy*il; r.qz=qz*il; r.qw=qw*il;
+
+      // Ground / Ocean / Radar Dish impact detonation!
+      if ((r.y < 1.1 && r.flightTime > 0.35) || (r.isMeteor && r.y < 1.2)) {
+        r.dead = true;
+        spawnExplosion(r.x, Math.max(0.5, r.y), r.z, r.overfuel ? 1.7 : 1.25);
+        // Chain-detonate nearby rockets on pad!
+        for (const o of state.rockets) {
+          if (!o.dead && o !== r && Math.hypot(o.x - r.x, o.y - r.y, o.z - r.z) < 4.5) {
+            o.dead = true;
+            spawnExplosion(o.x, o.y, o.z, 1.3);
+          }
+        }
+        const remarks = [
+          '予算380億円が海の藻屑となりました。次の機体を運びますね。',
+          '財務省には『想定内のデータ収集』と報告しておきます……。',
+          'レーダー基地から苦情の電話が鳴り止みません！',
+          '完璧な放物線を描いて大爆発しました。芸術的です。',
+        ];
+        sayRadio(remarks[state.launches % remarks.length]);
+      } else if (r.y > 75 || Math.hypot(r.x, r.z) > 85) {
+        r.dead = true;
+        sayRadio('奇跡的に成層圏を突破しました！！ たぶん宇宙に届きます！');
+      }
+    }
+
+    // Auto-reload a fresh rocket onto the pad after flight ends
+    if (!anyActive) {
+      state.autoReloadTimer += dt;
+      if (state.autoReloadTimer > 2.2) {
+        loadPadRockets();
+      }
+    }
+
+    // Panicked flight engineers running away from ignited rockets!
+    const panic = state.rockets.some(r => r.ignited && !r.dead) || state.shake > 0.05;
+    for (const e of state.engineers) {
+      e.phase += dt * (panic ? 14 : 2.5);
+      const tx = panic ? e.homeX * 1.9 : e.homeX;
+      const tz = panic ? e.homeZ * 1.9 : e.homeZ;
+      e.x += (tx - e.x) * dt * (panic ? 2.4 : 0.9);
+      e.z += (tz - e.z) * dt * (panic ? 2.4 : 0.9);
+    }
+
+    // Debris physics
+    for (let i = state.debris.length - 1; i >= 0; i--) {
+      const d = state.debris[i];
+      d.life -= dt;
+      if (d.life <= 0) { state.debris.splice(i, 1); continue; }
+      d.vy -= 14.0 * dt;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      d.rx += d.avx * dt; d.ry += d.avy * dt;
+      if (d.y < 0.15) {
+        d.y = 0.15; d.vy = -d.vy * 0.35; d.vx *= 0.78; d.vz *= 0.78;
+      }
+    }
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.type === 'smoke' || p.type === 'steam') {
+        p.vx *= 0.96; p.vz *= 0.96; p.vy += 1.2 * dt; p.r += dt * 0.9;
+      }
+    }
+
+    state.shake = Math.max(0, state.shake - dt * 0.85);
+    if (state.radioTimer > 0) {
+      state.radioTimer -= dt;
+      if (state.radioTimer <= 0) radioEl.classList.add('hidden');
+    }
+  }
+
+  // =========================================================================
+  // 5. CONSOLE MODIFIERS & UI
+  // =========================================================================
+  const MODS = [
+    { id: 'tilt', name: '発射台傾斜', icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20l8-15"/></svg>` },
+    { id: 'asym', name: '片側ブースター', icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14M9 17h6M16 9v8"/></svg>` },
+    { id: 'overfuel', name: '燃料300%', icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c3 5 6 8 6 12a6 6 0 1 1-12 0c0-4 3-7 6-12z"/></svg>` },
+    { id: 'salvo', name: '5連装発射', icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19V7M9 19V5M13 19V7M17 19V5M21 19V9"/></svg>` },
+    { id: 'meteor', name: '衛星落下', icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 4 8 16m0 0h5m-5 0v-5"/><circle cx="6" cy="18" r="2"/></svg>` },
+  ];
+
+  const modGroup = document.getElementById('mod-group');
+  function renderModButtons() {
+    modGroup.innerHTML = '';
+    MODS.forEach(m => {
+      const btn = document.createElement('button');
+      let active = false, label = 'OFF';
+      if (m.id === 'tilt') { active = state.padTiltDeg > 0; label = `${state.padTiltDeg}°`; }
+      if (m.id === 'asym') { active = state.asymBooster; label = active ? 'ON' : 'OFF'; }
+      if (m.id === 'overfuel') { active = state.overfuel; label = active ? '300%' : '100%'; }
+      if (m.id === 'salvo') { active = state.salvoMode; label = active ? '×5機' : '×1機'; }
+      if (m.id === 'meteor') { label = '要請'; }
+      btn.className = `mod-btn${active ? ' active' : ''}`;
+      btn.innerHTML = `${m.icon}<span class="mod-name">${m.name}</span><span class="mod-state">${label}</span>`;
+      btn.addEventListener('click', () => {
+        audio.init(); audio.click(false);
+        if (m.id === 'tilt') {
+          const steps = [0, 15, 32, 48];
+          state.padTiltDeg = steps[(steps.indexOf(state.padTiltDeg) + 1) % steps.length];
+          if (state.padTiltDeg > 0) sayRadio(`発射台を${state.padTiltDeg}°も傾けたら宇宙ではなく海に飛びます！`);
+        } else if (m.id === 'asym') {
+          state.asymBooster = !state.asymBooster;
+          if (state.asymBooster) sayRadio('右側だけ補助ブースターを溶接しないでください！');
+        } else if (m.id === 'overfuel') {
+          state.overfuel = !state.overfuel;
+          if (state.overfuel) sayRadio('液体酸素を規定の3倍注入中……機体が震えています！');
+        } else if (m.id === 'salvo') {
+          state.salvoMode = !state.salvoMode;
+          loadPadRockets();
+          if (state.salvoMode) sayRadio('予備機まで全部並べてどうするおつもりですか！？');
+        } else if (m.id === 'meteor') {
+          callOrbitalDrop();
+        }
+        renderModButtons();
+      });
+      modGroup.appendChild(btn);
+    });
+  }
+
+  const safetyCover = document.getElementById('safety-cover');
+  safetyCover.addEventListener('click', () => {
+    audio.init(); audio.click(true); audio.alarmBeep();
+    state.coverOpen = true;
+    safetyCover.classList.add('open');
+    document.getElementById('pad-status').textContent = 'ARMED!';
+    sayRadio('……今、赤い安全カバーを開けましたよね？ カチッと音がしましたよ？');
+  });
+
+  document.getElementById('launch-btn').addEventListener('click', triggerLaunch);
+  document.getElementById('btn-reset').addEventListener('click', () => { audio.init(); audio.click(false); loadPadRockets(); });
+  document.getElementById('btn-cam').addEventListener('click', () => {
+    state.camPreset = (state.camPreset + 1) % CAM_PRESETS.length;
+    const p = CAM_PRESETS[state.camPreset];
+    state.targetYaw = p.yaw; state.targetPitch = p.pitch; state.targetDist = p.dist;
+  });
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.addEventListener('click', () => soundBtn.classList.toggle('active', audio.toggle()));
+  document.getElementById('enter-btn').addEventListener('click', () => {
+    audio.init();
+    document.getElementById('intro-overlay').classList.add('dismissed');
+  });
+
+  // Camera Drag & Zoom
+  let dragging = false, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); dragging = true; lx = e.clientX; ly = e.clientY; });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    state.targetYaw -= (e.clientX - lx) * 0.006;
+    state.targetPitch = Math.max(0.06, Math.min(0.95, state.targetPitch + (e.clientY - ly) * 0.005));
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetDist = Math.max(9.0, Math.min(34.0, state.targetDist + e.deltaY * 0.008));
+  }, { passive: false });
+  window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); loadPadRockets(); } });
+
+  // =========================================================================
+  // 6. 3D SCENE RENDERER
+  // =========================================================================
+  const modelMat = M4.create(), vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create(), lightVP = M4.create();
+  const drawOpaque = [], drawTrans = [];
+
+  function qDraw(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat, cast = true) {
+    const it = { mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat, cast, isQuat: false };
+    (col[3] < 0.99 ? drawTrans : drawOpaque).push(it);
+  }
+  function qDrawQuat(mesh, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz, col, mat, cast = true) {
+    const it = { mesh, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz, col, mat, cast, isQuat: true };
+    (col[3] < 0.99 ? drawTrans : drawOpaque).push(it);
+  }
+
+  function buildScene() {
+    drawOpaque.length = 0; drawTrans.length = 0;
+    const t = state.time;
+
+    // 1. Ocean & Concrete Coastal Launch Island
+    qDraw(MESH.box, 0, -0.7, 0, 0,0,0, 220, 0.4, 220, [0.16, 0.44, 0.64, 1], [0.22, 0.5, 0, 2], false);
+    qDraw(MESH.box, 0, -0.25, 0, 0,0,0, 22, 0.5, 18, [0.72, 0.71, 0.68, 1], [0.85, 0, 0, 1], false);
+    // Steel Flame Trench & Launch Mount
+    qDraw(MESH.box, 0, 0.14, 0, 0,0,0, 3.6, 0.28, 3.6, [0.24, 0.26, 0.29, 1], [0.55, 0.2, 0, 0], true);
+
+    // 2. Red-and-White Umbilical Gantry Tower (left of pad)
+    const gx = -2.35;
+    qDraw(MESH.box, gx, 3.6, 0, 0,0,0, 0.9, 7.2, 0.9, [0.82, 0.24, 0.18, 1], [0.55, 0.1, 0, 0], true);
+    // Swing-away service arms
+    const armAng = state.gantrySwing * 1.15;
+    [2.6, 4.8].forEach(ay => {
+      qDraw(MESH.box, gx + Math.cos(armAng)*1.05, ay, -Math.sin(armAng)*1.05, 0, armAng, 0, 2.0, 0.18, 0.22, [0.88, 0.87, 0.84, 1], [0.5, 0, 0, 0], true);
+    });
+    // Spinning Red Alarm Beacon on top of Gantry
+    const beaconGlow = state.coverOpen ? (0.5 + 0.5 * Math.sin(t * 12.0)) : 0.05;
+    qDraw(MESH.sphere, gx, 7.38, 0, 0,0,0, 0.24, 0.24, 0.24, [1.0, 0.22, 0.16, 1], [0.15, 0.5, beaconGlow * 1.4, 0], false);
+
+    // 3. White Cryogenic Fuel Spheres & Spinning Radar Dish
+    qDraw(MESH.sphere, 6.2, 1.5, -3.5, 0,0,0, 1.5, 1.5, 1.5, [0.94, 0.93, 0.90, 1], [0.32, 0.3, 0, 0], true);
+    qDraw(MESH.sphere, 8.6, 1.15, -2.1, 0,0,0, 1.15, 1.15, 1.15, [0.94, 0.93, 0.90, 1], [0.32, 0.3, 0, 0], true);
+    // Radar tower
+    qDraw(MESH.cylinder, -7.2, 1.4, -4.2, 0,0,0, 0.35, 2.8, 0.35, [0.76, 0.77, 0.79, 1], [0.5, 0, 0, 0], true);
+    qDraw(MESH.box, -7.2, 3.0, -4.2, 0.3, t * 1.1, 0, 2.1, 1.2, 0.16, [0.92, 0.91, 0.88, 1], [0.4, 0, 0, 0], true);
+
+    // 4. Tiny Panicked 3D Flight Engineers (white lab coats + yellow hardhats)
+    for (const e of state.engineers) {
+      const hop = Math.abs(Math.sin(e.phase)) * 0.16;
+      qDraw(MESH.cylinder, e.x, 0.45 + hop, e.z, 0,0,0, 0.16, 0.7, 0.16, [0.95, 0.95, 0.93, 1], [0.7, 0, 0, 0], true);
+      qDraw(MESH.sphere, e.x, 0.94 + hop, e.z, 0,0,0, 0.15, 0.15, 0.15, [0.96, 0.80, 0.20, 1], [0.35, 0.2, 0, 0], true);
+    }
+
+    // 5. Rockets (and Asymmetric Side Boosters!)
+    for (const r of state.rockets) {
+      if (r.dead) continue;
+      const vib = (r.overfuel && !r.ignited) ? Math.sin(t * 55) * 0.04 : 0;
+      if (r.isMeteor) {
+        qDrawQuat(MESH.sphere, r.x, r.y, r.z, r.qx, r.qy, r.qz, r.qw, 0.95, 0.95, 0.95, [0.98, 0.45, 0.15, 1], [0.2, 0.5, 0.9, 0], true);
+      } else {
+        const col = r.overfuel ? [1.0, 0.93, 0.82, 1] : [0.95, 0.95, 0.93, 1];
+        qDrawQuat(MESH.rocket, r.x + vib, r.y, r.z, r.qx, r.qy, r.qz, r.qw, 1, 1, 1, col, [0.28, 0.4, 0, 3], true);
+        // Optional Asymmetric Side Booster strapped ONLY to the right side!
+        if (r.asym) {
+          const bx = r.x + r.R[0]*0.74 - r.R[1]*0.95 + vib;
+          const by = r.y + r.R[3]*0.74 - r.R[4]*0.95;
+          const bz = r.z + r.R[6]*0.74 - r.R[7]*0.95;
+          qDrawQuat(MESH.cylinder, bx, by, bz, r.qx, r.qy, r.qz, r.qw, 0.24, 2.7, 0.24, [0.88, 0.42, 0.14, 1], [0.35, 0.2, 0, 0], true);
+        }
+      }
+    }
+
+    // 6. Explosion Debris
+    for (const d of state.debris) {
+      qDraw(MESH.box, d.x, d.y, d.z, d.rx, d.ry, d.rz, d.sx, d.sy, d.sz, [...d.col, 1], [0.45, 0.2, 0, 0], true);
+    }
+
+    // 7. Fire, Smoke & Cryogenic Steam Plumes
+    for (const p of state.particles) {
+      const f = Math.max(0, p.life / p.maxLife);
+      if (p.type === 'fire') {
+        qDraw(MESH.sphere, p.x, p.y, p.z, 0,0,0, p.r, p.r, p.r, [1.0, 0.35 + f*0.55, 0.08, 0.85*f], [0.2, 0, 1.3, 0], false);
+      } else if (p.type === 'steam') {
+        qDraw(MESH.sphere, p.x, p.y, p.z, 0,0,0, p.r, p.r, p.r, [0.95, 0.97, 1.0, 0.55*f], [0.8, 0, 0.1, 0], false);
+      } else {
+        qDraw(MESH.sphere, p.x, p.y, p.z, 0,0,0, p.r, p.r, p.r, [0.32, 0.33, 0.35, 0.62*f], [0.9, 0, 0, 0], false);
+      }
+    }
+  }
+
+  const LIGHT_POS = [14, 22, 12];
+  const lightProj = M4.ortho(M4.create(), -15, 15, -12, 16, 2, 55);
+  const lightView = M4.lookAt(M4.create(), LIGHT_POS, [0, 2, 0], [0, 1, 0]);
+  M4.multiply(lightVP, lightProj, lightView);
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastFrame = performance.now();
+  function render(now) {
+    requestAnimationFrame(render);
+    let dt = Math.min(0.036, (now - lastFrame) / 1000);
+    lastFrame = now;
+    if (state.slowMo > 0) { state.slowMo -= dt; dt *= 0.38; }
+    state.time += dt;
+
+    stepSim(dt * 0.5);
+    stepSim(dt * 0.5);
+
+    // Gently track flying rocket vertically!
+    const flying = state.rockets.find(r => r.ignited && !r.dead && !r.isMeteor);
+    const goalY = flying ? Math.min(18, Math.max(3.6, flying.y * 0.65)) : 3.6;
+    state.camTarget[1] += (goalY - state.camTarget[1]) * 0.06;
+
+    state.camYaw += (state.targetYaw - state.camYaw) * 0.1;
+    state.camPitch += (state.targetPitch - state.camPitch) * 0.1;
+    state.camDist += (state.targetDist - state.camDist) * 0.1;
+
+    const sx = (Math.random()-0.5)*state.shake, sy = (Math.random()-0.5)*state.shake;
+    state.camPos[0] = Math.sin(state.camYaw)*Math.cos(state.camPitch)*state.camDist + sx;
+    state.camPos[1] = state.camTarget[1] + Math.sin(state.camPitch)*state.camDist + sy;
+    state.camPos[2] = Math.cos(state.camYaw)*Math.cos(state.camPitch)*state.camDist;
+
+    M4.perspective(projMat, 0.62, canvas.width / Math.max(1, canvas.height), 0.3, 180.0);
+    M4.lookAt(viewMat, state.camPos, state.camTarget, [0, 1, 0]);
+    M4.multiply(vpMat, projMat, viewMat);
+
+    buildScene();
+
+    // Pass 1: Shadow Map
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(sLoc.uLightVP, false, lightVP);
+    for (const it of drawOpaque) {
+      if (!it.cast) continue;
+      if (it.isQuat) M4.composeQuat(modelMat, it.tx, it.ty, it.tz, it.qx, it.qy, it.qz, it.qw, it.sx, it.sy, it.sz);
+      else M4.compose(modelMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(sLoc.uModel, false, modelMat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    // Pass 2: Main Coastal Launch Complex
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.56, 0.75, 0.89, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(mainProg);
+    gl.uniformMatrix4fv(mLoc.uVP, false, vpMat);
+    gl.uniformMatrix4fv(mLoc.uLightVP, false, lightVP);
+    gl.uniform3fv(mLoc.uCamPos, state.camPos);
+    gl.uniform3fv(mLoc.uLightPos, LIGHT_POS);
+    gl.uniform1f(mLoc.uTime, state.time);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(mLoc.uShadowMap, 0);
+
+    for (const it of drawOpaque) {
+      if (it.isQuat) M4.composeQuat(modelMat, it.tx, it.ty, it.tz, it.qx, it.qy, it.qz, it.qw, it.sx, it.sy, it.sz);
+      else M4.compose(modelMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
+      gl.uniform4fv(mLoc.uColor, it.col);
+      gl.uniform4fv(mLoc.uMat, it.mat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    for (const it of drawTrans) {
+      M4.compose(modelMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
+      gl.uniform4fv(mLoc.uColor, it.col);
+      gl.uniform4fv(mLoc.uMat, it.mat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.depthMask(true);
+  }
+
+  loadPadRockets();
+  renderModButtons();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

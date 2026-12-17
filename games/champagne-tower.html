@@ -1,0 +1,2986 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>EXHIBITION 04 — 絶対に倒してはいけないシャンパンタワー｜奇妙な美術館</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231c1a17'/%3E%3Cpath d='M9 9h14c0 5-3 8-7 8s-7-3-7-8zm7 8v7m-4 0h8' stroke='%23e4c686' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --ivory: #f4f1ea;
+    --ink: #1c1a17;
+    --ink-soft: rgba(28, 26, 23, 0.62);
+    --ink-faint: rgba(28, 26, 23, 0.14);
+    --gold: #b89146;
+    --crimson: #8f242c;
+    --glass-bg: rgba(247, 244, 238, 0.84);
+    --glass-border: rgba(28, 26, 23, 0.12);
+    --shadow-soft: 0 10px 34px rgba(20, 16, 12, 0.12);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #dcd6ca;
+    color: var(--ink);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #gl-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Subtle museum vignette */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(22, 18, 14, 0.24) 100%);
+    z-index: 2;
+  }
+
+  /* HUD Layer */
+  .hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 22px 20px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  /* Exhibit Plaque (Top-Left) */
+  .plaque {
+    pointer-events: auto;
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow-soft);
+    max-width: 348px;
+  }
+
+  .plaque-meta {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .plaque-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.35;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .plaque-sub {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin: 4px 0 0;
+    line-height: 1.45;
+  }
+
+  /* Right Controls & Stats */
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .stats-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .stat-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 8px 13px;
+    box-shadow: var(--shadow-soft);
+    text-align: right;
+    min-width: 96px;
+  }
+
+  .stat-label {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: block;
+  }
+
+  .stat-value {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .stat-value.yen {
+    color: var(--crimson);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .icon-btn {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    height: 34px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 16px rgba(20, 16, 12, 0.08);
+    transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255, 253, 249, 0.96);
+    border-color: rgba(28, 26, 23, 0.28);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn:active {
+    transform: translateY(0);
+  }
+
+  .icon-btn.active {
+    background: var(--ink);
+    color: var(--ivory);
+    border-color: var(--ink);
+  }
+
+  /* Sommelier Caption Toast (Center-Top) */
+  .caption-wrap {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: min(460px, 86vw);
+  }
+
+  .sommelier-speech {
+    background: rgba(24, 22, 19, 0.86);
+    color: #f6f2e8;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 245, 225, 0.14);
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
+  }
+
+  .sommelier-speech.hidden {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+
+  .unlock-banner {
+    background: linear-gradient(135deg, #c9a152, #9b732b);
+    color: #fffdf8;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 6px 16px;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(155, 115, 43, 0.35);
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .unlock-banner.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* Formation indicator pill */
+  .formation-pill {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    padding: 4px 12px;
+    border-radius: 999px;
+    align-self: center;
+    margin-bottom: 8px;
+    pointer-events: none;
+  }
+
+  /* Bottom Tool Dock */
+  .hud-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tool-dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 6px;
+    box-shadow: var(--shadow-soft);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .tool-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+    height: 62px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    overflow: hidden;
+  }
+
+  .tool-btn:hover:not(.locked) {
+    background: rgba(28, 26, 23, 0.06);
+  }
+
+  .tool-btn.active {
+    background: var(--ink);
+    color: var(--ivory);
+    box-shadow: 0 6px 16px rgba(20, 16, 12, 0.22);
+  }
+
+  .tool-btn.locked {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+
+  .tool-icon {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tool-name {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .tool-lock-info {
+    font-size: 9px;
+    color: var(--crimson);
+    font-weight: 600;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+
+  .tool-btn.active .tool-lock-info {
+    color: #e4c686;
+  }
+
+  .tool-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2.5px;
+    background: var(--gold);
+    transition: width 0.25s ease;
+  }
+
+  .hint-line {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    color: rgba(28, 26, 23, 0.68);
+    background: rgba(244, 241, 234, 0.72);
+    backdrop-filter: blur(8px);
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Intro Museum Curtain */
+  .intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(240, 236, 227, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+
+  .intro-overlay.dismissed {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-card {
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    padding: 40px 32px 34px;
+    background: rgba(252, 250, 245, 0.92);
+    border: 1px solid rgba(28, 26, 23, 0.12);
+    border-radius: 4px;
+    box-shadow: 0 24px 64px rgba(24, 20, 14, 0.14);
+  }
+
+  .intro-museum {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  .intro-title {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.45;
+    margin: 0 0 14px;
+  }
+
+  .intro-desc {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    margin: 0 0 26px;
+  }
+
+  .intro-btn {
+    appearance: none;
+    background: var(--ink);
+    color: var(--ivory);
+    border: none;
+    border-radius: 4px;
+    padding: 13px 34px;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 10px 24px rgba(28, 26, 23, 0.2);
+  }
+
+  .intro-btn:hover {
+    background: #2f2b26;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(28, 26, 23, 0.26);
+  }
+
+  .intro-note {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    color: rgba(28, 26, 23, 0.48);
+    margin-top: 16px;
+  }
+
+  /* Drag Aim Indicator */
+  #aim-svg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 8;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .hud {
+      padding: 12px 12px 14px;
+    }
+    .plaque {
+      max-width: 190px;
+      padding: 8px 11px;
+    }
+    .plaque-title {
+      font-size: 12px;
+    }
+    .plaque-sub {
+      display: none;
+    }
+    .stat-card {
+      min-width: 76px;
+      padding: 6px 9px;
+    }
+    .stat-value {
+      font-size: 13px;
+    }
+    .caption-wrap {
+      top: 86px;
+    }
+    .sommelier-speech {
+      font-size: 11px;
+      padding: 7px 13px;
+      white-space: normal;
+    }
+    .tool-btn {
+      min-width: 64px;
+      height: 56px;
+      padding: 4px 6px;
+    }
+    .tool-name {
+      font-size: 10px;
+    }
+    .hint-line {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+<svg id="aim-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="vignette"></div>
+
+<!-- Museum Intro Overlay -->
+<div class="intro-overlay" id="intro-overlay">
+  <div class="intro-card">
+    <div class="intro-museum">MUSEUM OF THE BIZARRE — EXHIBITION 04</div>
+    <h1 class="intro-title">絶対に倒してはいけない<br>シャンパンタワー</h1>
+    <p class="intro-desc">
+      専属ソムリエが丹精込めて積み上げたクリスタルグラス。<br>
+      鑑賞用ですので、決して指で突いたり、球を投げたり、<br>
+      重力を消したりしないでください。
+    </p>
+    <button class="intro-btn" id="enter-btn">展示室に入る</button>
+    <div class="intro-note">※ 音が鳴ります（右上の波形ボタンで切替可）</div>
+  </div>
+</div>
+
+<!-- Sommelier Dialogue & Unlock Banner -->
+<div class="caption-wrap">
+  <div class="sommelier-speech" id="sommelier-speech">お客様、こちらは鑑賞用でございます。お手を触れぬようお願いいたします。</div>
+  <div class="unlock-banner" id="unlock-banner">新しい迷惑行為が解放されました</div>
+</div>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:10px;font-weight:600;letter-spacing:0.06em;color:#1c1a17;text-decoration:none;border:1px solid rgba(28,26,23,0.14);border-radius:3px;padding:2px 7px;margin-bottom:6px;opacity:0.82;">← 一覧へ</a>
+      <div class="plaque-meta">
+        <span>EXHIBITION 04</span>
+        <span>•</span>
+        <span id="sommelier-mood">平常心</span>
+      </div>
+      <h2 class="plaque-title">絶対に倒してはいけないシャンパンタワー</h2>
+      <p class="plaque-sub">壊すほど新しい手段が解放されます。ソムリエは何度でも並べ直します。</p>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Shattered</span>
+          <span class="stat-value" id="stat-broken">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Damages</span>
+          <span class="stat-value yen" id="stat-yen">¥0</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-rebuild" title="タワーを並べ直す (Space)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          並べ直す
+        </button>
+        <button class="icon-btn" id="btn-cam" title="カメラ視点を切替">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          視点
+        </button>
+        <button class="icon-btn active" id="btn-sound" title="音声オン/オフ">
+          <svg id="sound-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h2M6 8v8M10 5v14M14 9v6M18 7v10M22 12h-1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="formation-pill" id="formation-pill">第1展示：クラシック・4段ピラミッド</div>
+    <div class="tool-dock" id="tool-dock"></div>
+    <div class="hint-line" id="hint-line">クリックでグラスを突く ／ ドラッグで強く弾く ／ 右ドラッグでカメラ回転 ／ Spaceで並べ直し</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PROCEDURAL WEB AUDIO ENGINE (CRYSTAL HARMONICS & MUSEUM FOLEY)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.master = null;
+      this.lastClinkTime = 0;
+      this.lastShatterTime = 0;
+      // Pentatonic crystal frequencies (Hz) for weirdly musical cascades
+      this.crystalScale = [1760, 1975.5, 2217.5, 2637, 2960, 3520, 3951];
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.42;
+      this.master.connect(this.ctx.destination);
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.init();
+      return this.enabled;
+    }
+
+    clink(intensity = 0.5, pitchOffset = 1.0) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastClinkTime < 0.022) return;
+      this.lastClinkTime = now;
+
+      const baseFreq = this.crystalScale[Math.floor(Math.random() * this.crystalScale.length)] * pitchOffset * (0.97 + Math.random() * 0.06);
+      const vol = Math.min(0.28, 0.05 + intensity * 0.22);
+
+      // Two detuned sine partials for authentic crystal ring
+      [1.0, 2.756].forEach((mult, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq * mult, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? vol : vol * 0.35, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 0.38 : 0.14));
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.42);
+      });
+    }
+
+    shatter(intensity = 1.0) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastShatterTime < 0.028) return;
+      this.lastShatterTime = now;
+
+      // Crisp high-pass noise burst
+      const dur = 0.22;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const env = Math.pow(1 - i / bufSize, 2.2);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(4200 + Math.random() * 1800, now);
+      filter.Q.value = 1.4;
+
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(Math.min(0.45, 0.24 * intensity), now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(ng);
+      ng.connect(this.master);
+      noise.start(now);
+
+      // 4 sparkling crystal shards pings
+      for (let k = 0; k < 4; k++) {
+        const delay = k * 0.018 + Math.random() * 0.025;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(2400 + Math.random() * 3800, now + delay);
+        g.gain.setValueAtTime(0.0001, now + delay);
+        g.gain.linearRampToValueAtTime(0.09 * Math.min(1.2, intensity), now + delay + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.14);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.16);
+      }
+    }
+
+    pingpong() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(980 + Math.random() * 160, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.045);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+
+    bowlingThud() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.24);
+      g.gain.setValueAtTime(0.55, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    resonance() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'sine';
+      osc.frequency.setValueAtTime(740, now);
+      osc.frequency.exponentialRampToValueAtTime(2220, now + 0.42);
+      osc2.frequency.setValueAtTime(744, now);
+      osc2.frequency.exponentialRampToValueAtTime(2232, now + 0.42);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.22, now + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.connect(g);
+      osc2.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 0.5);
+      osc2.stop(now + 0.5);
+    }
+
+    zeroG(on) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(on ? 180 : 620, now);
+      osc.frequency.exponentialRampToValueAtTime(on ? 620 : 110, now + 0.38);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+
+    unlockChime() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        const t = now + i * 0.07;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.16, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.7);
+      });
+    }
+
+    stackPop(step = 0) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660 + (step % 12) * 55, now);
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+  }
+
+  const audio = new SoundEngine();
+
+  // =========================================================================
+  // 2. MATRIX & VECTOR MATH (COLUMN-MAJOR FOR WEBGL2)
+  // =========================================================================
+  const M4 = {
+    create() {
+      const m = new Float32Array(16);
+      m[0] = m[5] = m[10] = m[15] = 1;
+      return m;
+    },
+    identity(out) {
+      out.fill(0);
+      out[0] = out[5] = out[10] = out[15] = 1;
+      return out;
+    },
+    multiply(out, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3];
+      const a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+      const a20=a[8],a21=a[9],a22=a[10],a23=a[11];
+      const a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      for (let i = 0; i < 4; i++) {
+        const b0 = b[i*4], b1 = b[i*4+1], b2 = b[i*4+2], b3 = b[i*4+3];
+        out[i*4]   = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+        out[i*4+1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+        out[i*4+2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+        out[i*4+3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+      }
+      return out;
+    },
+    perspective(out, fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy / 2);
+      const nf = 1 / (near - far);
+      out.fill(0);
+      out[0] = f / aspect;
+      out[5] = f;
+      out[10] = (far + near) * nf;
+      out[11] = -1;
+      out[14] = 2 * far * near * nf;
+      return out;
+    },
+    ortho(out, left, right, bottom, top, near, far) {
+      const lr = 1 / (left - right);
+      const bt = 1 / (bottom - top);
+      const nf = 1 / (near - far);
+      out.fill(0);
+      out[0] = -2 * lr;
+      out[5] = -2 * bt;
+      out[10] = 2 * nf;
+      out[12] = (left + right) * lr;
+      out[13] = (top + bottom) * bt;
+      out[14] = (far + near) * nf;
+      out[15] = 1;
+      return out;
+    },
+    lookAt(out, eye, target, up) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+      const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      out[15]=1;
+      return out;
+    },
+    compose(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+      const cx = Math.cos(rx), sxr = Math.sin(rx);
+      const cy = Math.cos(ry), syr = Math.sin(ry);
+      const cz = Math.cos(rz), szr = Math.sin(rz);
+      // Order: Ry * Rx * Rz * Scale
+      const r00 = cy*cz + syr*sxr*szr;
+      const r01 = cx*szr;
+      const r02 = -syr*cz + cy*sxr*szr;
+      const r10 = -cy*szr + syr*sxr*cz;
+      const r11 = cx*cz;
+      const r12 = syr*szr + cy*sxr*cz;
+      const r20 = syr*cx;
+      const r21 = -sxr;
+      const r22 = cy*cx;
+      out[0]=r00*sx; out[1]=r01*sx; out[2]=r02*sx; out[3]=0;
+      out[4]=r10*sy; out[5]=r11*sy; out[6]=r12*sy; out[7]=0;
+      out[8]=r20*sz; out[9]=r21*sz; out[10]=r22*sz; out[11]=0;
+      out[12]=tx;    out[13]=ty;    out[14]=tz;    out[15]=1;
+      return out;
+    },
+    composeQuat(out, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz) {
+      const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
+      const xx = qx * x2, xy = qx * y2, xz = qx * z2;
+      const yy = qy * y2, yz = qy * z2, zz = qz * z2;
+      const wx = qw * x2, wy = qw * y2, wz = qw * z2;
+      out[0] = (1 - (yy + zz)) * sx;
+      out[1] = (xy + wz) * sx;
+      out[2] = (xz - wy) * sx;
+      out[3] = 0;
+      out[4] = (xy - wz) * sy;
+      out[5] = (1 - (xx + zz)) * sy;
+      out[6] = (yz + wx) * sy;
+      out[7] = 0;
+      out[8] = (xz + wy) * sz;
+      out[9] = (yz - wx) * sz;
+      out[10] = (1 - (xx + yy)) * sz;
+      out[11] = 0;
+      out[12] = tx;
+      out[13] = ty;
+      out[14] = tz;
+      out[15] = 1;
+      return out;
+    },
+    invert(out, a) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3];
+      const a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+      const a20=a[8],a21=a[9],a22=a[10],a23=a[11];
+      const a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10;
+      const b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12;
+      const b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30;
+      const b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+      let det = b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06;
+      if (!det) return null;
+      det = 1.0 / det;
+      out[0]  = (a11*b11 - a12*b10 + a13*b09) * det;
+      out[1]  = (a02*b10 - a01*b11 - a03*b09) * det;
+      out[2]  = (a31*b05 - a32*b04 + a33*b03) * det;
+      out[3]  = (a22*b04 - a21*b05 - a23*b03) * det;
+      out[4]  = (a12*b08 - a10*b11 - a13*b07) * det;
+      out[5]  = (a00*b11 - a02*b08 + a03*b07) * det;
+      out[6]  = (a32*b02 - a30*b05 - a33*b01) * det;
+      out[7]  = (a20*b05 - a22*b02 + a23*b01) * det;
+      out[8]  = (a10*b10 - a11*b08 + a13*b06) * det;
+      out[9]  = (a01*b08 - a00*b10 - a03*b06) * det;
+      out[10] = (a30*b04 - a31*b02 + a33*b00) * det;
+      out[11] = (a21*b02 - a20*b04 - a23*b00) * det;
+      out[12] = (a11*b07 - a10*b09 - a12*b06) * det;
+      out[13] = (a00*b09 - a01*b07 + a02*b06) * det;
+      out[14] = (a31*b01 - a30*b03 - a32*b00) * det;
+      out[15] = (a20*b03 - a21*b01 + a22*b00) * det;
+      return out;
+    }
+  };
+
+  // =========================================================================
+  // 3. WEBGL2 ENGINE WITH REAL-TIME PCF SOFT SHADOWS & CRYSTAL SHADER
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>';
+    return;
+  }
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(s));
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(p));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // Shadow pass shaders
+  const shadowVS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  void main() {
+    gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+  }`;
+
+  const shadowFS = `#version 300 es
+  precision highp float;
+  void main() {}`;
+
+  // Main scene shaders (museum architectural lighting + Fresnel crystal + procedural textures)
+  const mainVS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+
+  uniform mat4 uVP;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+
+  out vec3 vWorldPos;
+  out vec3 vNorm;
+  out vec2 vUV;
+  out vec4 vLightPos;
+
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNorm = normalize(mat3(uModel) * aNorm);
+    vUV = aUV;
+    vLightPos = uLightVP * wp;
+    gl_Position = uVP * wp;
+  }`;
+
+  const mainFS = `#version 300 es
+  precision highp float;
+
+  in vec3 vWorldPos;
+  in vec3 vNorm;
+  in vec2 vUV;
+  in vec4 vLightPos;
+
+  uniform sampler2D uShadowMap;
+  uniform vec3 uCamPos;
+  uniform vec3 uLightPos;
+  uniform vec4 uColor;
+  uniform vec4 uMat; // x: roughness, y: fresnel, z: emissive, w: patternId
+  uniform float uTime;
+
+  out vec4 fragColor;
+
+  float calcShadow(vec4 lightPos, vec3 N, vec3 L) {
+    vec3 proj = lightPos.xyz / lightPos.w;
+    proj = proj * 0.5 + 0.5;
+    if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 0.0;
+    float bias = max(0.0022 * (1.0 - dot(N, L)), 0.0008);
+    float shadow = 0.0;
+    vec2 texel = 1.0 / vec2(1024.0);
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        float d = texture(uShadowMap, proj.xy + vec2(x, y) * texel * 1.4).r;
+        shadow += (proj.z - bias > d) ? 1.0 : 0.0;
+      }
+    }
+    return shadow / 9.0;
+  }
+
+  void main() {
+    vec3 N = normalize(vNorm);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    vec3 L = normalize(uLightPos - vWorldPos);
+    vec3 H = normalize(L + V);
+
+    vec3 baseCol = uColor.rgb;
+    float alpha = uColor.a;
+    float rough = uMat.x;
+    float fresnelStr = uMat.y;
+    float emissive = uMat.z;
+    int pat = int(uMat.w + 0.5);
+
+    // Procedural architectural textures
+    if (pat == 1) {
+      // Warm museum oak parquet floor
+      vec2 p = vWorldPos.xz * 1.65;
+      float row = floor(p.y);
+      float xOff = mod(row, 2.0) * 0.5;
+      vec2 cell = fract(vec2(p.x + xOff, p.y));
+      float seam = smoothstep(0.015, 0.03, cell.x) * smoothstep(0.015, 0.03, cell.y);
+      float grain = sin(vWorldPos.x * 18.0 + sin(vWorldPos.z * 6.0) * 2.0) * 0.03;
+      float tone = fract(sin(dot(floor(vec2(p.x + xOff, p.y)), vec2(12.9898, 78.233))) * 43758.5453);
+      baseCol *= (0.90 + tone * 0.14 + grain) * (0.86 + 0.14 * seam);
+    } else if (pat == 2) {
+      // Crimson velvet banquet tablecloth with fine sheen & fold hint
+      float weave = sin(vWorldPos.x * 55.0) * sin(vWorldPos.z * 55.0) * 0.02;
+      float sheen = pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.16;
+      baseCol += vec3(0.14, 0.03, 0.04) * sheen + weave;
+    } else if (pat == 3) {
+      // Gallery plaster wall with subtle museum warmth
+      float plaster = sin(vWorldPos.x * 8.0 + vWorldPos.y * 5.0) * 0.012;
+      float grad = clamp((vWorldPos.y + 1.5) * 0.11, 0.0, 1.0);
+      baseCol = mix(baseCol * 0.88, baseCol * 1.03, grad) + plaster;
+    } else if (pat == 4) {
+      // Champagne sparkling golden liquid
+      float fizz = sin(vWorldPos.x * 40.0 + uTime * 6.0) * sin(vWorldPos.z * 40.0 - uTime * 5.0);
+      baseCol += vec3(0.14, 0.11, 0.04) * max(0.0, fizz);
+    } else if (pat == 5) {
+      // Abstract museum painting on back wall
+      vec2 uv = vUV;
+      vec3 bg = vec3(0.93, 0.90, 0.84);
+      float c1 = smoothstep(0.28, 0.27, length(uv - vec2(0.38, 0.56)));
+      float c2 = smoothstep(0.19, 0.18, length(uv - vec2(0.65, 0.42)));
+      float bar = step(0.18, uv.x) * step(uv.x, 0.82) * step(0.24, uv.y) * step(uv.y, 0.28);
+      baseCol = mix(bg, vec3(0.76, 0.24, 0.22), c1);
+      baseCol = mix(baseCol, vec3(0.16, 0.24, 0.34), c2);
+      baseCol = mix(baseCol, vec3(0.76, 0.60, 0.26), bar);
+    }
+
+    // Spotlight cone falloff (gallery spotlight focused on table)
+    vec3 spotDir = normalize(vec3(0.0, 0.8, 0.0) - uLightPos);
+    float spotCos = dot(normalize(vWorldPos - uLightPos), spotDir);
+    float spotFactor = smoothstep(0.42, 0.88, spotCos);
+    float lightPower = mix(0.48, 1.18, spotFactor);
+
+    // Diffuse & hemisphere ambient
+    float ndl = max(dot(N, L), 0.0);
+    float shadow = calcShadow(vLightPos, N, L);
+    float lit = (1.0 - shadow * 0.58) * lightPower;
+
+    vec3 skyCol = vec3(0.98, 0.96, 0.92);
+    vec3 groundCol = vec3(0.58, 0.50, 0.42);
+    vec3 ambient = mix(groundCol, skyCol, N.y * 0.5 + 0.5) * 0.48;
+
+    // Specular (Blinn-Phong)
+    float shininess = mix(180.0, 14.0, rough);
+    float spec = pow(max(dot(N, H), 0.0), shininess) * mix(1.35, 0.12, rough) * lit;
+
+    // Secondary museum fill light (cool gallery window from left)
+    vec3 L2 = normalize(vec3(-5.0, 4.0, 4.0));
+    float fill = max(dot(N, L2), 0.0) * 0.24;
+
+    // Fresnel rim for crystal glass & glossy porcelain
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0) * fresnelStr;
+
+    vec3 col = baseCol * (ambient + vec3(1.0, 0.96, 0.88) * ndl * 0.82 * lit + vec3(0.88, 0.92, 1.0) * fill);
+    col += vec3(1.0, 0.98, 0.94) * spec;
+    col += vec3(0.98, 0.96, 0.92) * fresnel * 0.85;
+    col += baseCol * emissive;
+
+    // Crystal alpha boost on silhouette edges for ultra-crisp transparent glassware look
+    if (alpha < 0.99) {
+      alpha = clamp(alpha + fresnel * 0.56 + spec * 0.65, 0.12, 0.92);
+    }
+
+    // Subtle gallery atmospheric perspective
+    float dist = length(uCamPos - vWorldPos);
+    float fog = clamp((dist - 12.0) / 22.0, 0.0, 0.42);
+    col = mix(col, vec3(0.87, 0.84, 0.79), fog);
+
+    // Gentle filmic tone-mapping
+    col = col / (col + vec3(0.82)) * 1.48;
+    fragColor = vec4(col, alpha);
+  }`;
+
+  const shadowProg = createProgram(shadowVS, shadowFS);
+  const mainProg = createProgram(mainVS, mainFS);
+
+  // Shadow framebuffer (1024x1024 depth texture)
+  const SHADOW_SIZE = 1024;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // Uniform locations
+  const sLoc = {
+    uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'),
+    uModel: gl.getUniformLocation(shadowProg, 'uModel'),
+  };
+  const mLoc = {
+    uVP: gl.getUniformLocation(mainProg, 'uVP'),
+    uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
+    uModel: gl.getUniformLocation(mainProg, 'uModel'),
+    uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
+    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
+    uLightPos: gl.getUniformLocation(mainProg, 'uLightPos'),
+    uColor: gl.getUniformLocation(mainProg, 'uColor'),
+    uMat: gl.getUniformLocation(mainProg, 'uMat'),
+    uTime: gl.getUniformLocation(mainProg, 'uTime'),
+  };
+
+  // =========================================================================
+  // 4. PROCEDURAL 3D MESH BUILDERS
+  // =========================================================================
+  function uploadMesh(positions, normals, uvs, indices) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
+    const posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    const normBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+    const uvBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+    const idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+
+    gl.bindVertexArray(null);
+    return { vao, count: indices.length };
+  }
+
+  function createBoxMesh(w = 1, h = 1, d = 1) {
+    const hw = w/2, hh = h/2, hd = d/2;
+    const faces = [
+      { n:[0,0,1],  v:[[-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]] },
+      { n:[0,0,-1], v:[[hw,-hh,-hd],[-hw,-hh,-hd],[-hw,hh,-hd],[hw,hh,-hd]] },
+      { n:[0,1,0],  v:[[-hw,hh,hd],[hw,hh,hd],[hw,hh,-hd],[-hw,hh,-hd]] },
+      { n:[0,-1,0], v:[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd]] },
+      { n:[1,0,0],  v:[[hw,-hh,hd],[hw,-hh,-hd],[hw,hh,-hd],[hw,hh,hd]] },
+      { n:[-1,0,0], v:[[-hw,-hh,-hd],[-hw,-hh,hd],[-hw,hh,hd],[-hw,hh,-hd]] },
+    ];
+    const pos=[], norm=[], uv=[], idx=[];
+    faces.forEach((f, fi) => {
+      f.v.forEach((p, pi) => {
+        pos.push(p[0], p[1], p[2]);
+        norm.push(f.n[0], f.n[1], f.n[2]);
+        uv.push(pi===1||pi===2 ? 1 : 0, pi>=2 ? 1 : 0);
+      });
+      const o = fi * 4;
+      idx.push(o, o+1, o+2, o, o+2, o+3);
+    });
+    return uploadMesh(pos, norm, uv, idx);
+  }
+
+  function createSphereMesh(r = 1, segs = 24, rings = 16) {
+    const pos=[], norm=[], uv=[], idx=[];
+    for (let y = 0; y <= rings; y++) {
+      const v = y / rings;
+      const phi = v * Math.PI;
+      for (let x = 0; x <= segs; x++) {
+        const u = x / segs;
+        const theta = u * Math.PI * 2;
+        const nx = Math.sin(phi) * Math.cos(theta);
+        const ny = Math.cos(phi);
+        const nz = Math.sin(phi) * Math.sin(theta);
+        pos.push(nx*r, ny*r, nz*r);
+        norm.push(nx, ny, nz);
+        uv.push(u, v);
+      }
+    }
+    for (let y = 0; y < rings; y++) {
+      for (let x = 0; x < segs; x++) {
+        const a = y * (segs + 1) + x;
+        const b = a + segs + 1;
+        idx.push(a, a+1, b, b, a+1, b+1);
+      }
+    }
+    return uploadMesh(pos, norm, uv, idx);
+  }
+
+  function createLatheMesh(points, segs = 24) {
+    // points: array of [radius, y]
+    const pos=[], norm=[], uv=[], idx=[];
+    const nPts = points.length;
+    for (let i = 0; i < nPts; i++) {
+      const [r, y] = points[i];
+      const prev = points[Math.max(0, i - 1)];
+      const next = points[Math.min(nPts - 1, i + 1)];
+      const dr = next[0] - prev[0];
+      const dy = next[1] - prev[1];
+      let nr = dy, ny = -dr;
+      const len = Math.hypot(nr, ny) || 1;
+      nr /= len; ny /= len;
+
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs;
+        const a = u * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        pos.push(r * ca, y, r * sa);
+        norm.push(nr * ca, ny, nr * sa);
+        uv.push(u, i / (nPts - 1));
+      }
+    }
+    for (let i = 0; i < nPts - 1; i++) {
+      for (let s = 0; s < segs; s++) {
+        const a = i * (segs + 1) + s;
+        const b = a + segs + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    return uploadMesh(pos, norm, uv, idx);
+  }
+
+  function createTorusMesh(R = 1, r = 0.08, segs = 32, tubeSegs = 12) {
+    const pos=[], norm=[], uv=[], idx=[];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const a = u * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      for (let j = 0; j <= tubeSegs; j++) {
+        const v = j / tubeSegs;
+        const b = v * Math.PI * 2;
+        const cb = Math.cos(b), sb = Math.sin(b);
+        const rr = R + r * cb;
+        pos.push(rr * ca, r * sb, rr * sa);
+        norm.push(cb * ca, sb, cb * sa);
+        uv.push(u, v);
+      }
+    }
+    for (let i = 0; i < segs; i++) {
+      for (let j = 0; j < tubeSegs; j++) {
+        const a = i * (tubeSegs + 1) + j;
+        const b = a + tubeSegs + 1;
+        idx.push(a, b, a+1, a+1, b, b+1);
+      }
+    }
+    return uploadMesh(pos, norm, uv, idx);
+  }
+
+  // Build our library of 3D meshes
+  const MESH = {
+    box: createBoxMesh(1, 1, 1),
+    sphere: createSphereMesh(1, 22, 16),
+    cylinder: createLatheMesh([[0.001, -0.5], [1, -0.5], [1, 0.5], [0.001, 0.5]], 20),
+    torus: createTorusMesh(1, 0.09, 32, 12),
+    // Authentic Champagne Coupe Glass (total height = 0.72, origin at bottom base y=0)
+    glass: createLatheMesh([
+      [0.001, 0.00],
+      [0.21,  0.00],
+      [0.21,  0.025],
+      [0.07,  0.05],
+      [0.032, 0.09],
+      [0.028, 0.34],
+      [0.055, 0.39],
+      [0.19,  0.45],
+      [0.275, 0.55],
+      [0.295, 0.70],
+      [0.280, 0.715],
+      [0.265, 0.695],
+      [0.245, 0.56],
+      [0.15,  0.465],
+      [0.001, 0.43],
+    ], 24),
+    // Champagne liquid disk inside the coupe bowl
+    liquid: createLatheMesh([
+      [0.001, 0.44],
+      [0.15,  0.47],
+      [0.245, 0.57],
+      [0.258, 0.64],
+      [0.001, 0.64],
+    ], 20),
+    // Crystal shard (faceted diamond)
+    shard: createLatheMesh([
+      [0.001, -0.14],
+      [0.09,  -0.02],
+      [0.06,   0.08],
+      [0.001,  0.15],
+    ], 4),
+  };
+
+  // =========================================================================
+  // 5. GAME DESIGN: TOOLS, FORMATIONS, SOMMELIER PERSONALITY
+  // =========================================================================
+  const TOOLS = [
+    {
+      id: 'flick',
+      name: '指でツン',
+      unlockAt: 0,
+      hint: 'クリックで突く ／ ドラッグで強く弾く',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`
+    },
+    {
+      id: 'pingpong',
+      name: 'ピンポン玉',
+      unlockAt: 8,
+      hint: 'クリックまたは長押しで連射！',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="7"/><path d="M8.5 8.5c2 1 5 1 7 0" stroke-linecap="round"/></svg>`
+    },
+    {
+      id: 'bowling',
+      name: 'ボウリング球',
+      unlockAt: 22,
+      hint: 'クリックで重球を豪快に投擲！',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="10" cy="9" r="1" fill="currentColor"/><circle cx="14" cy="9" r="1" fill="currentColor"/><circle cx="12" cy="12.5" r="1" fill="currentColor"/></svg>`
+    },
+    {
+      id: 'resonance',
+      name: '共鳴スピーカー',
+      unlockAt: 50,
+      hint: 'クリック地点から衝撃波で一斉共振粉砕！',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg>`
+    },
+    {
+      id: 'pendulum',
+      name: '真鍮の鉄球',
+      unlockAt: 95,
+      hint: 'クリックで天井から巨大振り子鉄球を投下！',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2v11"/><circle cx="12" cy="17" r="4.5"/></svg>`
+    },
+    {
+      id: 'zerog',
+      name: '無重力スイッチ',
+      unlockAt: 150,
+      hint: 'クリックで美術館の重力をオン／オフ！',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(28 12 12)"/></svg>`
+    }
+  ];
+
+  const FORMATIONS = [
+    { name: '第1展示：クラシック・4段ピラミッド', build: buildPyramid4 },
+    { name: '第2展示：ロイヤル・5段ピラミッド', build: buildPyramid5 },
+    { name: '第3展示：双子のクリスタルタワー', build: buildTwinTowers },
+    { name: '第4展示：バベルの螺旋塔', build: buildSpiralBabel },
+    { name: '第5展示：大聖堂・黄金カテドラル', build: buildGrandCathedral },
+  ];
+
+  const GLASS_H = 0.72;
+  const GLASS_R = 0.285;
+  const SPACING = 0.62;
+
+  function buildPyramid4() {
+    const out = [];
+    const tiers = 4;
+    for (let t = 0; t < tiers; t++) {
+      const n = tiers - t;
+      for (let ix = 0; ix < n; ix++) {
+        for (let iz = 0; iz < n; iz++) {
+          const x = (ix - (n - 1) / 2) * SPACING;
+          const z = (iz - (n - 1) / 2) * SPACING;
+          out.push({ x, y: t * GLASS_H, z, tier: t, gold: t === tiers - 1 });
+        }
+      }
+    }
+    return out;
+  }
+
+  function buildPyramid5() {
+    const out = [];
+    const tiers = 5;
+    for (let t = 0; t < tiers; t++) {
+      const n = tiers - t;
+      for (let ix = 0; ix < n; ix++) {
+        for (let iz = 0; iz < n; iz++) {
+          const x = (ix - (n - 1) / 2) * SPACING;
+          const z = (iz - (n - 1) / 2) * SPACING;
+          out.push({ x, y: t * GLASS_H, z, tier: t, gold: t >= tiers - 1 });
+        }
+      }
+    }
+    return out;
+  }
+
+  function buildTwinTowers() {
+    const out = [];
+    [-1.15, 1.15].forEach(ox => {
+      for (let t = 0; t < 4; t++) {
+        const n = Math.max(1, 3 - Math.floor(t / 1.3));
+        for (let ix = 0; ix < n; ix++) {
+          for (let iz = 0; iz < n; iz++) {
+            const x = ox + (ix - (n - 1) / 2) * SPACING;
+            const z = (iz - (n - 1) / 2) * SPACING;
+            out.push({ x, y: t * GLASS_H, z, tier: t, gold: t === 3 });
+          }
+        }
+      }
+    });
+    // Bridge of glasses between towers
+    for (let i = -1; i <= 1; i++) {
+      out.push({ x: i * 0.52, y: 0, z: 0, tier: 0, gold: false });
+      out.push({ x: i * 0.52, y: GLASS_H, z: 0, tier: 1, gold: i === 0 });
+    }
+    return out;
+  }
+
+  function buildSpiralBabel() {
+    const out = [];
+    const rings = [
+      { count: 10, rad: 1.15, y: 0 },
+      { count: 8,  rad: 0.90, y: GLASS_H },
+      { count: 6,  rad: 0.66, y: GLASS_H * 2 },
+      { count: 5,  rad: 0.48, y: GLASS_H * 3 },
+      { count: 3,  rad: 0.30, y: GLASS_H * 4 },
+      { count: 1,  rad: 0.0,  y: GLASS_H * 5 },
+    ];
+    rings.forEach((rg, t) => {
+      for (let i = 0; i < rg.count; i++) {
+        const a = (i / rg.count) * Math.PI * 2 + t * 0.35;
+        out.push({
+          x: Math.cos(a) * rg.rad,
+          y: rg.y,
+          z: Math.sin(a) * rg.rad,
+          tier: t,
+          gold: t >= 4
+        });
+      }
+    });
+    return out;
+  }
+
+  function buildGrandCathedral() {
+    const out = [];
+    // Wide 6x3 base tapering dramatically
+    const layers = [
+      { nx: 6, nz: 3 },
+      { nx: 5, nz: 3 },
+      { nx: 4, nz: 2 },
+      { nx: 3, nz: 2 },
+      { nx: 2, nz: 1 },
+      { nx: 1, nz: 1 },
+    ];
+    layers.forEach((L, t) => {
+      for (let ix = 0; ix < L.nx; ix++) {
+        for (let iz = 0; iz < L.nz; iz++) {
+          out.push({
+            x: (ix - (L.nx - 1) / 2) * SPACING,
+            y: t * GLASS_H,
+            z: (iz - (L.nz - 1) / 2) * SPACING,
+            tier: t,
+            gold: t >= 4 || (t === 0 && (ix === 0 || ix === L.nx - 1))
+          });
+        }
+      }
+    });
+    return out;
+  }
+
+  // =========================================================================
+  // 6. SIMULATION STATE (GLASSES, PROJECTILES, PARTICLES, PENDULUM, SOMMELIER)
+  // =========================================================================
+  const TABLE_W = 4.6;
+  const TABLE_D = 2.6;
+  const FLOOR_Y = -1.65;
+
+  const state = {
+    time: 0,
+    brokenCount: 0,
+    damagesYen: 0,
+    formationIdx: 0,
+    activeTool: 'flick',
+    unlockedSet: new Set(['flick']),
+    zeroG: false,
+    slowMoTimer: 0,
+    shake: 0,
+    autoRebuildTimer: 0,
+    stackAnimTimer: 0,
+
+    glasses: [],
+    projectiles: [],
+    shards: [],
+    shockwaves: [],
+    pendulum: { active: false, angle: 0, vel: 0, timer: 0, pivotY: 6.4, length: 5.05 },
+
+    sommelier: {
+      moodLevel: 0, // 0 polite, 1 sweating, 2 twitching, 3 despair, 4 enlightened
+      flinch: 0,
+      bow: 0,
+      armRaise: 0,
+      headShake: 0,
+      speechTimer: 0,
+      lastSpeechIdx: -1,
+    },
+
+    // Camera orbit state
+    camPreset: 0,
+    camYaw: 0.24,
+    camPitch: 0.34,
+    camDist: 7.4,
+    targetYaw: 0.24,
+    targetPitch: 0.34,
+    targetDist: 7.4,
+    camTarget: [0, 1.35, 0],
+    camPos: [0, 3.2, 7.2],
+  };
+
+  const CAM_PRESETS = [
+    { yaw: 0.24, pitch: 0.34, dist: 7.4 },  // Classic Gallery 3/4
+    { yaw: 0.0,  pitch: 0.16, dist: 6.8 },  // Eye-level dramatic
+    { yaw: -0.68, pitch: 0.56, dist: 8.2 }, // High architectural overview
+    { yaw: 0.92, pitch: 0.26, dist: 6.6 },  // Side dramatic angle
+  ];
+
+  // =========================================================================
+  // 7. SOMMELIER DIALOGUE & EMOTIONAL ESCALATION
+  // =========================================================================
+  const SPEECHES = {
+    0: [
+      'お客様、こちらは鑑賞用でございます。',
+      'お手を触れぬようお願いいたします。',
+      '少々お待ちください、今並べ直しますね。',
+      'クリスタルは大変繊細でございます。',
+    ],
+    1: [
+      'お、お客様……ピンポン玉はお持ち込み禁止です。',
+      '汗が止まりませんが、これも接客ですので……。',
+      '館長には黙っておきますから、そろそろ……。',
+      'また崩れましたね……ええ、大丈夫です。',
+    ],
+    2: [
+      'なぜ……なぜそんな楽しそうなのですか……',
+      'ボウリング場は隣の建物でございますよ！？',
+      '私の3時間が……0.4秒で……',
+      '手が震えてグラスが……いえ、並べます。',
+    ],
+    3: [
+      'もう請求書の桁が足りません……',
+      'いっそ全部割っていただいた方が清々しいですね。',
+      '聞こえますか……グラスたちの悲鳴が……',
+      '無重力スイッチなど、誰が設置したのですか！？',
+    ],
+    4: [
+      '美しい……破壊もまた、ひとつの芸術ですね。',
+      '形あるものは、いつか砕け散るのです。',
+      'もはや私自身がシャンパンタワーなのかもしれません。',
+      'どうぞ、気が済むまで宇宙の理を壊してください。',
+    ],
+  };
+
+  const MOOD_LABELS = ['平常心', '微かな焦り', '精神限界', '虚無の境地', '悟り・解脱'];
+
+  const speechEl = document.getElementById('sommelier-speech');
+  const moodEl = document.getElementById('sommelier-mood');
+  const unlockEl = document.getElementById('unlock-banner');
+  let unlockBannerTimeout = null;
+
+  function saySommelier(customText = null) {
+    const lvl = state.sommelier.moodLevel;
+    let text = customText;
+    if (!text) {
+      const list = SPEECHES[lvl];
+      let idx = Math.floor(Math.random() * list.length);
+      if (idx === state.sommelier.lastSpeechIdx) idx = (idx + 1) % list.length;
+      state.sommelier.lastSpeechIdx = idx;
+      text = list[idx];
+    }
+    speechEl.textContent = text;
+    speechEl.classList.remove('hidden');
+    state.sommelier.speechTimer = 4.5;
+  }
+
+  function showUnlockBanner(toolName) {
+    unlockEl.textContent = `解放：${toolName} — 画面下のツールから選択できます`;
+    unlockEl.classList.add('show');
+    clearTimeout(unlockBannerTimeout);
+    unlockBannerTimeout = setTimeout(() => unlockEl.classList.remove('show'), 3600);
+  }
+
+  function updateSommelierMood() {
+    const b = state.brokenCount;
+    let lvl = 0;
+    if (b >= 210) lvl = 4;
+    else if (b >= 110) lvl = 3;
+    else if (b >= 45) lvl = 2;
+    else if (b >= 12) lvl = 1;
+    if (lvl !== state.sommelier.moodLevel) {
+      state.sommelier.moodLevel = lvl;
+      moodEl.textContent = MOOD_LABELS[lvl];
+      saySommelier();
+    }
+  }
+
+  // =========================================================================
+  // 8. SPAWNING & REBUILDING THE TOWER
+  // =========================================================================
+  const formationPill = document.getElementById('formation-pill');
+
+  const COM_Y = 0.42; // Center of mass height above glass base (top-heavy coupe goblet)
+  const INV_I_LOCAL = [1 / 0.088, 1 / 0.048, 1 / 0.088]; // Principal inverse inertia
+
+  // Precomputed 16 local contact vertices relative to COM (8 base foot + 8 coupe rim)
+  const GLASS_VERTS = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    GLASS_VERTS.push({ x: ca * 0.21, y: -COM_Y, z: sa * 0.21, isRim: false });
+    GLASS_VERTS.push({ x: ca * 0.288, y: GLASS_H - COM_Y, z: sa * 0.288, isRim: true });
+  }
+
+  function quatToBasis(g) {
+    const qx = g.qx, qy = g.qy, qz = g.qz, qw = g.qw;
+    const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
+    const xx = qx * x2, xy = qx * y2, xz = qx * z2;
+    const yy = qy * y2, yz = qy * z2, zz = qz * z2;
+    const wx = qw * x2, wy = qw * y2, wz = qw * z2;
+    // Columns of rotation matrix R = [ux, uy, uz]
+    const r00 = 1 - (yy + zz), r01 = xy - wz, r02 = xz + wy;
+    const r10 = xy + wz,       r11 = 1 - (xx + zz), r12 = yz - wx;
+    const r20 = xz - wy,       r21 = yz + wx,       r22 = 1 - (xx + yy);
+    g.R[0]=r00; g.R[1]=r01; g.R[2]=r02;
+    g.R[3]=r10; g.R[4]=r11; g.R[5]=r12;
+    g.R[6]=r20; g.R[7]=r21; g.R[8]=r22;
+    // World inverse inertia tensor: R * diag(INV_I_LOCAL) * R^T
+    const ix = INV_I_LOCAL[0], iy = INV_I_LOCAL[1], iz = INV_I_LOCAL[2];
+    const iw = g.invIw;
+    iw[0] = r00*r00*ix + r01*r01*iy + r02*r02*iz;
+    iw[1] = r00*r10*ix + r01*r11*iy + r02*r12*iz;
+    iw[2] = r00*r20*ix + r01*r21*iy + r02*r22*iz;
+    iw[3] = iw[1];
+    iw[4] = r10*r10*ix + r11*r11*iy + r12*r12*iz;
+    iw[5] = r10*r20*ix + r11*r21*iy + r12*r22*iz;
+    iw[6] = iw[2];
+    iw[7] = iw[5];
+    iw[8] = r20*r20*ix + r21*r21*iy + r22*r22*iz;
+  }
+
+  function integrateQuat(g, dt) {
+    const wx = g.wx, wy = g.wy, wz = g.wz;
+    const qx = g.qx, qy = g.qy, qz = g.qz, qw = g.qw;
+    const hdt = 0.5 * dt;
+    let nx = qx + hdt * ( wx * qw + wy * qz - wz * qy);
+    let ny = qy + hdt * (-wx * qz + wy * qw + wz * qx);
+    let nz = qz + hdt * ( wx * qy - wy * qx + wz * qw);
+    let nw = qw + hdt * (-wx * qx - wy * qy - wz * qz);
+    const invLen = 1 / (Math.hypot(nx, ny, nz, nw) || 1);
+    g.qx = nx * invLen; g.qy = ny * invLen; g.qz = nz * invLen; g.qw = nw * invLen;
+  }
+
+  function applyImpulseAtPoint(g, jx, jy, jz, px, py, pz) {
+    g.vx += jx * g.invM;
+    g.vy += jy * g.invM;
+    g.vz += jz * g.invM;
+    const rx = px - g.x, ry = py - g.y, rz = pz - g.z;
+    const tx = ry * jz - rz * jy;
+    const ty = rz * jx - rx * jz;
+    const tz = rx * jy - ry * jx;
+    const iw = g.invIw;
+    g.wx += iw[0]*tx + iw[1]*ty + iw[2]*tz;
+    g.wy += iw[3]*tx + iw[4]*ty + iw[5]*tz;
+    g.wz += iw[6]*tx + iw[7]*ty + iw[8]*tz;
+  }
+
+  function spawnTower(advanceFormation = false) {
+    if (advanceFormation) {
+      state.formationIdx = (state.formationIdx + 1) % FORMATIONS.length;
+    }
+    const f = FORMATIONS[state.formationIdx];
+    formationPill.textContent = f.name;
+    const layout = f.build();
+
+    state.glasses = layout.map((p, idx) => {
+      const g = {
+        id: idx,
+        x: p.x,
+        y: p.y + COM_Y,
+        z: p.z,
+        vx: 0, vy: 0, vz: 0,
+        qx: 0, qy: 0, qz: 0, qw: 1,
+        wx: 0, wy: 0, wz: 0,
+        invM: 1.0,
+        R: new Float32Array(9),
+        invIw: new Float32Array(9),
+        tier: p.tier,
+        gold: !!p.gold,
+        broken: false,
+        sleeping: true,
+        sleepTimer: 0,
+        appearDelay: idx * 0.016,
+        appearScale: 0,
+        resonate: 0,
+        hasLiquid: true,
+        maxImpulse: 0,
+      };
+      quatToBasis(g);
+      return g;
+    });
+
+    state.autoRebuildTimer = 0;
+    state.stackAnimTimer = layout.length * 0.016 + 0.3;
+    state.sommelier.bow = 1.0;
+    if (state.zeroG) {
+      state.zeroG = false;
+      updateToolDock();
+    }
+  }
+
+  function spawnShatterParticles(x, y, z, gold, count = 10, bvx = 0, bvy = 0, bvz = 0) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 3.4;
+      const isLiquid = i < 3;
+      state.shards.push({
+        x: x + (Math.random() - 0.5) * 0.24,
+        y: y + (Math.random() - 0.5) * 0.24,
+        z: z + (Math.random() - 0.5) * 0.24,
+        vx: bvx * 0.55 + Math.cos(a) * spd,
+        vy: Math.max(0.8, bvy * 0.4 + 1.4 + Math.random() * 2.8),
+        vz: bvz * 0.55 + Math.sin(a) * spd,
+        rx: Math.random() * 6,
+        ry: Math.random() * 6,
+        rz: Math.random() * 6,
+        avx: (Math.random() - 0.5) * 16,
+        avy: (Math.random() - 0.5) * 16,
+        scale: isLiquid ? (0.04 + Math.random() * 0.04) : (0.5 + Math.random() * 0.78),
+        life: 1.7 + Math.random() * 1.4,
+        maxLife: 3.1,
+        isLiquid,
+        gold,
+      });
+    }
+    if (state.shards.length > 280) {
+      state.shards.splice(0, state.shards.length - 280);
+    }
+  }
+
+  function breakGlass(g, impactPower = 1.0) {
+    if (g.broken) return;
+    g.broken = true;
+    state.brokenCount++;
+    state.damagesYen += g.gold ? 48000 : 12800;
+
+    document.getElementById('stat-broken').textContent = state.brokenCount.toLocaleString();
+    document.getElementById('stat-yen').textContent = '¥' + state.damagesYen.toLocaleString();
+
+    spawnShatterParticles(g.x, g.y, g.z, g.gold, 10, g.vx, g.vy, g.vz);
+    audio.shatter(impactPower);
+
+    state.sommelier.flinch = Math.min(1.0, state.sommelier.flinch + 0.55);
+    state.shake = Math.min(0.28, state.shake + 0.028 * impactPower);
+
+    let newlyUnlocked = false;
+    TOOLS.forEach(t => {
+      if (!state.unlockedSet.has(t.id) && state.brokenCount >= t.unlockAt) {
+        state.unlockedSet.add(t.id);
+        newlyUnlocked = true;
+        audio.unlockChime();
+        showUnlockBanner(t.name);
+      }
+    });
+    if (newlyUnlocked || state.brokenCount % 2 === 0) {
+      updateToolDock();
+    }
+    updateSommelierMood();
+
+    if (state.sommelier.speechTimer <= 1.2 && Math.random() < 0.28) {
+      saySommelier();
+    }
+  }
+
+  // =========================================================================
+  // 9. SOPHISTICATED 3D RIGID-BODY PHYSICS (QUATERNION + SEQUENTIAL IMPULSE)
+  // =========================================================================
+  function wakeAll() {
+    for (const g of state.glasses) {
+      g.sleeping = false;
+      g.sleepTimer = 0;
+    }
+  }
+
+  const contacts = [];
+
+  function addContact(a, b, px, py, pz, nx, ny, nz, pen, mu, rest, isFloor = false) {
+    contacts.push({ a, b, px, py, pz, nx, ny, nz, pen, mu, rest, jN: 0, isFloor });
+  }
+
+  function stepPhysics(dt) {
+    const gravity = state.zeroG ? 0.0 : -15.5;
+    let standingCount = 0;
+    contacts.length = 0;
+
+    // 1. Update basis, forces, resonance, zero-G, and wake checks
+    for (let i = 0; i < state.glasses.length; i++) {
+      const g = state.glasses[i];
+      if (g.broken) continue;
+      g.maxImpulse = 0;
+
+      if (g.appearDelay > 0) {
+        g.appearDelay -= dt;
+        if (g.appearDelay <= 0) audio.stackPop(i);
+        continue;
+      }
+      if (g.appearScale < 1) {
+        g.appearScale = Math.min(1, g.appearScale + dt * 7.5);
+      }
+
+      if (g.resonate > 0) {
+        g.resonate -= dt;
+        g.sleeping = false;
+        g.wx += (Math.random() - 0.5) * 42 * dt;
+        g.wz += (Math.random() - 0.5) * 42 * dt;
+        if (g.resonate <= 0) {
+          breakGlass(g, 1.25);
+          continue;
+        }
+      }
+
+      if (state.zeroG) {
+        g.sleeping = false;
+        const cx = -g.x, cz = -g.z;
+        const dist = Math.hypot(cx, cz) + 0.1;
+        g.vx += (-cz / dist * 2.8 + cx * 0.48) * dt;
+        g.vz += ( cx / dist * 2.8 + cz * 0.48) * dt;
+        g.vy += (2.35 - g.y) * 1.65 * dt;
+        g.vx *= 0.99; g.vy *= 0.99; g.vz *= 0.99;
+        g.wx += (Math.random() - 0.5) * 1.5 * dt;
+        g.wy += (Math.random() - 0.5) * 1.5 * dt;
+        g.wz += (Math.random() - 0.5) * 1.5 * dt;
+      }
+
+      // Check if sleeping upper glass lost support
+      if (g.sleeping && g.y - COM_Y > 0.08) {
+        let supportCount = 0;
+        let directCenter = false;
+        for (let j = 0; j < state.glasses.length; j++) {
+          const o = state.glasses[j];
+          if (o === g || o.broken) continue;
+          if (!o.sleeping && (Math.hypot(o.vx, o.vy, o.vz) > 0.25 || Math.hypot(o.wx, o.wy, o.wz) > 0.35)) continue;
+          if (o.R[4] < 0.94) continue; // Supporting glass must be upright (local Y dot world Y)
+          const dy = g.y - o.y;
+          if (dy > GLASS_H * 0.72 && dy < GLASS_H * 1.12) {
+            const d = Math.hypot(g.x - o.x, g.z - o.z);
+            if (d < GLASS_R * 1.25) directCenter = true;
+            if (d < GLASS_R * 2.15) supportCount++;
+          }
+        }
+        if (!directCenter && supportCount < 2) {
+          g.sleeping = false;
+          g.sleepTimer = 0;
+        }
+      }
+
+      if (!g.sleeping) {
+        g.vy += gravity * dt;
+        // Subtle air damping
+        g.vx *= 0.998; g.vy *= 0.998; g.vz *= 0.998;
+        g.wx *= 0.995; g.wy *= 0.995; g.wz *= 0.995;
+      }
+      quatToBasis(g);
+    }
+
+    // 2. Generate 16-point Table, Table-Edge, Wall, and Floor contacts
+    const halfW = TABLE_W * 0.5;
+    const halfD = TABLE_D * 0.5;
+    for (let i = 0; i < state.glasses.length; i++) {
+      const g = state.glasses[i];
+      if (g.broken || g.appearDelay > 0 || g.sleeping) continue;
+      const R = g.R;
+      let spilled = false;
+
+      for (let k = 0; k < GLASS_VERTS.length; k++) {
+        const v = GLASS_VERTS[k];
+        const wx = g.x + R[0]*v.x + R[1]*v.y + R[2]*v.z;
+        const wy = g.y + R[3]*v.x + R[4]*v.y + R[5]*v.z;
+        const wz = g.z + R[6]*v.x + R[7]*v.y + R[8]*v.z;
+
+        // Banquet Table Box [-halfW..halfW, FLOOR_Y..0, -halfD..halfD]
+        if (Math.abs(wx) <= halfW && Math.abs(wz) <= halfD && wy < 0.0 && wy > FLOOR_Y) {
+          const penTop = -wy;
+          const penX = halfW - Math.abs(wx);
+          const penZ = halfD - Math.abs(wz);
+          if (penTop <= penX && penTop <= penZ && penTop < 0.35) {
+            addContact(g, null, wx, 0, wz, 0, 1, 0, penTop, 0.42, 0.22, false);
+          } else if (penX < penZ) {
+            const sx = wx >= 0 ? 1 : -1;
+            addContact(g, null, sx * halfW, wy, wz, sx, 0, 0, penX, 0.35, 0.2, false);
+          } else {
+            const sz = wz >= 0 ? 1 : -1;
+            addContact(g, null, wx, wy, sz * halfD, 0, 0, sz, penZ, 0.35, 0.2, false);
+          }
+        }
+
+        // Museum Parquet Floor
+        if (wy < FLOOR_Y) {
+          addContact(g, null, wx, FLOOR_Y, wz, 0, 1, 0, FLOOR_Y - wy, 0.45, 0.18, true);
+        }
+
+        // Back Gallery Wall
+        if (wz < -3.6) {
+          addContact(g, null, wx, wy, -3.6, 0, 0, 1, -3.6 - wz, 0.3, 0.25, true);
+        }
+      }
+
+      // Spill champagne if glass tilts past 58 degrees
+      if (g.hasLiquid && g.R[4] < 0.52 && !spilled) {
+        g.hasLiquid = false;
+        spilled = true;
+        spawnShatterParticles(g.x + R[1]*0.25, g.y + R[4]*0.25, g.z + R[7]*0.25, g.gold, 3, g.vx, g.vy, g.vz);
+      }
+    }
+
+    // 3. Glass-to-Glass Contacts (Multi-point Rim-on-Base Stacking + Dual-Sphere Body)
+    for (let i = 0; i < state.glasses.length; i++) {
+      const a = state.glasses[i];
+      if (a.broken || a.appearDelay > 0) continue;
+      for (let j = i + 1; j < state.glasses.length; j++) {
+        const b = state.glasses[j];
+        if (b.broken || b.appearDelay > 0) continue;
+        if (a.sleeping && b.sleeping) continue;
+
+        const ddx = b.x - a.x, ddy = b.y - a.y, ddz = b.z - a.z;
+        const distSq = ddx*ddx + ddy*ddy + ddz*ddz;
+        if (distSq > 0.92 * 0.92) continue;
+
+        // (A) Rim-on-Base vertical stacking contacts (for realistic tower friction & tipping)
+        const top = ddy > 0 ? b : a;
+        const bot = ddy > 0 ? a : b;
+        if (Math.abs(ddy) > 0.42 && bot.R[4] > 0.72) {
+          const bR = bot.R, tR = top.R;
+          // Transform top's 8 foot points into bot's local frame
+          for (let k = 0; k < 16; k += 2) {
+            const fv = GLASS_VERTS[k]; // foot vertex
+            const px = top.x + tR[0]*fv.x + tR[1]*fv.y + tR[2]*fv.z;
+            const py = top.y + tR[3]*fv.x + tR[4]*fv.y + tR[5]*fv.z;
+            const pz = top.z + tR[6]*fv.x + tR[7]*fv.y + tR[8]*fv.z;
+            const rx = px - bot.x, ry = py - bot.y, rz = pz - bot.z;
+            // Bot local coords: R^T * r
+            const lx = bR[0]*rx + bR[3]*ry + bR[6]*rz;
+            const ly = bR[1]*rx + bR[4]*ry + bR[7]*rz;
+            const lz = bR[2]*rx + bR[5]*ry + bR[8]*rz;
+            const rimY = GLASS_H - COM_Y;
+            if (ly < rimY && ly > rimY - 0.14 && (lx*lx + lz*lz) < 0.31 * 0.31) {
+              // Normal points from bot to top along bot's local Y
+              addContact(top, bot, px, py, pz, bR[1], bR[4], bR[7], rimY - ly, 0.36, 0.16, false);
+            }
+          }
+        }
+
+        // (B) Dual-sphere side/body collision (bowl sphere + base sphere)
+        const aR = a.R, bR = b.R;
+        const spheresA = [
+          { x: a.x + aR[1]*0.15, y: a.y + aR[4]*0.15, z: a.z + aR[7]*0.15, r: 0.272 },
+          { x: a.x - aR[1]*0.32, y: a.y - aR[4]*0.32, z: a.z - aR[7]*0.32, r: 0.195 },
+        ];
+        const spheresB = [
+          { x: b.x + bR[1]*0.15, y: b.y + bR[4]*0.15, z: b.z + bR[7]*0.15, r: 0.272 },
+          { x: b.x - bR[1]*0.32, y: b.y - bR[4]*0.32, z: b.z - bR[7]*0.32, r: 0.195 },
+        ];
+        for (let sa = 0; sa < 2; sa++) {
+          for (let sb = 0; sb < 2; sb++) {
+            const pA = spheresA[sa], pB = spheresB[sb];
+            const dx = pA.x - pB.x, dy = pA.y - pB.y, dz = pA.z - pB.z;
+            const rSum = pA.r + pB.r;
+            const d2 = dx*dx + dy*dy + dz*dz;
+            if (d2 < rSum * rSum && d2 > 1e-6) {
+              const d = Math.sqrt(d2);
+              const nx = dx / d, ny = dy / d, nz = dz / d;
+              const cx = pB.x + nx * pB.r;
+              const cy = pB.y + ny * pB.r;
+              const cz = pB.z + nz * pB.r;
+              addContact(a, b, cx, cy, cz, nx, ny, nz, rSum - d, 0.28, 0.34, false);
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Sequential Impulse Constraint Solver (6 iterations)
+    const ITERATIONS = 6;
+    const beta = 0.24;
+    const slop = 0.003;
+
+    for (let it = 0; it < ITERATIONS; it++) {
+      for (let cIdx = 0; cIdx < contacts.length; cIdx++) {
+        const c = contacts[cIdx];
+        const a = c.a, b = c.b;
+        const rAx = c.px - a.x, rAy = c.py - a.y, rAz = c.pz - a.z;
+        const vAx = a.vx + (a.wy*rAz - a.wz*rAy);
+        const vAy = a.vy + (a.wz*rAx - a.wx*rAz);
+        const vAz = a.vz + (a.wx*rAy - a.wy*rAx);
+
+        let vBx = 0, vBy = 0, vBz = 0, rBx = 0, rBy = 0, rBz = 0;
+        if (b) {
+          rBx = c.px - b.x; rBy = c.py - b.y; rBz = c.pz - b.z;
+          vBx = b.vx + (b.wy*rBz - b.wz*rBy);
+          vBy = b.vy + (b.wz*rBx - b.wx*rBz);
+          vBz = b.vz + (b.wx*rBy - b.wy*rBx);
+        }
+
+        const rvx = vAx - vBx, rvy = vAy - vBy, rvz = vAz - vBz;
+        const vn = rvx*c.nx + rvy*c.ny + rvz*c.nz;
+
+        // Effective normal mass
+        const rnAx = rAy*c.nz - rAz*c.ny, rnAy = rAz*c.nx - rAx*c.nz, rnAz = rAx*c.ny - rAy*c.nx;
+        const iA = a.invIw;
+        const ax = iA[0]*rnAx + iA[1]*rnAy + iA[2]*rnAz;
+        const ay = iA[3]*rnAx + iA[4]*rnAy + iA[5]*rnAz;
+        const az = iA[6]*rnAx + iA[7]*rnAy + iA[8]*rnAz;
+        let kN = a.invM + (ay*rAz - az*rAy)*c.nx + (az*rAx - ax*rAz)*c.ny + (ax*rAy - ay*rAx)*c.nz;
+
+        if (b) {
+          const rnBx = rBy*c.nz - rBz*c.ny, rnBy = rBz*c.nx - rBx*c.nz, rnBz = rBx*c.ny - rBy*c.nx;
+          const iB = b.invIw;
+          const bx = iB[0]*rnBx + iB[1]*rnBy + iB[2]*rnBz;
+          const by = iB[3]*rnBx + iB[4]*rnBy + iB[5]*rnBz;
+          const bz = iB[6]*rnBx + iB[7]*rnBy + iB[8]*rnBz;
+          kN += b.invM + (by*rBz - bz*rBy)*c.nx + (bz*rBx - bx*rBz)*c.ny + (bx*rBy - by*rBx)*c.nz;
+        }
+
+        const rest = vn < -0.9 ? c.rest : 0.0;
+        const bias = (beta / dt) * Math.max(0, c.pen - slop);
+        let djN = (-(1 + rest) * vn + bias) / (kN || 1);
+        const oldJN = c.jN;
+        c.jN = Math.max(0, oldJN + djN);
+        djN = c.jN - oldJN;
+
+        if (djN !== 0) {
+          if (a.sleeping && djN > 0.12) { a.sleeping = false; a.sleepTimer = 0; }
+          if (b && b.sleeping && djN > 0.12) { b.sleeping = false; b.sleepTimer = 0; }
+
+          const jx = djN * c.nx, jy = djN * c.ny, jz = djN * c.nz;
+          applyImpulseAtPoint(a, jx, jy, jz, c.px, c.py, c.pz);
+          if (b) applyImpulseAtPoint(b, -jx, -jy, -jz, c.px, c.py, c.pz);
+
+          // Track max normal impulse for acoustic foley & realistic fracture
+          const impScale = c.isFloor ? 1.85 : 1.0;
+          if (c.jN * impScale > a.maxImpulse) a.maxImpulse = c.jN * impScale;
+          if (b && c.jN > b.maxImpulse) b.maxImpulse = c.jN;
+        }
+
+        // Tangential Coulomb friction impulse
+        let tx = rvx - vn * c.nx, ty = rvy - vn * c.ny, tz = rvz - vn * c.nz;
+        const tLen = Math.hypot(tx, ty, tz);
+        if (tLen > 1e-4 && c.jN > 0) {
+          tx /= tLen; ty /= tLen; tz /= tLen;
+          const rtAx = rAy*tz - rAz*ty, rtAy = rAz*tx - rAx*tz, rtAz = rAx*ty - rAy*tx;
+          const fax = iA[0]*rtAx + iA[1]*rtAy + iA[2]*rtAz;
+          const fay = iA[3]*rtAx + iA[4]*rtAy + iA[5]*rtAz;
+          const faz = iA[6]*rtAx + iA[7]*rtAy + iA[8]*rtAz;
+          let kT = a.invM + (fay*rAz - faz*rAy)*tx + (faz*rAx - fax*rAz)*ty + (fax*rAy - fay*rAx)*tz;
+          if (b) {
+            const rtBx = rBy*tz - rBz*ty, rtBy = rBz*tx - rBx*tz, rtBz = rBx*ty - rBy*tx;
+            const iB = b.invIw;
+            const fbx = iB[0]*rtBx + iB[1]*rtBy + iB[2]*rtBz;
+            const fby = iB[3]*rtBx + iB[4]*rtBy + iB[5]*rtBz;
+            const fbz = iB[6]*rtBx + iB[7]*rtBy + iB[8]*rtBz;
+            kT += b.invM + (fby*rBz - fbz*rBy)*tx + (fbz*rBx - fbx*rBz)*ty + (fbx*rBy - fby*rBx)*tz;
+          }
+          const vt = rvx*tx + rvy*ty + rvz*tz;
+          const maxF = c.mu * c.jN;
+          const jT = Math.max(-maxF, Math.min(maxF, -vt / (kT || 1)));
+          applyImpulseAtPoint(a, jT*tx, jT*ty, jT*tz, c.px, c.py, c.pz);
+          if (b) applyImpulseAtPoint(b, -jT*tx, -jT*ty, -jT*tz, c.px, c.py, c.pz);
+        }
+      }
+    }
+
+    // 5. Integrate Positions & Quaternions + Fracture & Audio Evaluation
+    for (let i = 0; i < state.glasses.length; i++) {
+      const g = state.glasses[i];
+      if (g.broken || g.appearDelay > 0) continue;
+
+      if (!g.sleeping) {
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        g.z += g.vz * dt;
+        integrateQuat(g, dt);
+        quatToBasis(g);
+
+        // Acoustic clink & impulse-based crystal fracture
+        if (g.maxImpulse > 4.6 || (g.y < FLOOR_Y + 0.48 && g.maxImpulse > 1.85)) {
+          breakGlass(g, Math.min(1.6, g.maxImpulse * 0.25));
+          continue;
+        } else if (g.maxImpulse > 0.65) {
+          audio.clink(Math.min(1.0, g.maxImpulse * 0.22));
+        }
+
+        // Sleep stabilization when resting quietly
+        const ke = g.vx*g.vx + g.vy*g.vy + g.vz*g.vz + (g.wx*g.wx + g.wy*g.wy + g.wz*g.wz) * 0.25;
+        if (!state.zeroG && ke < 0.025 && g.y > -0.1) {
+          g.sleepTimer += dt;
+          if (g.sleepTimer > 0.45) {
+            g.sleeping = true;
+            g.vx = g.vy = g.vz = g.wx = g.wy = g.wz = 0;
+          }
+        } else {
+          g.sleepTimer = 0;
+        }
+      }
+
+      if (g.R[4] > 0.82 && g.y > 0.1) standingCount++;
+    }
+
+    // 6. Projectiles (Ping-Pong & Bowling Balls)
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.life -= dt;
+      if (p.life <= 0) { state.projectiles.splice(i, 1); continue; }
+
+      p.vy += (state.zeroG ? 0 : gravity * (p.type === 'bowling' ? 1.15 : 0.85)) * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.rx += p.vz * dt * 2.5;
+      p.rz -= p.vx * dt * 2.5;
+
+      const onTable = Math.abs(p.x) < halfW && Math.abs(p.z) < halfD;
+      if (onTable && p.y - p.r < 0 && p.y > -0.5 && p.vy < 0) {
+        p.y = p.r;
+        p.vy = -p.vy * (p.type === 'pingpong' ? 0.82 : 0.36);
+        if (p.type === 'pingpong') audio.pingpong();
+        else { audio.bowlingThud(); state.shake = Math.max(state.shake, 0.14); }
+      }
+      if (p.y - p.r < FLOOR_Y) {
+        p.y = FLOOR_Y + p.r;
+        p.vy = -p.vy * (p.type === 'pingpong' ? 0.78 : 0.3);
+        p.vx *= 0.86; p.vz *= 0.86;
+        if (p.type === 'pingpong' && Math.abs(p.vy) > 0.6) audio.pingpong();
+      }
+
+      for (const g of state.glasses) {
+        if (g.broken || g.appearDelay > 0) continue;
+        const dx = g.x - p.x, dy = g.y - p.y, dz = g.z - p.z;
+        const dist = Math.hypot(dx, dy, dz);
+        const hitDist = p.r + GLASS_R * 1.15;
+        if (dist < hitDist && dist > 0.001) {
+          g.sleeping = false; g.sleepTimer = 0;
+          const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+          const cpx = p.x + nx * p.r, cpy = p.y + ny * p.r, cpz = p.z + nz * p.r;
+          const spd = Math.hypot(p.vx, p.vy, p.vz);
+          if (p.type === 'bowling') {
+            applyImpulseAtPoint(g, p.vx*0.75 + nx*6.5, Math.abs(ny)*3.2 + 2.0, p.vz*0.75 + nz*6.5, cpx, cpy, cpz);
+            if (spd > 5.2) {
+              breakGlass(g, 1.35);
+              state.slowMoTimer = Math.max(state.slowMoTimer, 0.16);
+            } else {
+              audio.clink(1.0);
+            }
+          } else {
+            applyImpulseAtPoint(g, p.vx*0.32 + nx*1.8, 0.55, p.vz*0.32 + nz*1.8, cpx, cpy, cpz);
+            p.vx = -p.vx * 0.5 + (Math.random() - 0.5) * 2.0;
+            p.vy = Math.abs(p.vy) * 0.55 + 2.4;
+            p.vz = -p.vz * 0.5 + (Math.random() - 0.5) * 2.0;
+            audio.clink(0.75);
+            audio.pingpong();
+          }
+        }
+      }
+    }
+
+    // 7. Museum Brass Pendulum (Wrecking Ball)
+    if (state.pendulum.active) {
+      const pend = state.pendulum;
+      pend.timer += dt;
+      pend.vel += (-9.8 / pend.length) * Math.sin(pend.angle) * dt * 2.4;
+      pend.vel *= 0.996;
+      pend.angle += pend.vel * dt;
+
+      const bx = Math.sin(pend.angle) * pend.length;
+      const by = pend.pivotY - Math.cos(pend.angle) * pend.length;
+      const bvx = Math.cos(pend.angle) * pend.vel * pend.length;
+      const bvy = Math.sin(pend.angle) * pend.vel * pend.length;
+      const bR = 0.66;
+
+      for (const g of state.glasses) {
+        if (g.broken || g.appearDelay > 0) continue;
+        const dx = g.x - bx, dy = g.y - by, dz = g.z;
+        const d = Math.hypot(dx, dy, dz);
+        if (d < bR + GLASS_R) {
+          g.sleeping = false; g.sleepTimer = 0;
+          const nx = dx / (d || 1), ny = dy / (d || 1), nz = dz / (d || 1);
+          applyImpulseAtPoint(g, bvx*1.15 + nx*5.0, bvy*0.8 + 3.0, nz*6.0, bx + nx*bR, by + ny*bR, nz*bR);
+          if (Math.abs(bvx) > 4.2 && Math.random() < 0.72) {
+            breakGlass(g, 1.4);
+            state.slowMoTimer = Math.max(state.slowMoTimer, 0.14);
+          } else {
+            audio.clink(1.1);
+          }
+        }
+      }
+      if (pend.timer > 5.2) pend.active = false;
+    }
+
+    // 8. Shockwaves & Shards
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.radius += dt * 7.8;
+      sw.alpha -= dt * 1.5;
+      if (sw.alpha <= 0) state.shockwaves.splice(i, 1);
+    }
+
+    for (let i = state.shards.length - 1; i >= 0; i--) {
+      const s = state.shards[i];
+      s.life -= dt;
+      if (s.life <= 0) { state.shards.splice(i, 1); continue; }
+      s.vy += (state.zeroG ? 0.5 : -14.0) * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      s.rx += s.avx * dt; s.ry += s.avy * dt;
+      if (s.y < FLOOR_Y + 0.04) {
+        s.y = FLOOR_Y + 0.04;
+        s.vy = -s.vy * 0.25;
+        s.vx *= 0.72; s.vz *= 0.72;
+        s.avx *= 0.6; s.avy *= 0.6;
+      }
+    }
+
+    // 9. Auto-rebuild when demolished
+    if (!state.zeroG && state.glasses.length > 0 && standingCount <= Math.max(2, Math.floor(state.glasses.length * 0.12))) {
+      state.autoRebuildTimer += dt;
+      if (state.autoRebuildTimer > 2.4) {
+        saySommelier(state.sommelier.moodLevel >= 4 ? 'また新しい美を積み上げましょう。' : 'ただいま次のタワーを並べ直します……。');
+        spawnTower(true);
+      }
+    } else {
+      state.autoRebuildTimer = 0;
+    }
+
+    state.sommelier.flinch = Math.max(0, state.sommelier.flinch - dt * 2.2);
+    state.sommelier.bow = Math.max(0, state.sommelier.bow - dt * 1.4);
+    if (state.sommelier.speechTimer > 0) {
+      state.sommelier.speechTimer -= dt;
+      if (state.sommelier.speechTimer <= 0) speechEl.classList.add('hidden');
+    }
+    state.shake = Math.max(0, state.shake - dt * 0.75);
+  }
+
+  // =========================================================================
+  // 10. RAYCASTING & INTERACTIVE CONTROLS
+  // =========================================================================
+  const invVP = M4.create();
+  const vpMat = M4.create();
+  const projMat = M4.create();
+  const viewMat = M4.create();
+  const lightVP = M4.create();
+
+  function getRay(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+    M4.invert(invVP, vpMat);
+
+    function unproj(z) {
+      const x = nx, y = ny;
+      const w = invVP[3]*x + invVP[7]*y + invVP[11]*z + invVP[15];
+      return [
+        (invVP[0]*x + invVP[4]*y + invVP[8]*z + invVP[12]) / w,
+        (invVP[1]*x + invVP[5]*y + invVP[9]*z + invVP[13]) / w,
+        (invVP[2]*x + invVP[6]*y + invVP[10]*z + invVP[14]) / w,
+      ];
+    }
+    const nearP = unproj(-1);
+    const farP = unproj(1);
+    let dx = farP[0] - nearP[0], dy = farP[1] - nearP[1], dz = farP[2] - nearP[2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    return { o: nearP, d: [dx/len, dy/len, dz/len] };
+  }
+
+  function raycastGlass(ray) {
+    let best = null;
+    let bestT = 999;
+    for (const g of state.glasses) {
+      if (g.broken || g.appearDelay > 0) continue;
+      const cx = g.x, cy = g.y, cz = g.z;
+      const ocx = ray.o[0] - cx, ocy = ray.o[1] - cy, ocz = ray.o[2] - cz;
+      const b = ocx*ray.d[0] + ocy*ray.d[1] + ocz*ray.d[2];
+      const c = ocx*ocx + ocy*ocy + ocz*ocz - 0.38 * 0.38;
+      const disc = b*b - c;
+      if (disc >= 0) {
+        const t = -b - Math.sqrt(disc);
+        if (t > 0 && t < bestT) {
+          bestT = t;
+          best = g;
+        }
+      }
+    }
+    if (!best) return null;
+    return {
+      glass: best,
+      point: [ray.o[0] + ray.d[0]*bestT, ray.o[1] + ray.d[1]*bestT, ray.o[2] + ray.d[2]*bestT]
+    };
+  }
+
+  function rayPlanePoint(ray, planeY = 1.0) {
+    const t = (0 - ray.o[2]) / (ray.d[2] || -0.0001);
+    if (t > 0 && t < 30) {
+      return [ray.o[0] + ray.d[0]*t, Math.max(0.2, ray.o[1] + ray.d[1]*t), 0];
+    }
+    return [0, 1.2, 0];
+  }
+
+  function fireTool(clientX, clientY, dragVec = null) {
+    audio.init();
+    const ray = getRay(clientX, clientY);
+    const tool = state.activeTool;
+
+    if (tool === 'flick') {
+      const hitRes = raycastGlass(ray);
+      const dragLen = dragVec ? Math.min(220, Math.hypot(dragVec[0], dragVec[1])) : 0;
+      const power = 2.8 + (dragLen / 220) * 7.8;
+
+      if (hitRes) {
+        const hit = hitRes.glass;
+        const hp = hitRes.point;
+        hit.sleeping = false;
+        hit.sleepTimer = 0;
+        let fx = ray.d[0], fy = 0.18, fz = ray.d[2];
+        if (dragLen > 12) {
+          const rightX = Math.cos(state.camYaw), rightZ = -Math.sin(state.camYaw);
+          fx = (dragVec[0] / dragLen) * rightX + ray.d[0] * 0.45;
+          fz = (dragVec[0] / dragLen) * rightZ + ray.d[2] * 0.45;
+          fy = Math.max(-0.2, -(dragVec[1] / dragLen) * 0.55 + 0.18);
+        }
+        const flen = Math.hypot(fx, fy, fz) || 1;
+        // True off-center 3D impulse: flicking the rim tips/spins, flicking the base slides!
+        applyImpulseAtPoint(hit, (fx/flen)*power, (fy/flen)*power*0.35 + 0.45, (fz/flen)*power, hp[0], hp[1], hp[2]);
+        audio.clink(0.75);
+        state.sommelier.flinch = Math.max(state.sommelier.flinch, 0.45);
+      } else {
+        const pt = rayPlanePoint(ray);
+        let nudged = false;
+        for (const g of state.glasses) {
+          if (g.broken) continue;
+          const d = Math.hypot(g.x - pt[0], g.y - pt[1], g.z - pt[2]);
+          if (d < 1.15) {
+            g.sleeping = false; g.sleepTimer = 0;
+            const k = (1 - d / 1.15) * power * 0.65;
+            applyImpulseAtPoint(g, ray.d[0]*k, 0.35, ray.d[2]*k, g.x, g.y + 0.18, g.z);
+            nudged = true;
+          }
+        }
+        if (nudged) audio.clink(0.5);
+      }
+    } else if (tool === 'pingpong') {
+      const spd = 13.5;
+      state.projectiles.push({
+        type: 'pingpong',
+        x: ray.o[0] + ray.d[0] * 1.1,
+        y: ray.o[1] + ray.d[1] * 1.1,
+        z: ray.o[2] + ray.d[2] * 1.1,
+        vx: ray.d[0] * spd + (Math.random() - 0.5) * 0.6,
+        vy: ray.d[1] * spd + 1.8,
+        vz: ray.d[2] * spd + (Math.random() - 0.5) * 0.6,
+        rx: 0, rz: 0,
+        r: 0.14,
+        life: 6.5,
+        color: Math.random() < 0.25 ? [0.98, 0.54, 0.14] : [0.98, 0.97, 0.94],
+      });
+      audio.pingpong();
+    } else if (tool === 'bowling') {
+      const spd = 15.8;
+      state.projectiles.push({
+        type: 'bowling',
+        x: ray.o[0] + ray.d[0] * 1.4,
+        y: ray.o[1] + ray.d[1] * 1.4,
+        z: ray.o[2] + ray.d[2] * 1.4,
+        vx: ray.d[0] * spd,
+        vy: ray.d[1] * spd + 1.9,
+        vz: ray.d[2] * spd,
+        rx: 0, rz: 0,
+        r: 0.42,
+        life: 6.0,
+        color: [0.15, 0.18, 0.28],
+      });
+      audio.bowlingThud();
+    } else if (tool === 'resonance') {
+      const hitRes = raycastGlass(ray);
+      const pt = hitRes ? [hitRes.glass.x, hitRes.glass.y, hitRes.glass.z] : rayPlanePoint(ray);
+      state.shockwaves.push({ x: pt[0], y: pt[1], z: pt[2], radius: 0.2, alpha: 1.0 });
+      audio.resonance();
+      state.shake = Math.max(state.shake, 0.16);
+      for (const g of state.glasses) {
+        if (g.broken) continue;
+        const d = Math.hypot(g.x - pt[0], g.y - pt[1], g.z - pt[2]);
+        if (d < 2.25) {
+          g.sleeping = false; g.sleepTimer = 0;
+          g.resonate = 0.14 + d * 0.11;
+          const push = (1 - d / 2.25) * 4.5;
+          g.vx += ((g.x - pt[0]) / (d || 1)) * push;
+          g.vy += 1.4;
+          g.vz += ((g.z - pt[2]) / (d || 1)) * push;
+        }
+      }
+    } else if (tool === 'pendulum') {
+      state.pendulum.active = true;
+      state.pendulum.angle = (Math.random() < 0.5 ? -1 : 1) * 1.18;
+      state.pendulum.vel = 0;
+      state.pendulum.timer = 0;
+      audio.bowlingThud();
+      saySommelier('天井から何を吊るしているのですか！？');
+    } else if (tool === 'zerog') {
+      state.zeroG = !state.zeroG;
+      audio.zeroG(state.zeroG);
+      wakeAll();
+      if (!state.zeroG) {
+        // Slam gravity back ON!
+        for (const g of state.glasses) {
+          if (!g.broken) g.vy -= 5.8;
+        }
+        state.shake = 0.22;
+      } else {
+        saySommelier(state.sommelier.moodLevel >= 4 ? '重力からの解放……素晴らしい。' : '重力が……美術館の重力が消えました！');
+      }
+      updateToolDock();
+    }
+  }
+
+  // Pointer & Drag handlers
+  let isDown = false;
+  let isOrbiting = false;
+  let downX = 0, downY = 0;
+  let lastX = 0, lastY = 0;
+  let rapidFireInterval = null;
+  const aimSvg = document.getElementById('aim-svg');
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    audio.init();
+    isDown = true;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+
+    if (e.button === 2 || e.shiftKey) {
+      isOrbiting = true;
+      return;
+    }
+    isOrbiting = false;
+
+    if (state.activeTool === 'pingpong') {
+      fireTool(e.clientX, e.clientY);
+      clearInterval(rapidFireInterval);
+      rapidFireInterval = setInterval(() => {
+        if (isDown && state.activeTool === 'pingpong') {
+          fireTool(lastX, lastY);
+        }
+      }, 95);
+    } else if (state.activeTool !== 'flick') {
+      fireTool(e.clientX, e.clientY);
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!isDown) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    if (isOrbiting) {
+      state.targetYaw -= dx * 0.007;
+      state.targetPitch = Math.max(0.08, Math.min(0.95, state.targetPitch + dy * 0.006));
+      return;
+    }
+
+    if (state.activeTool === 'flick') {
+      const totalDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (totalDist > 10) {
+        aimSvg.innerHTML = `
+          <line x1="${downX}" y1="${downY}" x2="${e.clientX}" y2="${e.clientY}"
+                stroke="rgba(184,145,70,0.85)" stroke-width="2.5" stroke-dasharray="5,4" stroke-linecap="round"/>
+          <circle cx="${downX}" cy="${downY}" r="5" fill="rgba(184,145,70,0.9)"/>
+          <circle cx="${e.clientX}" cy="${e.clientY}" r="7" fill="none" stroke="rgba(28,26,23,0.75)" stroke-width="2"/>
+        `;
+      }
+    }
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    if (!isDown) return;
+    isDown = false;
+    clearInterval(rapidFireInterval);
+    aimSvg.innerHTML = '';
+
+    if (isOrbiting) {
+      isOrbiting = false;
+      return;
+    }
+    if (state.activeTool === 'flick') {
+      fireTool(downX, downY, [e.clientX - downX, e.clientY - downY]);
+    }
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetDist = Math.max(4.6, Math.min(11.0, state.targetDist + e.deltaY * 0.004));
+  }, { passive: false });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      spawnTower(true);
+    } else if (e.key >= '1' && e.key <= '6') {
+      const t = TOOLS[parseInt(e.key, 10) - 1];
+      if (t && state.unlockedSet.has(t.id)) {
+        state.activeTool = t.id;
+        updateToolDock();
+      }
+    }
+  });
+
+  // =========================================================================
+  // 11. UI DOCK & BUTTONS
+  // =========================================================================
+  const dockEl = document.getElementById('tool-dock');
+  const hintEl = document.getElementById('hint-line');
+
+  function updateToolDock() {
+    dockEl.innerHTML = '';
+    TOOLS.forEach((t, idx) => {
+      const unlocked = state.unlockedSet.has(t.id);
+      const isActive = state.activeTool === t.id || (t.id === 'zerog' && state.zeroG);
+      const btn = document.createElement('button');
+      btn.className = `tool-btn${isActive ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+      const remaining = Math.max(0, t.unlockAt - state.brokenCount);
+      const pct = unlocked ? 100 : Math.min(100, (state.brokenCount / t.unlockAt) * 100);
+
+      btn.innerHTML = `
+        <div class="tool-icon">${t.icon}</div>
+        <div class="tool-name">${t.name}</div>
+        ${unlocked
+          ? (t.id === 'zerog' ? `<div class="tool-lock-info">${state.zeroG ? 'ON' : 'OFF'}</div>` : '')
+          : `<div class="tool-lock-info">あと ${remaining} 脚</div>`
+        }
+        ${!unlocked ? `<div class="tool-progress" style="width:${pct}%"></div>` : ''}
+      `;
+      btn.title = unlocked ? `${t.name} [${idx + 1}] — ${t.hint}` : `${t.unlockAt}脚壊すと解放`;
+      btn.addEventListener('click', () => {
+        if (!unlocked) return;
+        audio.init();
+        if (t.id === 'zerog') {
+          state.activeTool = 'zerog';
+          fireTool(window.innerWidth / 2, window.innerHeight / 2);
+        } else {
+          state.activeTool = t.id;
+          updateToolDock();
+        }
+      });
+      dockEl.appendChild(btn);
+    });
+
+    const cur = TOOLS.find(x => x.id === state.activeTool);
+    if (cur) {
+      hintEl.textContent = `${cur.name}：${cur.hint} ／ 右ドラッグでカメラ回転 ／ Spaceで並べ直し`;
+    }
+  }
+
+  document.getElementById('btn-rebuild').addEventListener('click', () => {
+    audio.init();
+    spawnTower(true);
+  });
+
+  document.getElementById('btn-cam').addEventListener('click', () => {
+    state.camPreset = (state.camPreset + 1) % CAM_PRESETS.length;
+    const p = CAM_PRESETS[state.camPreset];
+    state.targetYaw = p.yaw;
+    state.targetPitch = p.pitch;
+    state.targetDist = p.dist;
+  });
+
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.addEventListener('click', () => {
+    const on = audio.toggle();
+    soundBtn.classList.toggle('active', on);
+  });
+
+  document.getElementById('enter-btn').addEventListener('click', () => {
+    audio.init();
+    document.getElementById('intro-overlay').classList.add('dismissed');
+    saySommelier('お客様、こちらは鑑賞用でございます。お手を触れぬようお願いいたします。');
+  });
+
+  // =========================================================================
+  // 12. 3D SCENE RENDERER (OPAQUE + CRYSTAL TRANSPARENT PASS)
+  // =========================================================================
+  const modelMat = M4.create();
+  let drawQueueOpaque = [];
+  let drawQueueTrans = [];
+
+  function queueDraw(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, color, mat, castShadow = true) {
+    const item = { mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, color, mat, castShadow, isQuat: false };
+    if (color[3] < 0.99) drawQueueTrans.push(item);
+    else drawQueueOpaque.push(item);
+  }
+
+  function queueDrawQuat(mesh, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz, color, mat, castShadow = true) {
+    const item = { mesh, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz, color, mat, castShadow, isQuat: true };
+    if (color[3] < 0.99) drawQueueTrans.push(item);
+    else drawQueueOpaque.push(item);
+  }
+
+  function composeItem(item) {
+    if (item.isQuat) {
+      M4.composeQuat(modelMat, item.tx, item.ty, item.tz, item.qx, item.qy, item.qz, item.qw, item.sx, item.sy, item.sz);
+    } else {
+      M4.compose(modelMat, item.tx, item.ty, item.tz, item.rx, item.ry, item.rz, item.sx, item.sy, item.sz);
+    }
+  }
+
+  function buildSceneDrawList() {
+    drawQueueOpaque.length = 0;
+    drawQueueTrans.length = 0;
+    const t = state.time;
+
+    // 1. Museum Architectural Room (Oak Parquet Floor, Ivory Gallery Walls, Framed Art)
+    queueDraw(MESH.box, 0, FLOOR_Y - 0.15, 0, 0, 0, 0, 26, 0.3, 22, [0.76, 0.65, 0.50, 1], [0.55, 0.08, 0, 1], false);
+    // Back gallery wall
+    queueDraw(MESH.box, 0, 3.8, -4.4, 0, 0, 0, 24, 12, 0.4, [0.92, 0.90, 0.85, 1], [0.85, 0.0, 0, 3], false);
+    // Baseboard trim
+    queueDraw(MESH.box, 0, FLOOR_Y + 0.14, -4.16, 0, 0, 0, 24, 0.28, 0.12, [0.35, 0.28, 0.22, 1], [0.6, 0, 0, 0], false);
+    // Side walls
+    queueDraw(MESH.box, -8.5, 3.8, 0, 0, 0, 0, 0.4, 12, 22, [0.90, 0.88, 0.83, 1], [0.88, 0.0, 0, 3], false);
+    queueDraw(MESH.box,  8.5, 3.8, 0, 0, 0, 0, 0.4, 12, 22, [0.90, 0.88, 0.83, 1], [0.88, 0.0, 0, 3], false);
+
+    // Framed Modern Art on back wall (left & right of Sommelier)
+    [-3.6, 3.6].forEach(fx => {
+      queueDraw(MESH.box, fx, 2.75, -4.16, 0, 0, 0, 2.15, 2.55, 0.12, [0.22, 0.18, 0.14, 1], [0.45, 0.1, 0, 0], false);
+      queueDraw(MESH.box, fx, 2.75, -4.09, 0, 0, 0, 1.92, 2.32, 0.04, [1, 1, 1, 1], [0.75, 0.0, 0, 5], false);
+    });
+
+    // Brass Museum Stanchions
+    [-2.95, 2.95].forEach(sx => {
+      queueDraw(MESH.cylinder, sx, FLOOR_Y + 0.03, 1.9, 0, 0, 0, 0.24, 0.06, 0.24, [0.82, 0.66, 0.30, 1], [0.22, 0.4, 0, 0]);
+      queueDraw(MESH.cylinder, sx, FLOOR_Y + 0.65, 1.9, 0, 0, 0, 0.045, 1.24, 0.045, [0.84, 0.68, 0.32, 1], [0.2, 0.45, 0, 0]);
+      queueDraw(MESH.sphere,   sx, FLOOR_Y + 1.30, 1.9, 0, 0, 0, 0.08, 0.08, 0.08, [0.88, 0.72, 0.34, 1], [0.18, 0.5, 0, 0]);
+    });
+
+    // 2. Crimson Velvet Banquet Table
+    queueDraw(MESH.box, 0, -0.07, 0, 0, 0, 0, TABLE_W, 0.14, TABLE_D, [0.56, 0.11, 0.15, 1], [0.78, 0.18, 0, 2], true);
+    queueDraw(MESH.box, 0, -0.78, 0, 0, 0, 0, TABLE_W - 0.12, 1.32, TABLE_D - 0.12, [0.48, 0.09, 0.12, 1], [0.82, 0.15, 0, 2], true);
+    queueDraw(MESH.box, 0, -0.15, 0, 0, 0, 0, TABLE_W + 0.02, 0.035, TABLE_D + 0.02, [0.82, 0.66, 0.30, 1], [0.25, 0.4, 0, 0], false);
+
+    // 3. Expressive 3D Tuxedo Sommelier
+    drawSommelier(t);
+
+    // 4. Overhead Brass Pendulum
+    if (state.pendulum.active) {
+      const pend = state.pendulum;
+      const bx = Math.sin(pend.angle) * pend.length;
+      const by = pend.pivotY - Math.cos(pend.angle) * pend.length;
+      queueDraw(MESH.cylinder, bx * 0.5, (pend.pivotY + by) * 0.5, 0, 0, 0, pend.angle, 0.035, pend.length, 0.035, [0.32, 0.28, 0.24, 1], [0.35, 0.3, 0, 0]);
+      queueDraw(MESH.sphere, bx, by, 0, 0, 0, 0, 0.66, 0.66, 0.66, [0.84, 0.65, 0.26, 1], [0.16, 0.55, 0.04, 0]);
+    }
+
+    // 5. Projectiles
+    for (const p of state.projectiles) {
+      const rough = p.type === 'bowling' ? 0.12 : 0.48;
+      const fres = p.type === 'bowling' ? 0.45 : 0.12;
+      queueDraw(MESH.sphere, p.x, p.y, p.z, p.rx, 0, p.rz, p.r, p.r, p.r, [...p.color, 1], [rough, fres, 0, 0]);
+    }
+
+    // 6. Acoustic Shockwaves
+    for (const sw of state.shockwaves) {
+      queueDraw(MESH.torus, sw.x, sw.y, sw.z, Math.PI * 0.5, 0, 0, sw.radius, sw.radius, sw.radius, [0.95, 0.80, 0.42, sw.alpha * 0.72], [0.2, 0.6, 0.4, 0], false);
+    }
+
+    // 7. Crystal Champagne Glasses + Liquid (Quaternion-oriented, base offset by -COM_Y along local Y)
+    for (const g of state.glasses) {
+      if (g.broken || g.appearDelay > 0) continue;
+      const sc = g.appearScale;
+      const vibX = g.resonate > 0 ? Math.sin(t * 75 + g.id) * 0.045 : 0;
+      const vibZ = g.resonate > 0 ? Math.cos(t * 70 + g.id) * 0.045 : 0;
+      const bx = g.x - g.R[1] * COM_Y * sc + vibX;
+      const by = g.y - g.R[4] * COM_Y * sc;
+      const bz = g.z - g.R[7] * COM_Y * sc + vibZ;
+
+      if (g.hasLiquid) {
+        const liqCol = g.gold ? [0.99, 0.76, 0.22, 0.90] : [0.97, 0.83, 0.42, 0.82];
+        queueDrawQuat(MESH.liquid, bx, by, bz, g.qx, g.qy, g.qz, g.qw, sc, sc, sc, liqCol, [0.16, 0.35, 0.08, 4], false);
+      }
+
+      const glassCol = g.gold ? [0.99, 0.88, 0.54, 0.24] : [0.90, 0.96, 1.0, 0.15];
+      queueDrawQuat(MESH.glass, bx, by, bz, g.qx, g.qy, g.qz, g.qw, sc, sc, sc, glassCol, [0.04, 0.95, 0.03, 0], true);
+    }
+
+    // 8. Shards & Champagne Droplets
+    for (const s of state.shards) {
+      const fade = Math.min(1, s.life * 1.4);
+      if (s.isLiquid) {
+        queueDraw(MESH.sphere, s.x, s.y, s.z, 0, 0, 0, s.scale, s.scale, s.scale, [0.96, 0.82, 0.40, 0.85 * fade], [0.15, 0.3, 0.05, 0], false);
+      } else {
+        const col = s.gold ? [0.98, 0.88, 0.56, 0.72 * fade] : [0.92, 0.97, 1.0, 0.68 * fade];
+        queueDraw(MESH.shard, s.x, s.y, s.z, s.rx, s.ry, s.rz, s.scale, s.scale, s.scale, col, [0.05, 0.95, 0.12, 0], false);
+      }
+    }
+  }
+
+  function drawSommelier(t) {
+    const sm = state.sommelier;
+    const mood = sm.moodLevel;
+    const enlightened = mood === 4;
+    const panic = mood >= 2 && !enlightened;
+
+    const baseZ = -2.18 - sm.flinch * 0.25;
+    const floatY = enlightened ? Math.sin(t * 2.4) * 0.22 + 0.42 : 0;
+    const baseY = FLOOR_Y + floatY;
+    const bowTilt = sm.bow * 0.24;
+    const shiver = panic ? Math.sin(t * 36) * 0.025 : 0;
+
+    queueDraw(MESH.cylinder, -0.18, baseY + 0.65, baseZ, 0, 0, 0, 0.12, 1.3, 0.12, [0.11, 0.11, 0.13, 1], [0.7, 0.05, 0, 0]);
+    queueDraw(MESH.cylinder,  0.18, baseY + 0.65, baseZ, 0, 0, 0, 0.12, 1.3, 0.12, [0.11, 0.11, 0.13, 1], [0.7, 0.05, 0, 0]);
+
+    const torsoY = baseY + 1.82;
+    queueDraw(MESH.box, shiver, torsoY, baseZ, bowTilt, 0, 0, 0.76, 1.08, 0.40, [0.10, 0.10, 0.12, 1], [0.65, 0.08, 0, 0]);
+    queueDraw(MESH.box, shiver, torsoY + 0.14, baseZ + 0.19, bowTilt, 0, 0, 0.26, 0.64, 0.06, [0.96, 0.95, 0.92, 1], [0.75, 0.05, 0, 0]);
+    queueDraw(MESH.box, shiver, torsoY + 0.44, baseZ + 0.23, bowTilt, 0, 0, 0.20, 0.09, 0.06, [0.68, 0.12, 0.16, 1], [0.55, 0.15, 0, 0]);
+
+    const headY = torsoY + 0.86 + Math.sin(t * 2.2) * 0.015;
+    const headZ = baseZ + bowTilt * 0.45;
+    const headYaw = Math.sin(t * (panic ? 6 : 0.9)) * (panic ? 0.18 : 0.08);
+    queueDraw(MESH.sphere, shiver, headY, headZ, bowTilt * 0.5, headYaw, 0, 0.30, 0.33, 0.29, [0.95, 0.81, 0.70, 1], [0.62, 0.08, 0, 0]);
+    queueDraw(MESH.sphere, shiver, headY + 0.10, headZ - 0.04, 0, headYaw, 0, 0.31, 0.24, 0.30, [0.14, 0.12, 0.11, 1], [0.42, 0.18, 0, 0]);
+    const eyeScale = (sm.flinch > 0.2 || panic) ? 0.052 : 0.036;
+    queueDraw(MESH.sphere, shiver - 0.10, headY + 0.03, headZ + 0.26, 0, 0, 0, eyeScale, eyeScale, 0.03, [0.08, 0.07, 0.07, 1], [0.15, 0.4, 0, 0], false);
+    queueDraw(MESH.sphere, shiver + 0.10, headY + 0.03, headZ + 0.26, 0, 0, 0, eyeScale, eyeScale, 0.03, [0.08, 0.07, 0.07, 1], [0.15, 0.4, 0, 0], false);
+    const browAngle = mood === 0 ? 0.05 : (mood >= 2 && !enlightened ? 0.38 : -0.15);
+    queueDraw(MESH.box, shiver - 0.10, headY + 0.11, headZ + 0.27, 0, 0,  browAngle, 0.09, 0.022, 0.02, [0.14, 0.11, 0.09, 1], [0.7, 0, 0, 0], false);
+    queueDraw(MESH.box, shiver + 0.10, headY + 0.11, headZ + 0.27, 0, 0, -browAngle, 0.09, 0.022, 0.02, [0.14, 0.11, 0.09, 1], [0.7, 0, 0, 0], false);
+    queueDraw(MESH.box, shiver, headY - 0.07, headZ + 0.28, 0, 0, 0, 0.16, 0.035, 0.03, [0.14, 0.11, 0.09, 1], [0.6, 0, 0, 0], false);
+
+    const handsUp = sm.flinch > 0.15 || mood === 2 || mood === 3;
+    const armPitch = enlightened ? -0.45 : (handsUp ? -2.35 : -0.65);
+    const armSpread = enlightened ? 0.48 : (handsUp ? 0.35 : 0.12);
+    [-1, 1].forEach(side => {
+      const ax = shiver + side * (0.48 + armSpread * 0.2);
+      const ay = torsoY + (handsUp ? 0.45 : 0.08);
+      const az = baseZ + (handsUp ? 0.18 : 0.28);
+      queueDraw(MESH.cylinder, ax, ay, az, armPitch, 0, side * armSpread, 0.095, 0.72, 0.095, [0.10, 0.10, 0.12, 1], [0.65, 0.08, 0, 0]);
+      queueDraw(MESH.sphere, ax + side * 0.06, ay + (handsUp ? 0.34 : -0.15), az + (handsUp ? 0.08 : 0.25), 0, 0, 0, 0.09, 0.09, 0.09, [0.96, 0.95, 0.92, 1], [0.55, 0.08, 0, 0]);
+    });
+
+    if (!handsUp && !enlightened) {
+      queueDraw(MESH.cylinder, shiver + 0.52, torsoY - 0.04, baseZ + 0.56, 0, 0, 0, 0.36, 0.03, 0.36, [0.85, 0.87, 0.90, 1], [0.15, 0.65, 0, 0]);
+    }
+
+    if (mood >= 1 && mood <= 3) {
+      const dropY = headY + 0.22 - ((t * 1.4) % 0.45);
+      queueDraw(MESH.sphere, shiver + 0.34, dropY, headZ + 0.14, 0, 0, 0, 0.045, 0.075, 0.045, [0.42, 0.78, 0.98, 0.88], [0.1, 0.6, 0.1, 0], false);
+    }
+
+    if (enlightened) {
+      queueDraw(MESH.torus, 0, headY + 0.52, headZ, Math.PI * 0.5 + Math.sin(t * 2) * 0.1, t * 1.2, 0, 0.42, 0.42, 0.42, [0.98, 0.80, 0.32, 0.95], [0.15, 0.6, 0.45, 0], false);
+    }
+  }
+
+  // =========================================================================
+  // 13. MAIN RENDER LOOP
+  // =========================================================================
+  const LIGHT_POS = [2.4, 8.8, 4.2];
+  const lightProj = M4.ortho(M4.create(), -5.5, 5.5, -4.5, 5.5, 1.0, 22.0);
+  const lightView = M4.lookAt(M4.create(), LIGHT_POS, [0, 0.6, -0.4], [0, 1, 0]);
+  M4.multiply(lightVP, lightProj, lightView);
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr);
+    const h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastFrame = performance.now();
+
+  function render(now) {
+    requestAnimationFrame(render);
+    let rawDt = Math.min(0.036, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    if (state.slowMoTimer > 0) {
+      state.slowMoTimer -= rawDt;
+      rawDt *= 0.36;
+    }
+
+    state.time += rawDt;
+
+    // 3 physics substeps per frame for rock-solid stacking & contact response
+    const subDt = rawDt / 3;
+    stepPhysics(subDt);
+    stepPhysics(subDt);
+    stepPhysics(subDt);
+
+    state.camYaw += (state.targetYaw - state.camYaw) * 0.1;
+    state.camPitch += (state.targetPitch - state.camPitch) * 0.1;
+    state.camDist += (state.targetDist - state.camDist) * 0.1;
+
+    const shakeX = (Math.random() - 0.5) * state.shake;
+    const shakeY = (Math.random() - 0.5) * state.shake;
+    state.camPos[0] = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist + shakeX;
+    state.camPos[1] = state.camTarget[1] + Math.sin(state.camPitch) * state.camDist + shakeY;
+    state.camPos[2] = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    M4.perspective(projMat, 0.66, aspect, 0.2, 48.0);
+    M4.lookAt(viewMat, state.camPos, state.camTarget, [0, 1, 0]);
+    M4.multiply(vpMat, projMat, viewMat);
+
+    buildSceneDrawList();
+
+    // --- PASS 1: Shadow Depth Map ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(sLoc.uLightVP, false, lightVP);
+
+    const allShadowCasters = drawQueueOpaque.concat(drawQueueTrans);
+    for (const item of allShadowCasters) {
+      if (!item.castShadow) continue;
+      composeItem(item);
+      gl.uniformMatrix4fv(sLoc.uModel, false, modelMat);
+      gl.bindVertexArray(item.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    // --- PASS 2: Main Gallery Scene ---
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.87, 0.84, 0.79, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.useProgram(mainProg);
+    gl.uniformMatrix4fv(mLoc.uVP, false, vpMat);
+    gl.uniformMatrix4fv(mLoc.uLightVP, false, lightVP);
+    gl.uniform3fv(mLoc.uCamPos, state.camPos);
+    gl.uniform3fv(mLoc.uLightPos, LIGHT_POS);
+    gl.uniform1f(mLoc.uTime, state.time);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(mLoc.uShadowMap, 0);
+
+    // 2a. Opaque objects
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    for (const item of drawQueueOpaque) {
+      composeItem(item);
+      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
+      gl.uniform4fv(mLoc.uColor, item.color);
+      gl.uniform4fv(mLoc.uMat, item.mat);
+      gl.bindVertexArray(item.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    // 2b. Transparent Crystal Glasses & Shards (back-to-front sorted)
+    drawQueueTrans.sort((a, b) => {
+      const da = (a.tx - state.camPos[0])**2 + (a.ty - state.camPos[1])**2 + (a.tz - state.camPos[2])**2;
+      const db = (b.tx - state.camPos[0])**2 + (b.ty - state.camPos[1])**2 + (b.tz - state.camPos[2])**2;
+      return db - da;
+    });
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const item of drawQueueTrans) {
+      composeItem(item);
+      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
+      gl.uniform4fv(mLoc.uColor, item.color);
+      gl.uniform4fv(mLoc.uMat, item.mat);
+      gl.bindVertexArray(item.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.depthMask(true);
+  }
+
+  // Boot the exhibition!
+  spawnTower(false);
+  updateToolDock();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

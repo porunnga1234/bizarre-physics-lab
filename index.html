@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BIZARRE PHYSICS LAB｜くだらなくて、精巧な3D物理実験室</title>
+<meta name="description" content="WebGL2クォータニオン剛体物理とプロシージャル音響で動く、なぜか飽きのこない3つの3Dブラウザゲーム集。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181715'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23c89c52' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23dc352e'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #f3f0e8;
+    --surface: #faf8f3;
+    --ink: #181715;
+    --ink-soft: rgba(24, 23, 21, 0.64);
+    --line: rgba(24, 23, 21, 0.12);
+    --gold: #a97f3b;
+    --crimson: #a82828;
+    --slate: #2b4d6b;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.65;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 20px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(243, 240, 232, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 20;
+  }
+
+  .header-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .brand-en {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .brand-jp {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .header-meta {
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 76px 0 56px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+    font-size: clamp(28px, 4.6vw, 48px);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.05em;
+    margin: 0 0 20px;
+    max-width: 780px;
+  }
+
+  .hero p {
+    font-size: 15px;
+    color: var(--ink-soft);
+    max-width: 620px;
+    margin: 0;
+  }
+
+  /* Exhibit Grid */
+  .grid-section {
+    padding: 56px 0 84px;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 22px 48px rgba(24, 21, 16, 0.11);
+    border-color: rgba(24, 23, 21, 0.26);
+  }
+
+  .card-art {
+    height: 210px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .art-tower {
+    background: radial-gradient(circle at 50% 35%, #f4ede0 0%, #dcd3c2 100%);
+  }
+
+  .art-jenga {
+    background: radial-gradient(circle at 50% 35%, #f5f3ee 0%, #dedad0 100%);
+  }
+
+  .art-rocket {
+    background: linear-gradient(180deg, #6da3c9 0%, #a9cce3 62%, #29597a 62.5%, #1d435e 100%);
+  }
+
+  .case-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    padding: 4px 9px;
+    border-radius: 3px;
+    background: rgba(24, 23, 21, 0.84);
+    color: #f6f4ee;
+  }
+
+  .card-body {
+    padding: 22px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .card-title {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0 0 10px;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0 0 18px;
+    flex: 1;
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  .tag {
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: rgba(24, 23, 21, 0.05);
+    color: var(--ink-soft);
+    border: 1px solid rgba(24, 23, 21, 0.08);
+  }
+
+  .card-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: #f6f3eb;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    transition: background 0.16s ease;
+  }
+
+  .card:hover .card-cta {
+    background: #302d28;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 28px 0 42px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .cards { grid-template-columns: 1fr; }
+    .hero { padding: 48px 0 36px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-inner">
+    <a class="brand" href="./">
+      <span class="brand-en">Bizarre Physics Lab</span>
+      <span class="brand-jp">奇妙な3D物理実験室</span>
+    </a>
+    <div class="header-meta">WEBGL2 / ZERO-DEPENDENCY / 3 CASES</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-kicker">Interactive 3D Physics Anthology</div>
+    <h1>くだらなくて、精巧で、<br>なぜかやめられない。</h1>
+    <p>
+      絶対に触ってはいけないシャンパンタワー、抜いてはいけない檜ジェンガ、押してはいけないロケット発射ボタン。
+      すべて独自のWebGL2リアルタイム影レンダリング・クォータニオン剛体物理・Web Audioプロシージャル音響で動く、3つのブラウザ3Dゲーム集です。
+    </p>
+  </section>
+
+  <section class="grid-section">
+    <div class="section-head">
+      <h2 class="section-title">Exhibitions &amp; Experiments — 01 / 03</h2>
+    </div>
+
+    <div class="cards">
+      <!-- CASE 01 -->
+      <a class="card" href="./games/champagne-tower.html">
+        <div class="card-art art-tower">
+          <span class="case-badge">CASE 01</span>
+          <svg width="160" height="140" viewBox="0 0 160 140" fill="none">
+            <rect x="20" y="114" width="120" height="16" rx="2" fill="#8f242c"/>
+            <rect x="20" y="112" width="120" height="3" fill="#c8a24c"/>
+            <!-- 3-tier stylized crystal glasses -->
+            <g stroke="#2a2723" stroke-width="1.6" stroke-linecap="round">
+              <path d="M44 84h24c0 9-5 14-12 14s-12-5-12-14zm12 14v14m-7 0h14" fill="rgba(255,255,255,0.65)"/>
+              <path d="M68 84h24c0 9-5 14-12 14s-12-5-12-14zm12 14v14m-7 0h14" fill="rgba(255,255,255,0.65)"/>
+              <path d="M92 84h24c0 9-5 14-12 14s-12-5-12-14zm12 14v14m-7 0h14" fill="rgba(255,255,255,0.65)"/>
+              <path d="M56 56h24c0 9-5 14-12 14s-12-5-12-14zm12 14v14m-7 0h14" fill="rgba(255,255,255,0.72)"/>
+              <path d="M80 56h24c0 9-5 14-12 14s-12-5-12-14zm12 14v14m-7 0h14" fill="rgba(255,255,255,0.72)"/>
+              <path d="M68 28h24c0 9-5 14-12 14s-12-5-12-14zm12 14v14m-7 0h14" fill="rgba(242,198,88,0.65)"/>
+            </g>
+          </svg>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">絶対に倒してはいけないシャンパンタワー</h3>
+          <p class="card-desc">
+            ソムリエが積み上げたクリスタルグラスを、指でツン・ピンポン玉連射・ボウリング球・共鳴波・天井鉄球・無重力スイッチで破壊。ソムリエの精神が崩壊し、やがて解脱します。
+          </p>
+          <div class="card-tags">
+            <span class="tag">Quaternion 16-pt</span>
+            <span class="tag">6 Tools</span>
+            <span class="tag">Crystal Audio</span>
+          </div>
+          <div class="card-cta">
+            <span>体験する</span>
+            <span>→</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- CASE 02 -->
+      <a class="card" href="./games/sacred-jenga.html">
+        <div class="card-art art-jenga">
+          <span class="case-badge">CASE 02</span>
+          <svg width="160" height="140" viewBox="0 0 160 140" fill="none">
+            <rect x="42" y="114" width="76" height="18" rx="2" fill="#e6e1d6" stroke="#2c2924" stroke-width="1.4"/>
+            <g stroke="#2c2924" stroke-width="1.4">
+              <rect x="52" y="100" width="56" height="14" rx="1.5" fill="#d9b37c"/>
+              <rect x="52" y="86" width="18" height="14" rx="1.5" fill="#c99c62"/>
+              <rect x="71" y="86" width="18" height="14" rx="1.5" fill="#dbb885"/>
+              <rect x="90" y="86" width="18" height="14" rx="1.5" fill="#c99c62"/>
+              <rect x="64" y="72" width="56" height="14" rx="1.5" fill="#e2c291"/>
+              <rect x="52" y="58" width="18" height="14" rx="1.5" fill="#d4aa70"/>
+              <rect x="90" y="58" width="18" height="14" rx="1.5" fill="#c7995e"/>
+              <rect x="52" y="44" width="56" height="14" rx="1.5" fill="#dbb885"/>
+              <rect x="64" y="20" width="32" height="18" rx="2" fill="#23262b"/>
+            </g>
+          </svg>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">絶対に抜いてはいけない精密木製タワー</h3>
+          <p class="card-desc">
+            14層・42本の国産檜ブロックをOBB多点接触とクーロン摩擦で完全再現。そっと引き抜いて頂上へ積むもよし、デコピン・震度7テスト・タングステン塊投下で崩壊させるもよし。
+          </p>
+          <div class="card-tags">
+            <span class="tag">OBB 4-Corner Patch</span>
+            <span class="tag">Friction Pull</span>
+            <span class="tag">Seismic Test</span>
+          </div>
+          <div class="card-cta">
+            <span>体験する</span>
+            <span>→</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- CASE 03 -->
+      <a class="card" href="./games/forbidden-launch.html">
+        <div class="card-art art-rocket">
+          <span class="case-badge">CASE 03</span>
+          <svg width="160" height="140" viewBox="0 0 160 140" fill="none">
+            <rect x="28" y="106" width="104" height="12" rx="2" fill="#b8b5ad"/>
+            <rect x="44" y="34" width="10" height="72" fill="#c93b2e"/>
+            <path d="M54 52h18M54 74h18" stroke="#f0eee9" stroke-width="2.5"/>
+            <!-- Rocket -->
+            <path d="M86 24C94 36 96 48 96 92H76C76 48 78 36 86 24Z" fill="#f5f4f0" stroke="#1e2228" stroke-width="1.6"/>
+            <rect x="76" y="48" width="20" height="10" fill="#d9362e"/>
+            <path d="M76 92L70 104H78L80 92M96 92L102 104H94L92 92" fill="#3a404a"/>
+            <!-- Flame -->
+            <path d="M79 96C81 112 91 112 93 96" fill="#ff9f2e"/>
+            <circle cx="118" cy="94" r="12" fill="#f2f0ea" stroke="#22262b" stroke-width="1.3"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">絶対に押してはいけないロケット発射管制室</h3>
+          <p class="card-desc">
+            赤い安全カバーを解除して380億円のロケットを誤射。発射台48°傾斜・片側ブースター溶接・燃料300%過積載・5連装一斉発射・衛星軌道落下で国家予算を豪快に溶かしましょう。
+          </p>
+          <div class="card-tags">
+            <span class="tag">Thrust &amp; Torque</span>
+            <span class="tag">5-Rocket Salvo</span>
+            <span class="tag">Debris Physics</span>
+          </div>
+          <div class="card-cta">
+            <span>体験する</span>
+            <span>→</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <span>Bizarre Physics Lab — 100% Pure WebGL2 + Procedural Web Audio</span>
+    <span>PC / Smartphone Browser Ready</span>
+  </footer>
+</main>
+
+</body>
+</html>

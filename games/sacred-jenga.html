@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>EXHIBITION 05 — 絶対に抜いてはいけない精密木製タワー｜奇妙な美術館</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c1a17'/%3E%3Crect x='7' y='8' width='18' height='4' rx='1' fill='%23d8b07a'/%3E%3Crect x='7' y='14' width='18' height='4' rx='1' fill='%23c4965a'/%3E%3Crect x='7' y='20' width='18' height='4' rx='1' fill='%23d8b07a'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --ivory: #f5f2eb;
+    --ink: #1a1917;
+    --ink-soft: rgba(26, 25, 23, 0.62);
+    --wood: #b07d44;
+    --crimson: #94262b;
+    --glass-bg: rgba(249, 247, 242, 0.85);
+    --glass-border: rgba(26, 25, 23, 0.12);
+    --shadow-soft: 0 10px 32px rgba(18, 16, 12, 0.11);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #e5e1d8;
+    color: var(--ink);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #gl-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #gl-canvas.grabbing {
+    cursor: grabbing;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(20, 18, 15, 0.2) 100%);
+    z-index: 2;
+  }
+
+  .hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 22px 20px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .plaque {
+    pointer-events: auto;
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow-soft);
+    max-width: 344px;
+  }
+
+  .plaque-meta {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--wood);
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .plaque-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  .plaque-sub {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin: 4px 0 0;
+    line-height: 1.45;
+  }
+
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .stat-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow-soft);
+    text-align: right;
+    min-width: 84px;
+  }
+
+  .stat-label {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: block;
+  }
+
+  .stat-value {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .stat-value.warn {
+    color: var(--crimson);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+    height: 34px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    box-shadow: 0 4px 14px rgba(20, 16, 12, 0.08);
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255, 253, 249, 0.96);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn.active {
+    background: var(--ink);
+    color: var(--ivory);
+    border-color: var(--ink);
+  }
+
+  .caption-wrap {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: min(460px, 86vw);
+  }
+
+  .curator-speech {
+    background: rgba(24, 23, 21, 0.87);
+    color: #f6f3eb;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 248, 234, 0.14);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    white-space: nowrap;
+  }
+
+  .curator-speech.hidden {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+
+  .status-banner {
+    background: linear-gradient(135deg, #b88547, #8b5e2a);
+    color: #fffdf8;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 6px 15px;
+    border-radius: 4px;
+    box-shadow: 0 8px 22px rgba(139, 94, 42, 0.32);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+
+  .status-banner.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .hud-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tool-dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 6px;
+    box-shadow: var(--shadow-soft);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 82px;
+    height: 60px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  }
+
+  .tool-btn:hover {
+    background: rgba(26, 25, 23, 0.06);
+  }
+
+  .tool-btn.active {
+    background: var(--ink);
+    color: var(--ivory);
+    box-shadow: 0 6px 16px rgba(20, 16, 12, 0.22);
+  }
+
+  .tool-icon {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tool-name {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tool-sub {
+    font-size: 9px;
+    color: var(--wood);
+    font-weight: 700;
+    margin-top: 1px;
+  }
+
+  .tool-btn.active .tool-sub {
+    color: #e6c188;
+  }
+
+  .hint-line {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 11px;
+    color: rgba(26, 25, 23, 0.68);
+    background: rgba(245, 242, 235, 0.74);
+    backdrop-filter: blur(8px);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(238, 235, 228, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+
+  .intro-overlay.dismissed {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-card {
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    padding: 38px 32px 32px;
+    background: rgba(252, 250, 246, 0.94);
+    border: 1px solid rgba(26, 25, 23, 0.12);
+    border-radius: 4px;
+    box-shadow: 0 24px 64px rgba(20, 18, 14, 0.14);
+  }
+
+  .intro-museum {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    color: var(--wood);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  .intro-title {
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    line-height: 1.45;
+    margin: 0 0 14px;
+  }
+
+  .intro-desc {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    margin: 0 0 24px;
+  }
+
+  .intro-btn {
+    appearance: none;
+    background: var(--ink);
+    color: var(--ivory);
+    border: none;
+    border-radius: 4px;
+    padding: 13px 34px;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(26, 25, 23, 0.2);
+    transition: transform 0.16s ease, background 0.16s ease;
+  }
+
+  .intro-btn:hover {
+    background: #302d28;
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 720px) {
+    .hud { padding: 12px; }
+    .plaque { max-width: 190px; padding: 8px 11px; }
+    .plaque-title { font-size: 12px; }
+    .plaque-sub, .hint-line { display: none; }
+    .stat-card { min-width: 68px; padding: 6px 8px; }
+    .stat-value { font-size: 13px; }
+    .caption-wrap { top: 82px; }
+    .curator-speech { font-size: 11px; white-space: normal; }
+    .tool-btn { min-width: 66px; height: 54px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+<div class="vignette"></div>
+
+<div class="intro-overlay" id="intro-overlay">
+  <div class="intro-card">
+    <div class="intro-museum">MUSEUM OF THE BIZARRE — EXHIBITION 05</div>
+    <h1 class="intro-title">絶対に抜いてはいけない<br>精密木製タワー</h1>
+    <p class="intro-desc">
+      国産檜（ひのき）で精密に組み上げられた14層のバランス彫刻。<br>
+      そっと1本ずつ引き抜いて頂上へ積み上げるもよし、<br>
+      デコピンや震度7の耐震テストで崩壊させるもよし。
+    </p>
+    <button class="intro-btn" id="enter-btn">展示室に入る</button>
+  </div>
+</div>
+
+<div class="caption-wrap">
+  <div class="curator-speech" id="curator-speech">学芸員「荷重と摩擦のバランスが絶妙なのです。……え、抜くのですか？」</div>
+  <div class="status-banner" id="status-banner">抜去成功！ 頂上へ自動再積載</div>
+</div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:10px;font-weight:600;letter-spacing:0.06em;color:#1a1917;text-decoration:none;border:1px solid rgba(26,25,23,0.14);border-radius:3px;padding:2px 7px;margin-bottom:6px;opacity:0.82;">← 一覧へ</a>
+      <div class="plaque-meta">
+        <span>EXHIBITION 05</span>
+        <span>•</span>
+        <span id="tower-status">安定</span>
+      </div>
+      <h2 class="plaque-title">絶対に抜いてはいけない精密木製タワー</h2>
+      <p class="plaque-sub">OBB多点接触・クーロン摩擦物理。荷重のかかる木片は重く軋み、抜くと自動で頂上に積まれます。</p>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Extracted</span>
+          <span class="stat-value" id="stat-extracted">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Tilt</span>
+          <span class="stat-value" id="stat-tilt">0.0°</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="stat-best">0</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-rebuild" title="タワーを組み直す (Space)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          組み直す
+        </button>
+        <button class="icon-btn" id="btn-cam" title="視点切替">視点</button>
+        <button class="icon-btn active" id="btn-sound" title="音声オン/オフ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h2M6 8v8M10 5v14M14 9v6M18 7v10M22 12h-1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="tool-dock" id="tool-dock"></div>
+    <div class="hint-line" id="hint-line">木片をドラッグしてそっと引き抜く ／ 右ドラッグで360°回転 ／ ホイールでズーム ／ Spaceで組み直し</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PROCEDURAL WOODEN FOLEY & MUSEUM AUDIO ENGINE
+  // =========================================================================
+  class WoodAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.master = null;
+      this.lastClack = 0;
+      this.lastCreak = 0;
+    }
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.45;
+      this.master.connect(this.ctx.destination);
+    }
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.init();
+      return this.enabled;
+    }
+    clack(intensity = 0.6, heavy = false) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastClack < 0.024) return;
+      this.lastClack = now;
+
+      const base = heavy ? 190 + Math.random() * 60 : 540 + Math.random() * 340;
+      const vol = Math.min(0.38, 0.06 + intensity * 0.28);
+
+      // Warm resonant wood body modal hit
+      [1.0, 2.38].forEach((m, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(base * m, now);
+        osc.frequency.exponentialRampToValueAtTime(base * m * 0.78, now + 0.065);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(idx === 0 ? vol : vol * 0.35, now + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (heavy ? 0.14 : 0.08));
+        osc.connect(g); g.connect(this.master);
+        osc.start(now); osc.stop(now + 0.16);
+      });
+    }
+    creak() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastCreak < 0.35) return;
+      this.lastCreak = now;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      const f = 140 + Math.random() * 60;
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.linearRampToValueAtTime(f * 1.25, now + 0.14);
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass'; filt.frequency.value = 420; filt.Q.value = 5;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.06, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(filt); filt.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+    extractSuccess() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [587.33, 880.0, 1174.66].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        const t = now + i * 0.06;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.15, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + 0.4);
+      });
+    }
+    snapFlick() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1100, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.055);
+      g.gain.setValueAtTime(0.32, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + 0.07);
+    }
+  }
+  const audio = new WoodAudio();
+
+  // =========================================================================
+  // 2. MATRIX & QUATERNION MATH
+  // =========================================================================
+  const M4 = {
+    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+    multiply(out, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+      const a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      for (let i = 0; i < 4; i++) {
+        const b0=b[i*4], b1=b[i*4+1], b2=b[i*4+2], b3=b[i*4+3];
+        out[i*4]   = b0*a00 + b1*a10 + b2*a20 + b3*a30;
+        out[i*4+1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
+        out[i*4+2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
+        out[i*4+3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
+      }
+      return out;
+    },
+    perspective(out, fovy, aspect, near, far) {
+      const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+      out.fill(0);
+      out[0] = f / aspect; out[5] = f; out[10] = (far + near) * nf; out[11] = -1; out[14] = 2 * far * near * nf;
+      return out;
+    },
+    ortho(out, l, r, b, t, n, f) {
+      const lr = 1/(l-r), bt = 1/(b-t), nf = 1/(n-f);
+      out.fill(0);
+      out[0]=-2*lr; out[5]=-2*bt; out[10]=2*nf;
+      out[12]=(l+r)*lr; out[13]=(t+b)*bt; out[14]=(f+n)*nf; out[15]=1;
+      return out;
+    },
+    lookAt(out, eye, target, up) {
+      let zx=eye[0]-target[0], zy=eye[1]-target[1], zz=eye[2]-target[2];
+      let len = Math.hypot(zx, zy, zz) || 1; zx/=len; zy/=len; zz/=len;
+      let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1; xx/=len; xy/=len; xz/=len;
+      const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+      out[15]=1;
+      return out;
+    },
+    compose(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+      const cx=Math.cos(rx), sxr=Math.sin(rx), cy=Math.cos(ry), syr=Math.sin(ry), cz=Math.cos(rz), szr=Math.sin(rz);
+      out[0]=(cy*cz+syr*sxr*szr)*sx; out[1]=(cx*szr)*sx; out[2]=(-syr*cz+cy*sxr*szr)*sx; out[3]=0;
+      out[4]=(-cy*szr+syr*sxr*cz)*sy; out[5]=(cx*cz)*sy; out[6]=(syr*szr+cy*sxr*cz)*sy; out[7]=0;
+      out[8]=(syr*cx)*sz; out[9]=(-sxr)*sz; out[10]=(cy*cx)*sz; out[11]=0;
+      out[12]=tx; out[13]=ty; out[14]=tz; out[15]=1;
+      return out;
+    },
+    composeQuat(out, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz) {
+      const x2=qx+qx, y2=qy+qy, z2=qz+qz;
+      const xx=qx*x2, xy=qx*y2, xz=qx*z2, yy=qy*y2, yz=qy*z2, zz=qz*z2, wx=qw*x2, wy=qw*y2, wz=qw*z2;
+      out[0]=(1-(yy+zz))*sx; out[1]=(xy+wz)*sx; out[2]=(xz-wy)*sx; out[3]=0;
+      out[4]=(xy-wz)*sy; out[5]=(1-(xx+zz))*sy; out[6]=(yz+wx)*sy; out[7]=0;
+      out[8]=(xz+wy)*sz; out[9]=(yz-wx)*sz; out[10]=(1-(xx+yy))*sz; out[11]=0;
+      out[12]=tx; out[13]=ty; out[14]=tz; out[15]=1;
+      return out;
+    },
+    invert(out, a) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+      const a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10;
+      const b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12;
+      const b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30;
+      const b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+      let det = b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06;
+      if (!det) return null;
+      det = 1 / det;
+      out[0]=(a11*b11-a12*b10+a13*b09)*det; out[1]=(a02*b10-a01*b11-a03*b09)*det;
+      out[2]=(a31*b05-a32*b04+a33*b03)*det; out[3]=(a22*b04-a21*b05-a23*b03)*det;
+      out[4]=(a12*b08-a10*b11-a13*b07)*det; out[5]=(a00*b11-a02*b08+a03*b07)*det;
+      out[6]=(a32*b02-a30*b05-a33*b01)*det; out[7]=(a20*b05-a22*b02+a23*b01)*det;
+      out[8]=(a10*b10-a11*b08+a13*b06)*det; out[9]=(a01*b08-a00*b10-a03*b06)*det;
+      out[10]=(a30*b04-a31*b02+a33*b00)*det; out[11]=(a21*b02-a20*b04-a23*b00)*det;
+      out[12]=(a11*b07-a10*b09-a12*b06)*det; out[13]=(a00*b09-a01*b07+a02*b06)*det;
+      out[14]=(a31*b01-a30*b03-a32*b00)*det; out[15]=(a20*b03-a21*b01+a22*b00)*det;
+      return out;
+    }
+  };
+
+  // =========================================================================
+  // 3. WEBGL2 ARCHITECTURAL ENGINE (HINOKI WOOD GRAIN, TRAVERTINE, PCF SHADOWS)
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>';
+    return;
+  }
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  const shadowProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    uniform mat4 uLightVP, uModel;
+    void main() { gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }`,
+    `#version 300 es
+    precision highp float;
+    void main() {}`
+  );
+
+  const mainProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    layout(location=2) in vec2 aUV;
+    uniform mat4 uVP, uLightVP, uModel;
+    out vec3 vWorldPos, vLocalPos, vNorm;
+    out vec2 vUV;
+    out vec4 vLightPos;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vLocalPos = aPos;
+      vNorm = normalize(mat3(uModel) * aNorm);
+      vUV = aUV;
+      vLightPos = uLightVP * wp;
+      gl_Position = uVP * wp;
+    }`,
+    `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos, vLocalPos, vNorm;
+    in vec2 vUV;
+    in vec4 vLightPos;
+    uniform sampler2D uShadowMap;
+    uniform vec3 uCamPos, uLightPos;
+    uniform vec4 uColor;
+    uniform vec4 uMat; // x: rough, y: seed/highlight, z: emissive, w: patternId
+    out vec4 fragColor;
+
+    float calcShadow(vec4 lp, vec3 N, vec3 L) {
+      vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
+      if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 0.0;
+      float bias = max(0.002 * (1.0 - dot(N, L)), 0.0007);
+      float sh = 0.0;
+      vec2 t = 1.0 / vec2(1024.0);
+      for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+          sh += (p.z - bias > texture(uShadowMap, p.xy + vec2(x, y) * t * 1.35).r) ? 1.0 : 0.0;
+        }
+      }
+      return sh / 9.0;
+    }
+
+    void main() {
+      vec3 N = normalize(vNorm);
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L = normalize(uLightPos - vWorldPos);
+      vec3 H = normalize(L + V);
+
+      vec3 base = uColor.rgb;
+      float rough = uMat.x;
+      float seed = uMat.y;
+      float emis = uMat.z;
+      int pat = int(uMat.w + 0.5);
+
+      if (pat == 1) {
+        // Hinoki Cypress procedural wood grain + subtle bevel edge highlight
+        float ring = sin((vLocalPos.y * 28.0 + sin(vLocalPos.x * 7.0 + seed * 12.0) * 1.8) + vLocalPos.z * 22.0);
+        float fine = sin(vLocalPos.x * 64.0 + seed * 31.0) * 0.025;
+        base *= (0.93 + ring * 0.065 + fine);
+        // Subtle chamfer edge definition on UV border
+        float edge = min(min(vUV.x, 1.0 - vUV.x), min(vUV.y, 1.0 - vUV.y));
+        float bevel = smoothstep(0.0, 0.045, edge);
+        base *= (0.88 + 0.12 * bevel);
+      } else if (pat == 2) {
+        // Travertine marble museum pedestal
+        float vein = sin(vWorldPos.x * 5.0 + sin(vWorldPos.z * 4.0 + vWorldPos.y * 6.0) * 2.2);
+        base *= (0.95 + vein * 0.045);
+      } else if (pat == 3) {
+        // Pale concrete gallery floor tiles
+        vec2 g = fract(vWorldPos.xz * 0.45);
+        float seam = smoothstep(0.008, 0.018, g.x) * smoothstep(0.008, 0.018, g.y);
+        base *= (0.91 + 0.09 * seam);
+      } else if (pat == 4) {
+        // Minimalist framed line art
+        vec2 uv = vUV;
+        vec3 bg = vec3(0.95, 0.94, 0.90);
+        float d1 = abs(length(uv - vec2(0.5, 0.52)) - 0.24);
+        float ring = smoothstep(0.018, 0.006, d1);
+        float rect = step(0.32, uv.x) * step(uv.x, 0.68) * step(0.18, uv.y) * step(uv.y, 0.22);
+        base = mix(bg, vec3(0.16, 0.15, 0.14), ring);
+        base = mix(base, vec3(0.72, 0.50, 0.25), rect);
+      }
+
+      float ndl = max(dot(N, L), 0.0);
+      float sh = calcShadow(vLightPos, N, L);
+      float lit = 1.0 - sh * 0.55;
+
+      vec3 hemi = mix(vec3(0.58, 0.54, 0.48), vec3(0.99, 0.98, 0.95), N.y * 0.5 + 0.5) * 0.52;
+      float spec = pow(max(dot(N, H), 0.0), mix(140.0, 14.0, rough)) * mix(0.85, 0.08, rough) * lit;
+      float fill = max(dot(N, normalize(vec3(-5.0, 4.0, 3.0))), 0.0) * 0.22;
+
+      vec3 col = base * (hemi + vec3(1.0, 0.97, 0.91) * ndl * 0.85 * lit + vec3(0.88, 0.92, 0.98) * fill);
+      col += vec3(1.0, 0.98, 0.94) * spec + base * emis;
+
+      float dist = length(uCamPos - vWorldPos);
+      col = mix(col, vec3(0.89, 0.87, 0.83), clamp((dist - 13.0) / 22.0, 0.0, 0.4));
+      col = col / (col + vec3(0.84)) * 1.46;
+      fragColor = vec4(col, uColor.a);
+    }`
+  );
+
+  // Shadow FBO
+  const SHADOW_SIZE = 1024;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  const sLoc = { uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'), uModel: gl.getUniformLocation(shadowProg, 'uModel') };
+  const mLoc = {
+    uVP: gl.getUniformLocation(mainProg, 'uVP'), uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
+    uModel: gl.getUniformLocation(mainProg, 'uModel'), uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
+    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'), uLightPos: gl.getUniformLocation(mainProg, 'uLightPos'),
+    uColor: gl.getUniformLocation(mainProg, 'uColor'), uMat: gl.getUniformLocation(mainProg, 'uMat'),
+  };
+
+  function uploadMesh(pos, norm, uv, idx) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    [[0, pos, 3], [1, norm, 3], [2, uv, 2]].forEach(([loc, arr, sz]) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+    });
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length };
+  }
+
+  function createBoxMesh() {
+    const h = 0.5;
+    const faces = [
+      { n:[0,0,1],  v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]] },
+      { n:[0,0,-1], v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]] },
+      { n:[0,1,0],  v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]] },
+      { n:[0,-1,0], v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]] },
+      { n:[1,0,0],  v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]] },
+      { n:[-1,0,0], v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]] },
+    ];
+    const p=[], n=[], u=[], i=[];
+    faces.forEach((f, fi) => {
+      f.v.forEach((pt, pi) => { p.push(...pt); n.push(...f.n); u.push(pi===1||pi===2?1:0, pi>=2?1:0); });
+      const o = fi*4; i.push(o,o+1,o+2, o,o+2,o+3);
+    });
+    return uploadMesh(p, n, u, i);
+  }
+
+  function createSphereMesh(segs = 18, rings = 12) {
+    const p=[], n=[], u=[], i=[];
+    for (let y=0; y<=rings; y++) {
+      const phi = (y/rings)*Math.PI;
+      for (let x=0; x<=segs; x++) {
+        const th = (x/segs)*Math.PI*2;
+        const nx=Math.sin(phi)*Math.cos(th), ny=Math.cos(phi), nz=Math.sin(phi)*Math.sin(th);
+        p.push(nx,ny,nz); n.push(nx,ny,nz); u.push(x/segs, y/rings);
+      }
+    }
+    for (let y=0; y<rings; y++) for (let x=0; x<segs; x++) {
+      const a=y*(segs+1)+x, b=a+segs+1;
+      i.push(a,a+1,b, b,a+1,b+1);
+    }
+    return uploadMesh(p, n, u, i);
+  }
+
+  const MESH = { box: createBoxMesh(), sphere: createSphereMesh() };
+
+  // =========================================================================
+  // 4. OBB RIGID-BODY PHYSICS ENGINE (QUATERNION + 26-POINT BOX MANIFOLD)
+  // =========================================================================
+  const BLK_L = 1.50; // Long axis (local X)
+  const BLK_H = 0.28; // Height (local Y)
+  const BLK_W = 0.485; // Width (local Z) — 3*0.485 = 1.455 (~1.50 with slight micro-gap)
+  const ROW_GAP = 0.505;
+  const PED_W = 2.6, PED_H = 1.6, FLOOR_Y = -1.6;
+
+  // 14 sample points on a unit box [-0.5..0.5]^3 (8 corners + 6 face centers)
+  const BOX_SAMPLES = [];
+  for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {
+    BOX_SAMPLES.push([sx, sy, sz]);
+  }
+  // Edge midpoints along long X axis for crisp cross-layer support!
+  for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {
+    BOX_SAMPLES.push([0, sy, sz]);
+    BOX_SAMPLES.push([-0.25, sy, sz]);
+    BOX_SAMPLES.push([ 0.25, sy, sz]);
+  }
+
+  const state = {
+    time: 0,
+    blocks: [],
+    extracted: 0,
+    best: 0,
+    collapsed: false,
+    tiltDeg: 0,
+    activeTool: 'pull',
+    quakeLevel: 0, // 0, 1, 2, 3
+    windOn: false,
+    pedOffsetX: 0,
+    pedVelX: 0,
+    hoveredId: -1,
+    grabbed: null, // { block, localPt, targetWorld, pullPlaneY }
+    topLayerIdx: 14,
+    topSlotIdx: 0,
+    curatorFlinch: 0,
+    speechTimer: 0,
+
+    camPreset: 0,
+    camYaw: 0.55,
+    camPitch: 0.26,
+    camDist: 7.8,
+    targetYaw: 0.55,
+    targetPitch: 0.26,
+    targetDist: 7.8,
+    camTarget: [0, 2.0, 0],
+    camPos: [4, 3.8, 6.5],
+  };
+
+  const CAM_PRESETS = [
+    { yaw: 0.55, pitch: 0.26, dist: 7.8 },
+    { yaw: -0.55, pitch: 0.24, dist: 7.4 },
+    { yaw: 0.15, pitch: 0.54, dist: 8.6 },
+    { yaw: 1.55, pitch: 0.22, dist: 7.4 },
+  ];
+
+  function updateBlockBasis(b) {
+    const qx=b.qx, qy=b.qy, qz=b.qz, qw=b.qw;
+    const x2=qx+qx, y2=qy+qy, z2=qz+qz;
+    const xx=qx*x2, xy=qx*y2, xz=qx*z2, yy=qy*y2, yz=qy*z2, zz=qz*z2, wx=qw*x2, wy=qw*y2, wz=qw*z2;
+    const r00=1-(yy+zz), r01=xy-wz, r02=xz+wy;
+    const r10=xy+wz, r11=1-(xx+zz), r12=yz-wx;
+    const r20=xz-wy, r21=yz+wx, r22=1-(xx+yy);
+    b.R[0]=r00; b.R[1]=r01; b.R[2]=r02;
+    b.R[3]=r10; b.R[4]=r11; b.R[5]=r12;
+    b.R[6]=r20; b.R[7]=r21; b.R[8]=r22;
+    const ix=b.invILocal[0], iy=b.invILocal[1], iz=b.invILocal[2];
+    const iw = b.invIw;
+    iw[0]=r00*r00*ix+r01*r01*iy+r02*r02*iz;
+    iw[1]=r00*r10*ix+r01*r11*iy+r02*r12*iz;
+    iw[2]=r00*r20*ix+r01*r21*iy+r02*r22*iz;
+    iw[3]=iw[1];
+    iw[4]=r10*r10*ix+r11*r11*iy+r12*r12*iz;
+    iw[5]=r10*r20*ix+r11*r21*iy+r12*r22*iz;
+    iw[6]=iw[2]; iw[7]=iw[5];
+    iw[8]=r20*r20*ix+r21*r21*iy+r22*r22*iz;
+  }
+
+  function applyImpulse(b, jx, jy, jz, px, py, pz) {
+    b.vx += jx * b.invM;
+    b.vy += jy * b.invM;
+    b.vz += jz * b.invM;
+    const rx=px-b.x, ry=py-b.y, rz=pz-b.z;
+    const tx=ry*jz-rz*jy, ty=rz*jx-rx*jz, tz=rx*jy-ry*jx;
+    const iw = b.invIw;
+    b.wx += iw[0]*tx + iw[1]*ty + iw[2]*tz;
+    b.wy += iw[3]*tx + iw[4]*ty + iw[5]*tz;
+    b.wz += iw[6]*tx + iw[7]*ty + iw[8]*tz;
+  }
+
+  function makeBlock(id, x, y, z, rotY, tungsten = false) {
+    const sx = tungsten ? 0.85 : BLK_L;
+    const sy = tungsten ? 0.55 : BLK_H;
+    const sz = tungsten ? 0.85 : BLK_W;
+    const mass = tungsten ? 7.5 : 1.0;
+    const Ix = (mass / 12) * (sy*sy + sz*sz);
+    const Iy = (mass / 12) * (sx*sx + sz*sz);
+    const Iz = (mass / 12) * (sx*sx + sy*sy);
+    const halfY = rotY * 0.5;
+    const tone = 0.92 + Math.random() * 0.14;
+    const b = {
+      id, x, y, z,
+      vx: 0, vy: 0, vz: 0,
+      qx: 0, qy: Math.sin(halfY), qz: 0, qw: Math.cos(halfY),
+      wx: 0, wy: 0, wz: 0,
+      sx, sy, sz,
+      hx: sx*0.5, hy: sy*0.5, hz: sz*0.5,
+      radius: Math.hypot(sx*0.5, sy*0.5, sz*0.5),
+      invM: 1 / mass,
+      invILocal: [1/Ix, 1/Iy, 1/Iz],
+      R: new Float32Array(9),
+      invIw: new Float32Array(9),
+      seed: Math.random(),
+      color: tungsten ? [0.16, 0.17, 0.19] : [0.86 * tone, 0.70 * tone, 0.48 * tone],
+      tungsten,
+      extractedFlag: false,
+      sleeping: !tungsten,
+      sleepTimer: 0,
+      maxImp: 0,
+    };
+    updateBlockBasis(b);
+    return b;
+  }
+
+  function wakeAllBlocks() {
+    for (const b of state.blocks) {
+      b.sleeping = false;
+      b.sleepTimer = 0;
+    }
+  }
+
+  function buildTower() {
+    state.blocks = [];
+    state.extracted = 0;
+    state.collapsed = false;
+    state.grabbed = null;
+    state.quakeLevel = 0;
+    state.windOn = false;
+    state.pedOffsetX = 0;
+    state.pedVelX = 0;
+    state.topLayerIdx = 14;
+    state.topSlotIdx = 0;
+
+    let id = 0;
+    for (let layer = 0; layer < 14; layer++) {
+      const y = layer * BLK_H + BLK_H * 0.5;
+      const alongX = layer % 2 === 0;
+      for (let slot = -1; slot <= 1; slot++) {
+        const off = slot * ROW_GAP;
+        const x = alongX ? 0 : off;
+        const z = alongX ? off : 0;
+        const rotY = alongX ? 0 : Math.PI * 0.5;
+        state.blocks.push(makeBlock(id++, x, y, z, rotY, false));
+      }
+    }
+    document.getElementById('stat-extracted').textContent = '0';
+    document.getElementById('tower-status').textContent = '安定';
+    updateToolDock();
+  }
+
+  // Curator dialogue
+  const speechEl = document.getElementById('curator-speech');
+  const bannerEl = document.getElementById('status-banner');
+  let bannerTimer = null;
+
+  function sayCurator(txt) {
+    speechEl.textContent = `学芸員「${txt}」`;
+    speechEl.classList.remove('hidden');
+    state.speechTimer = 4.2;
+  }
+  function showBanner(txt) {
+    bannerEl.textContent = txt;
+    bannerEl.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), 2600);
+  }
+
+  const contacts = [];
+  function addContact(a, b, px, py, pz, nx, ny, nz, pen, mu, rest) {
+    contacts.push({ a, b, px, py, pz, nx, ny, nz, pen, mu, rest, jN: 0 });
+  }
+
+  function addStackedPatchContacts(a, b) {
+    // Exact 4-corner horizontal overlap patch for perpendicular or parallel stacked blocks
+    const top = a.y > b.y ? a : b;
+    const bot = a.y > b.y ? b : a;
+    if (top.R[4] < 0.86 || bot.R[4] < 0.86) return false;
+    const dy = (top.y - top.hy) - (bot.y + bot.hy);
+    if (dy > 0.015 || dy < -0.14) return false;
+
+    // World-space horizontal AABB extents of top & bot (exact for near-axis-aligned, tight for slight yaw)
+    const tRx = Math.abs(top.R[0])*top.hx + Math.abs(top.R[2])*top.hz;
+    const tRz = Math.abs(top.R[6])*top.hx + Math.abs(top.R[8])*top.hz;
+    const bRx = Math.abs(bot.R[0])*bot.hx + Math.abs(bot.R[2])*bot.hz;
+    const bRz = Math.abs(bot.R[6])*bot.hx + Math.abs(bot.R[8])*bot.hz;
+
+    const minX = Math.max(top.x - tRx, bot.x - bRx);
+    const maxX = Math.min(top.x + tRx, bot.x + bRx);
+    const minZ = Math.max(top.z - tRz, bot.z - bRz);
+    const maxZ = Math.min(top.z + tRz, bot.z + bRz);
+
+    if (maxX - minX < 0.02 || maxZ - minZ < 0.02) return false;
+
+    const pen = Math.max(0, -dy);
+    const cy = bot.y + bot.hy;
+    const ix = (maxX - minX) * 0.08, iz = (maxZ - minZ) * 0.08;
+    const x0 = minX + ix, x1 = maxX - ix, z0 = minZ + iz, z1 = maxZ - iz;
+    addContact(top, bot, x0, cy, z0, 0, 1, 0, pen, 0.36, 0.04);
+    addContact(top, bot, x1, cy, z0, 0, 1, 0, pen, 0.36, 0.04);
+    addContact(top, bot, x0, cy, z1, 0, 1, 0, pen, 0.36, 0.04);
+    addContact(top, bot, x1, cy, z1, 0, 1, 0, pen, 0.36, 0.04);
+    return true;
+  }
+
+  function testBoxPointsAgainstBox(src, dst) {
+    const sR = src.R, dR = dst.R;
+    const hx = dst.hx, hy = dst.hy, hz = dst.hz;
+    for (let k = 0; k < BOX_SAMPLES.length; k++) {
+      const sp = BOX_SAMPLES[k];
+      const lx0 = sp[0] * src.sx, ly0 = sp[1] * src.sy, lz0 = sp[2] * src.sz;
+      const wx = src.x + sR[0]*lx0 + sR[1]*ly0 + sR[2]*lz0;
+      const wy = src.y + sR[3]*lx0 + sR[4]*ly0 + sR[5]*lz0;
+      const wz = src.z + sR[6]*lx0 + sR[7]*ly0 + sR[8]*lz0;
+
+      const rx = wx - dst.x, ry = wy - dst.y, rz = wz - dst.z;
+      const dlx = dR[0]*rx + dR[3]*ry + dR[6]*rz;
+      const dly = dR[1]*rx + dR[4]*ry + dR[7]*rz;
+      const dlz = dR[2]*rx + dR[5]*ry + dR[8]*rz;
+
+      if (Math.abs(dlx) < hx && Math.abs(dly) < hy && Math.abs(dlz) < hz) {
+        const px = hx - Math.abs(dlx);
+        const py = hy - Math.abs(dly);
+        const pz = hz - Math.abs(dlz);
+        let nx, ny, nz, pen;
+        if (py <= px && py <= pz) {
+          const s = dly >= 0 ? 1 : -1;
+          nx = dR[1]*s; ny = dR[4]*s; nz = dR[7]*s; pen = py;
+        } else if (px <= pz) {
+          const s = dlx >= 0 ? 1 : -1;
+          nx = dR[0]*s; ny = dR[3]*s; nz = dR[6]*s; pen = px;
+        } else {
+          const s = dlz >= 0 ? 1 : -1;
+          nx = dR[2]*s; ny = dR[5]*s; nz = dR[8]*s; pen = pz;
+        }
+        addContact(src, dst, wx, wy, wz, nx, ny, nz, pen, 0.34, 0.06);
+      }
+    }
+  }
+
+  function stepPhysics(dt) {
+    const gravity = -14.8;
+    contacts.length = 0;
+
+    // Seismic pedestal motion
+    const quakeAmp = [0, 0.14, 0.34, 0.68][state.quakeLevel];
+    const quakeFreq = [0, 8.0, 11.5, 15.0][state.quakeLevel];
+    const prevPedX = state.pedOffsetX;
+    state.pedOffsetX = quakeAmp > 0 ? Math.sin(state.time * quakeFreq) * quakeAmp : state.pedOffsetX * 0.85;
+    state.pedVelX = (state.pedOffsetX - prevPedX) / Math.max(dt, 0.001);
+
+    if (state.quakeLevel > 0 || state.windOn) wakeAllBlocks();
+
+    // 1. Apply forces & spring grab
+    for (const b of state.blocks) {
+      b.maxImp = 0;
+      if (b.sleeping) {
+        updateBlockBasis(b);
+        continue;
+      }
+      b.vy += gravity * dt;
+
+      if (state.windOn && b.y > 0.6) {
+        const gust = 3.2 + Math.sin(state.time * 4.5 + b.y) * 1.4;
+        b.vx += gust * (b.y * 0.25) * b.invM * dt;
+      }
+
+      b.vx *= 0.996; b.vy *= 0.996; b.vz *= 0.996;
+      b.wx *= 0.982; b.wy *= 0.982; b.wz *= 0.982;
+      updateBlockBasis(b);
+    }
+
+    // Damped spring pulling for grabbed block
+    if (state.grabbed) {
+      const gr = state.grabbed;
+      const b = gr.block;
+      b.sleeping = false; b.sleepTimer = 0;
+      const R = b.R;
+      const gx = b.x + R[0]*gr.lx + R[1]*gr.ly + R[2]*gr.lz;
+      const gy = b.y + R[3]*gr.lx + R[4]*gr.ly + R[5]*gr.lz;
+      const gz = b.z + R[6]*gr.lx + R[7]*gr.ly + R[8]*gr.lz;
+
+      const dx = gr.tx - gx, dy = gr.ty - gy, dz = gr.tz - gz;
+      const rx = gx - b.x, ry = gy - b.y, rz = gz - b.z;
+      const pvx = b.vx + (b.wy*rz - b.wz*ry);
+      const pvy = b.vy + (b.wz*rx - b.wx*rz);
+      const pvz = b.vz + (b.wx*ry - b.wy*rx);
+
+      const kSpring = 54.0, cDamp = 10.0;
+      let fx = (dx * kSpring - pvx * cDamp) * dt;
+      let fy = (dy * kSpring * 0.4 - pvy * cDamp) * dt;
+      let fz = (dz * kSpring - pvz * cDamp) * dt;
+      const maxJ = 3.0 * dt * 60;
+      const fLen = Math.hypot(fx, fy, fz);
+      if (fLen > maxJ) { fx *= maxJ/fLen; fy *= maxJ/fLen; fz *= maxJ/fLen; }
+      applyImpulse(b, fx, fy, fz, gx, gy, gz);
+
+      if (fLen > 0.14 && Math.hypot(b.vx, b.vz) < 0.35) audio.creak();
+    }
+
+    // 2. Pedestal & Floor Contacts
+    const pHalf = PED_W * 0.5;
+    for (const b of state.blocks) {
+      if (b.sleeping) continue;
+      const R = b.R;
+      for (let k = 0; k < 8; k++) {
+        const sp = BOX_SAMPLES[k];
+        const lx = sp[0]*b.sx, ly = sp[1]*b.sy, lz = sp[2]*b.sz;
+        const wx = b.x + R[0]*lx + R[1]*ly + R[2]*lz;
+        const wy = b.y + R[3]*lx + R[4]*ly + R[5]*lz;
+        const wz = b.z + R[6]*lx + R[7]*ly + R[8]*lz;
+
+        const relX = wx - state.pedOffsetX;
+        if (Math.abs(relX) <= pHalf && Math.abs(wz) <= pHalf && wy < 0.0 && wy > FLOOR_Y) {
+          const penTop = -wy;
+          if (penTop < 0.25) {
+            addContact(b, null, wx, 0, wz, 0, 1, 0, penTop, 0.52, 0.04);
+          }
+        }
+        if (wy < FLOOR_Y) {
+          addContact(b, null, wx, FLOOR_Y, wz, 0, 1, 0, FLOOR_Y - wy, 0.45, 0.12);
+        }
+      }
+    }
+
+    // 3. Block-to-Block OBB Multi-Point Contacts
+    const nBlk = state.blocks.length;
+    for (let i = 0; i < nBlk; i++) {
+      const a = state.blocks[i];
+      for (let j = i + 1; j < nBlk; j++) {
+        const b = state.blocks[j];
+        if (a.sleeping && b.sleeping) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        const rSum = a.radius + b.radius;
+        if (dx*dx + dy*dy + dz*dz > rSum * rSum) continue;
+        if (!addStackedPatchContacts(a, b)) {
+          testBoxPointsAgainstBox(a, b);
+          testBoxPointsAgainstBox(b, a);
+        }
+      }
+    }
+
+    // 4. Sequential Impulse Solver (12 iterations for rock-solid 14-story stacking)
+    const ITER = 12, beta = 0.14, slop = 0.003;
+    for (let it = 0; it < ITER; it++) {
+      for (let ci = 0; ci < contacts.length; ci++) {
+        const c = contacts[ci];
+        const a = c.a, b = c.b;
+        const rAx = c.px - a.x, rAy = c.py - a.y, rAz = c.pz - a.z;
+        const vAx = a.vx + (a.wy*rAz - a.wz*rAy);
+        const vAy = a.vy + (a.wz*rAx - a.wx*rAz);
+        const vAz = a.vz + (a.wx*rAy - a.wy*rAx);
+
+        let vBx = b ? 0 : state.pedVelX, vBy = 0, vBz = 0, rBx = 0, rBy = 0, rBz = 0;
+        if (b) {
+          rBx = c.px - b.x; rBy = c.py - b.y; rBz = c.pz - b.z;
+          vBx = b.vx + (b.wy*rBz - b.wz*rBy);
+          vBy = b.vy + (b.wz*rBx - b.wx*rBz);
+          vBz = b.vz + (b.wx*rBy - b.wy*rBx);
+        }
+
+        const rvx = vAx - vBx, rvy = vAy - vBy, rvz = vAz - vBz;
+        const vn = rvx*c.nx + rvy*c.ny + rvz*c.nz;
+
+        const rnAx = rAy*c.nz - rAz*c.ny, rnAy = rAz*c.nx - rAx*c.nz, rnAz = rAx*c.ny - rAy*c.nx;
+        const iA = a.invIw;
+        const ax = iA[0]*rnAx + iA[1]*rnAy + iA[2]*rnAz;
+        const ay = iA[3]*rnAx + iA[4]*rnAy + iA[5]*rnAz;
+        const az = iA[6]*rnAx + iA[7]*rnAy + iA[8]*rnAz;
+        let kN = a.invM + (ay*rAz - az*rAy)*c.nx + (az*rAx - ax*rAz)*c.ny + (ax*rAy - ay*rAx)*c.nz;
+
+        if (b) {
+          const rnBx = rBy*c.nz - rBz*c.ny, rnBy = rBz*c.nx - rBx*c.nz, rnBz = rBx*c.ny - rBy*c.nx;
+          const iB = b.invIw;
+          const bx = iB[0]*rnBx + iB[1]*rnBy + iB[2]*rnBz;
+          const by = iB[3]*rnBx + iB[4]*rnBy + iB[5]*rnBz;
+          const bz = iB[6]*rnBx + iB[7]*rnBy + iB[8]*rnBz;
+          kN += b.invM + (by*rBz - bz*rBy)*c.nx + (bz*rBx - bx*rBz)*c.ny + (bx*rBy - by*rBx)*c.nz;
+        }
+
+        const rest = vn < -1.1 ? c.rest : 0.0;
+        const bias = (beta / dt) * Math.max(0, c.pen - slop);
+        let djN = (-(1 + rest) * vn + bias) / (kN || 1);
+        const old = c.jN;
+        c.jN = Math.max(0, old + djN);
+        djN = c.jN - old;
+
+        if (djN !== 0) {
+          if (a.sleeping && djN > 0.08) { a.sleeping = false; a.sleepTimer = 0; }
+          if (b && b.sleeping && djN > 0.08) { b.sleeping = false; b.sleepTimer = 0; }
+          applyImpulse(a, djN*c.nx, djN*c.ny, djN*c.nz, c.px, c.py, c.pz);
+          if (b) applyImpulse(b, -djN*c.nx, -djN*c.ny, -djN*c.nz, c.px, c.py, c.pz);
+          if (c.jN > a.maxImp) a.maxImp = c.jN;
+          if (b && c.jN > b.maxImp) b.maxImp = c.jN;
+        }
+
+        // Coulomb friction
+        let tx = rvx - vn*c.nx, ty = rvy - vn*c.ny, tz = rvz - vn*c.nz;
+        const tLen = Math.hypot(tx, ty, tz);
+        if (tLen > 1e-4 && c.jN > 0) {
+          tx /= tLen; ty /= tLen; tz /= tLen;
+          const rtAx = rAy*tz - rAz*ty, rtAy = rAz*tx - rAx*tz, rtAz = rAx*ty - rAy*tx;
+          const fax = iA[0]*rtAx + iA[1]*rtAy + iA[2]*rtAz;
+          const fay = iA[3]*rtAx + iA[4]*rtAy + iA[5]*rtAz;
+          const faz = iA[6]*rtAx + iA[7]*rtAy + iA[8]*rtAz;
+          let kT = a.invM + (fay*rAz - faz*rAy)*tx + (faz*rAx - fax*rAz)*ty + (fax*rAy - fay*rAx)*tz;
+          if (b) {
+            const rtBx = rBy*tz - rBz*ty, rtBy = rBz*tx - rBx*tz, rtBz = rBx*ty - rBy*tx;
+            const iB = b.invIw;
+            const fbx = iB[0]*rtBx + iB[1]*rtBy + iB[2]*rtBz;
+            const fby = iB[3]*rtBx + iB[4]*rtBy + iB[5]*rtBz;
+            const fbz = iB[6]*rtBx + iB[7]*rtBy + iB[8]*rtBz;
+            kT += b.invM + (fby*rBz - fbz*rBy)*tx + (fbz*rBx - fbx*rBz)*ty + (fbx*rBy - fby*rBx)*tz;
+          }
+          const vt = rvx*tx + rvy*ty + rvz*tz;
+          const maxF = c.mu * c.jN;
+          const jT = Math.max(-maxF, Math.min(maxF, -vt / (kT || 1)));
+          applyImpulse(a, jT*tx, jT*ty, jT*tz, c.px, c.py, c.pz);
+          if (b) applyImpulse(b, -jT*tx, -jT*ty, -jT*tz, c.px, c.py, c.pz);
+        }
+      }
+    }
+
+    // 5. Integrate, sleep, check extraction, collapse, and tilt
+    let fallenCount = 0;
+    let topMaxTilt = 0;
+    for (const b of state.blocks) {
+      if (!b.sleeping) {
+        b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+        const hdt = 0.5 * dt;
+        let nx = b.qx + hdt*( b.wx*b.qw + b.wy*b.qz - b.wz*b.qy);
+        let ny = b.qy + hdt*(-b.wx*b.qz + b.wy*b.qw + b.wz*b.qx);
+        let nz = b.qz + hdt*( b.wx*b.qy - b.wy*b.qx + b.wz*b.qw);
+        let nw = b.qw + hdt*(-b.wx*b.qx - b.wy*b.qy - b.wz*b.qz);
+        const invL = 1 / (Math.hypot(nx, ny, nz, nw) || 1);
+        b.qx=nx*invL; b.qy=ny*invL; b.qz=nz*invL; b.qw=nw*invL;
+        updateBlockBasis(b);
+
+        if (b.maxImp > 0.72) {
+          audio.clack(Math.min(1.0, b.maxImp * 0.25), b.tungsten);
+        }
+
+        const ke = b.vx*b.vx + b.vy*b.vy + b.vz*b.vz + (b.wx*b.wx + b.wy*b.wy + b.wz*b.wz)*0.3;
+        if (ke < 0.015 && state.quakeLevel === 0 && !state.windOn && (!state.grabbed || state.grabbed.block !== b)) {
+          b.sleepTimer += dt;
+          if (b.sleepTimer > 0.55) {
+            b.sleeping = true;
+            b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0;
+          }
+        } else {
+          b.sleepTimer = 0;
+        }
+      }
+
+      // Check successful extraction while grabbed!
+      if (state.grabbed && state.grabbed.block === b && !state.collapsed && !b.tungsten) {
+        const horiz = Math.hypot(b.x - state.pedOffsetX, b.z);
+        if (horiz > 1.48) {
+          // Extracted cleanly! Auto-stack onto the very top of the tower!
+          state.grabbed = null;
+          canvas.classList.remove('grabbing');
+          state.extracted++;
+          if (state.extracted > state.best) {
+            state.best = state.extracted;
+            document.getElementById('stat-best').textContent = state.best;
+          }
+          document.getElementById('stat-extracted').textContent = state.extracted;
+          audio.extractSuccess();
+          showBanner(`抜去成功（${state.extracted}本目）— 頂上へ再積載！`);
+          const remarks = [
+            'そ、そこを抜きますか……！？',
+            '摩擦係数を完全に読み切っていますね……',
+            '手が震えてクリップボードを落としそうです。',
+            'もはや建築基準法を超越しています！',
+          ];
+          sayCurator(remarks[state.extracted % remarks.length]);
+
+          // Place gently on top layer
+          const alongX = state.topLayerIdx % 2 === 0;
+          const slot = (state.topSlotIdx - 1) * ROW_GAP;
+          b.x = state.pedOffsetX + (alongX ? 0 : slot);
+          b.z = alongX ? slot : 0;
+          b.y = state.topLayerIdx * BLK_H + BLK_H * 0.5 + 0.14;
+          const halfY = (alongX ? 0 : Math.PI * 0.5) * 0.5;
+          b.qx = 0; b.qy = Math.sin(halfY); b.qz = 0; b.qw = Math.cos(halfY);
+          b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0;
+          updateBlockBasis(b);
+          state.topSlotIdx++;
+          if (state.topSlotIdx >= 3) { state.topSlotIdx = 0; state.topLayerIdx++; }
+        }
+      }
+
+      if (b.y < -0.15) fallenCount++;
+      if (!b.tungsten && b.y > 1.0 && (!state.grabbed || state.grabbed.block !== b)) {
+        const tilt = Math.acos(Math.max(-1, Math.min(1, b.R[4]))) * (180 / Math.PI);
+        if (tilt > topMaxTilt) topMaxTilt = tilt;
+      }
+    }
+
+    state.tiltDeg += (topMaxTilt - state.tiltDeg) * 0.12;
+    const tiltEl = document.getElementById('stat-tilt');
+    tiltEl.textContent = state.tiltDeg.toFixed(1) + '°';
+    tiltEl.classList.toggle('warn', state.tiltDeg > 4.5);
+
+    if (!state.collapsed && fallenCount >= 5) {
+      state.collapsed = true;
+      state.curatorFlinch = 1.0;
+      document.getElementById('tower-status').textContent = '崩壊';
+      sayCurator('あああああ！！ 私の14層精密彫刻が……！！');
+      showBanner('タワー崩壊！ Space または「組み直す」で再挑戦');
+    } else if (!state.collapsed) {
+      document.getElementById('tower-status').textContent = state.tiltDeg > 4.5 ? '危険域' : '安定';
+    }
+
+    state.curatorFlinch = Math.max(0, state.curatorFlinch - dt * 1.4);
+    if (state.speechTimer > 0) {
+      state.speechTimer -= dt;
+      if (state.speechTimer <= 0) speechEl.classList.add('hidden');
+    }
+  }
+
+  // =========================================================================
+  // 5. RAY-OBB INTERSECTION & INTERACTIVE TOOLS
+  // =========================================================================
+  const vpMat = M4.create(), invVP = M4.create(), projMat = M4.create(), viewMat = M4.create(), lightVP = M4.create();
+
+  function getRay(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((cx - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((cy - rect.top) / rect.height) * 2;
+    M4.invert(invVP, vpMat);
+    const unp = z => {
+      const w = invVP[3]*nx + invVP[7]*ny + invVP[11]*z + invVP[15];
+      return [(invVP[0]*nx+invVP[4]*ny+invVP[8]*z+invVP[12])/w,
+              (invVP[1]*nx+invVP[5]*ny+invVP[9]*z+invVP[13])/w,
+              (invVP[2]*nx+invVP[6]*ny+invVP[10]*z+invVP[14])/w];
+    };
+    const p0 = unp(-1), p1 = unp(1);
+    let dx=p1[0]-p0[0], dy=p1[1]-p0[1], dz=p1[2]-p0[2];
+    const l = Math.hypot(dx, dy, dz) || 1;
+    return { o: p0, d: [dx/l, dy/l, dz/l] };
+  }
+
+  function raycastBlock(ray) {
+    let best = null, bestT = 999, bestLocal = null;
+    for (const b of state.blocks) {
+      const R = b.R;
+      const rx = ray.o[0]-b.x, ry = ray.o[1]-b.y, rz = ray.o[2]-b.z;
+      const ox = R[0]*rx + R[3]*ry + R[6]*rz;
+      const oy = R[1]*rx + R[4]*ry + R[7]*rz;
+      const oz = R[2]*rx + R[5]*ry + R[8]*rz;
+      const dx = R[0]*ray.d[0] + R[3]*ray.d[1] + R[6]*ray.d[2];
+      const dy = R[1]*ray.d[0] + R[4]*ray.d[1] + R[7]*ray.d[2];
+      const dz = R[2]*ray.d[0] + R[5]*ray.d[1] + R[8]*ray.d[2];
+
+      let tmin = 0, tmax = 100;
+      const axes = [[ox, dx, b.hx], [oy, dy, b.hy], [oz, dz, b.hz]];
+      let hit = true;
+      for (const [o, d, h] of axes) {
+        if (Math.abs(d) < 1e-6) { if (Math.abs(o) > h) { hit = false; break; } }
+        else {
+          let t1 = (-h - o) / d, t2 = (h - o) / d;
+          if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+          tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+          if (tmin > tmax) { hit = false; break; }
+        }
+      }
+      if (hit && tmin > 0 && tmin < bestT) {
+        bestT = tmin;
+        best = b;
+        bestLocal = [ox + dx*tmin, oy + dy*tmin, oz + dz*tmin];
+      }
+    }
+    if (!best) return null;
+    return {
+      block: best,
+      local: bestLocal,
+      world: [ray.o[0]+ray.d[0]*bestT, ray.o[1]+ray.d[1]*bestT, ray.o[2]+ray.d[2]*bestT]
+    };
+  }
+
+  function intersectHorizPlane(ray, planeY) {
+    const t = (planeY - ray.o[1]) / (ray.d[1] || -0.0001);
+    if (t > 0 && t < 35) return [ray.o[0]+ray.d[0]*t, planeY, ray.o[2]+ray.d[2]*t];
+    return [0, planeY, 0];
+  }
+
+  const TOOLS = [
+    { id: 'pull', name: 'そっと抜く', hint: '木片をドラッグして摩擦を感じながら引き抜く',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V6a2 2 0 0 0-4 0v8a8 8 0 0 0 8 8h2a6 6 0 0 0 6-6v-5a2 2 0 0 0-4 0"/></svg>` },
+    { id: 'flick', name: 'デコピン', hint: 'クリックした木片を高速弾き出し（テーブルクロス引き挑戦！）',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>` },
+    { id: 'quake', name: '震度テスト', hint: 'クリックで大理石台座の地震強度を切替（震度0→3→5→7）',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12h3l2.5-7 4 14 3.5-10 2.5 3H22"/></svg>` },
+    { id: 'wind', name: '館内強風', hint: 'クリックで美術館の巨大ファンをオン／オフ',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>` },
+    { id: 'tungsten', name: 'タングステン塊', hint: 'クリックで超重量タングステン塊を頭上から投下！',
+      icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v6m0 0-3-3m3 3 3-3M5 13h14l-1.5 7h-11z"/></svg>` },
+  ];
+
+  const dockEl = document.getElementById('tool-dock');
+  const hintEl = document.getElementById('hint-line');
+
+  function updateToolDock() {
+    dockEl.innerHTML = '';
+    const quakeLabels = ['OFF', '震度3', '震度5', '震度7'];
+    TOOLS.forEach(t => {
+      const isActive = state.activeTool === t.id || (t.id === 'quake' && state.quakeLevel > 0) || (t.id === 'wind' && state.windOn);
+      const btn = document.createElement('button');
+      btn.className = `tool-btn${isActive ? ' active' : ''}`;
+      let sub = '';
+      if (t.id === 'quake') sub = `<div class="tool-sub">${quakeLabels[state.quakeLevel]}</div>`;
+      if (t.id === 'wind') sub = `<div class="tool-sub">${state.windOn ? 'ON' : 'OFF'}</div>`;
+      btn.innerHTML = `<div class="tool-icon">${t.icon}</div><div class="tool-name">${t.name}</div>${sub}`;
+      btn.addEventListener('click', () => {
+        audio.init();
+        if (t.id === 'quake') {
+          state.quakeLevel = (state.quakeLevel + 1) % 4;
+          if (state.quakeLevel > 0) sayCurator(`台座が${quakeLabels[state.quakeLevel]}で揺れています！ なぜ耐震試験を！？`);
+          updateToolDock();
+        } else if (t.id === 'wind') {
+          state.windOn = !state.windOn;
+          if (state.windOn) sayCurator('空調が強すぎます！ 作品が風でしなっております！');
+          updateToolDock();
+        } else if (t.id === 'tungsten') {
+          const topY = Math.max(4.1, state.topLayerIdx * BLK_H + 0.65);
+          state.blocks.push(makeBlock(state.blocks.length + 100, state.pedOffsetX + (Math.random()-0.5)*0.25, topY, (Math.random()-0.5)*0.25, 0, true));
+          audio.clack(1.0, true);
+          sayCurator('それは比重19.3のタングステン塊です！！ 上に載せないでください！');
+        } else {
+          state.activeTool = t.id;
+          updateToolDock();
+        }
+      });
+      dockEl.appendChild(btn);
+    });
+    const cur = TOOLS.find(x => x.id === state.activeTool);
+    if (cur) hintEl.textContent = `${cur.name}：${cur.hint} ／ 右ドラッグで360°回転 ／ Spaceで組み直し`;
+  }
+
+  let isDown = false, isOrbit = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    audio.init();
+    isDown = true;
+    lastX = e.clientX; lastY = e.clientY;
+    if (e.button === 2 || e.shiftKey) { isOrbit = true; return; }
+    isOrbit = false;
+
+    const ray = getRay(e.clientX, e.clientY);
+    const hit = raycastBlock(ray);
+
+    if (state.activeTool === 'pull') {
+      if (hit) {
+        hit.block.sleeping = false; hit.block.sleepTimer = 0;
+        state.grabbed = {
+          block: hit.block,
+          lx: hit.local[0], ly: hit.local[1], lz: hit.local[2],
+          tx: hit.world[0], ty: hit.world[1], tz: hit.world[2],
+          planeY: hit.world[1],
+        };
+        canvas.classList.add('grabbing');
+      } else {
+        isOrbit = true;
+      }
+    } else if (state.activeTool === 'flick') {
+      if (hit) {
+        const b = hit.block;
+        b.sleeping = false; b.sleepTimer = 0;
+        const ax = b.R[0], ay = b.R[3], az = b.R[6];
+        const dot = ax*ray.d[0] + ay*ray.d[1] + az*ray.d[2];
+        const dir = dot >= 0 ? 1 : -1;
+        applyImpulse(b, ax*dir*9.2, 0.25, az*dir*9.2, b.x, b.y, b.z);
+        audio.snapFlick();
+        state.curatorFlinch = 0.7;
+      } else {
+        isOrbit = true;
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+
+    if (isDown && isOrbit) {
+      state.targetYaw -= dx * 0.007;
+      state.targetPitch = Math.max(0.06, Math.min(0.95, state.targetPitch + dy * 0.006));
+      return;
+    }
+
+    const ray = getRay(e.clientX, e.clientY);
+    if (state.grabbed) {
+      const pt = intersectHorizPlane(ray, state.grabbed.planeY);
+      state.grabbed.tx = pt[0];
+      state.grabbed.ty = state.grabbed.planeY + 0.03;
+      state.grabbed.tz = pt[2];
+    } else if (!isDown) {
+      const hit = raycastBlock(ray);
+      state.hoveredId = hit ? hit.block.id : -1;
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    isDown = false;
+    isOrbit = false;
+    state.grabbed = null;
+    canvas.classList.remove('grabbing');
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetDist = Math.max(4.5, Math.min(12.5, state.targetDist + e.deltaY * 0.004));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); buildTower(); }
+  });
+
+  document.getElementById('btn-rebuild').addEventListener('click', () => { audio.init(); buildTower(); });
+  document.getElementById('btn-cam').addEventListener('click', () => {
+    state.camPreset = (state.camPreset + 1) % CAM_PRESETS.length;
+    const p = CAM_PRESETS[state.camPreset];
+    state.targetYaw = p.yaw; state.targetPitch = p.pitch; state.targetDist = p.dist;
+  });
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.addEventListener('click', () => soundBtn.classList.toggle('active', audio.toggle()));
+  document.getElementById('enter-btn').addEventListener('click', () => {
+    audio.init();
+    document.getElementById('intro-overlay').classList.add('dismissed');
+  });
+
+  // =========================================================================
+  // 6. SCENE RENDERING (GALLERY, PEDESTAL, CURATOR, HINOKI BLOCKS)
+  // =========================================================================
+  const modelMat = M4.create();
+  const drawList = [];
+
+  function qBox(tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat, cast = true) {
+    drawList.push({ mesh: MESH.box, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat, cast, isQuat: false });
+  }
+  function qSphere(tx, ty, tz, r, col, mat, cast = true) {
+    drawList.push({ mesh: MESH.sphere, tx, ty, tz, rx:0, ry:0, rz:0, sx:r, sy:r, sz:r, col, mat, cast, isQuat: false });
+  }
+  function qBlock(b) {
+    const isGrab = state.grabbed && state.grabbed.block === b;
+    const isHov = state.hoveredId === b.id && !state.grabbed;
+    const emis = isGrab ? 0.24 : (isHov ? 0.12 : 0.0);
+    const pat = b.tungsten ? 0 : 1;
+    const rough = b.tungsten ? 0.22 : 0.62;
+    drawList.push({
+      mesh: MESH.box, tx: b.x, ty: b.y, tz: b.z,
+      qx: b.qx, qy: b.qy, qz: b.qz, qw: b.qw,
+      sx: b.sx, sy: b.sy, sz: b.sz,
+      col: [...b.color, 1], mat: [rough, b.seed, emis, pat], cast: true, isQuat: true
+    });
+  }
+
+  function buildScene() {
+    drawList.length = 0;
+    const t = state.time;
+
+    // Concrete gallery floor & serene white-cube walls
+    qBox(0, FLOOR_Y - 0.15, 0, 0,0,0, 28, 0.3, 28, [0.82, 0.80, 0.76, 1], [0.78, 0, 0, 3], false);
+    qBox(0, 4.5, -5.2, 0,0,0, 26, 13, 0.4, [0.94, 0.93, 0.90, 1], [0.88, 0, 0, 0], false);
+    qBox(-9.0, 4.5, 0, 0,0,0, 0.4, 13, 26, [0.92, 0.91, 0.88, 1], [0.88, 0, 0, 0], false);
+    qBox( 9.0, 4.5, 0, 0,0,0, 0.4, 13, 26, [0.92, 0.91, 0.88, 1], [0.88, 0, 0, 0], false);
+
+    // Framed Minimalist Art on back wall
+    [-3.4, 3.4].forEach(fx => {
+      qBox(fx, 3.2, -4.95, 0,0,0, 2.0, 2.5, 0.1, [0.24, 0.21, 0.18, 1], [0.5, 0, 0, 0], false);
+      qBox(fx, 3.2, -4.89, 0,0,0, 1.82, 2.32, 0.04, [1, 1, 1, 1], [0.8, 0, 0, 4], false);
+    });
+
+    // Travertine Marble Pedestal (moves during Seismic Test!)
+    qBox(state.pedOffsetX, -PED_H * 0.5, 0, 0,0,0, PED_W, PED_H, PED_W, [0.91, 0.89, 0.84, 1], [0.42, 0, 0, 2], true);
+    qBox(state.pedOffsetX, -0.02, 0, 0,0,0, PED_W + 0.06, 0.05, PED_W + 0.06, [0.76, 0.62, 0.36, 1], [0.25, 0, 0, 0], false);
+
+    // 3D Museum Curator (standing at x = -2.65, z = -1.65)
+    const cx = -2.65, cz = -1.65 - state.curatorFlinch * 0.3;
+    const panic = state.tiltDeg > 4.5 || state.collapsed || state.quakeLevel > 0;
+    const shiv = panic ? Math.sin(t * 32) * 0.025 : 0;
+    // Legs & Charcoal Blazer
+    qBox(cx - 0.16, FLOOR_Y + 0.65, cz, 0, 0.35, 0, 0.20, 1.3, 0.20, [0.18, 0.19, 0.22, 1], [0.75, 0, 0, 0]);
+    qBox(cx + 0.16, FLOOR_Y + 0.65, cz, 0, 0.35, 0, 0.20, 1.3, 0.20, [0.18, 0.19, 0.22, 1], [0.75, 0, 0, 0]);
+    qBox(cx + shiv, FLOOR_Y + 1.80, cz, 0, 0.38, 0, 0.72, 1.05, 0.38, [0.22, 0.23, 0.26, 1], [0.72, 0, 0, 0]);
+    qBox(cx + shiv + 0.08, FLOOR_Y + 1.92, cz + 0.17, 0, 0.38, 0, 0.22, 0.56, 0.06, [0.95, 0.94, 0.91, 1], [0.8, 0, 0, 0]);
+    // Head + Glasses
+    const hy = FLOOR_Y + 2.65 + Math.sin(t * 2.0) * 0.015;
+    qSphere(cx + shiv, hy, cz, 0.29, [0.95, 0.82, 0.71, 1], [0.65, 0, 0, 0]);
+    qSphere(cx + shiv - 0.02, hy + 0.09, cz - 0.04, 0.29, [0.16, 0.14, 0.13, 1], [0.5, 0, 0, 0]);
+    // Clipboard in right hand
+    qBox(cx + 0.50, FLOOR_Y + 1.75 + (panic ? 0.35 : 0), cz + 0.34, -0.5, 0.4, 0, 0.36, 0.46, 0.04, [0.52, 0.36, 0.22, 1], [0.6, 0, 0, 0]);
+    // Sweat drop if nervous
+    if (panic) {
+      qSphere(cx + 0.32, hy + 0.22 - ((t * 1.5) % 0.45), cz + 0.15, 0.05, [0.4, 0.78, 0.98, 1], [0.1, 0, 0.1, 0], false);
+    }
+
+    // All Hinoki Jenga Blocks & Tungsten Blocks
+    for (const b of state.blocks) qBlock(b);
+  }
+
+  const LIGHT_POS = [3.6, 9.5, 4.8];
+  const lightProj = M4.ortho(M4.create(), -6.2, 6.2, -5.0, 6.8, 1.0, 24.0);
+  const lightView = M4.lookAt(M4.create(), LIGHT_POS, [0, 1.8, 0], [0, 1, 0]);
+  M4.multiply(lightVP, lightProj, lightView);
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastFrame = performance.now();
+  function render(now) {
+    requestAnimationFrame(render);
+    const rawDt = Math.min(0.032, (now - lastFrame) / 1000);
+    lastFrame = now;
+    state.time += rawDt;
+
+    // 4 substeps per frame for rock-solid 14-story OBB stacking!
+    const sub = rawDt / 4;
+    for (let s = 0; s < 4; s++) stepPhysics(sub);
+
+    state.camYaw += (state.targetYaw - state.camYaw) * 0.1;
+    state.camPitch += (state.targetPitch - state.camPitch) * 0.1;
+    state.camDist += (state.targetDist - state.camDist) * 0.1;
+    state.camPos[0] = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    state.camPos[1] = state.camTarget[1] + Math.sin(state.camPitch) * state.camDist;
+    state.camPos[2] = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+
+    M4.perspective(projMat, 0.62, canvas.width / Math.max(1, canvas.height), 0.2, 50.0);
+    M4.lookAt(viewMat, state.camPos, state.camTarget, [0, 1, 0]);
+    M4.multiply(vpMat, projMat, viewMat);
+
+    buildScene();
+
+    // Pass 1: Shadow Map
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(sLoc.uLightVP, false, lightVP);
+    for (const it of drawList) {
+      if (!it.cast) continue;
+      if (it.isQuat) M4.composeQuat(modelMat, it.tx, it.ty, it.tz, it.qx, it.qy, it.qz, it.qw, it.sx, it.sy, it.sz);
+      else M4.compose(modelMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(sLoc.uModel, false, modelMat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    // Pass 2: Main Gallery
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.89, 0.87, 0.83, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(mainProg);
+    gl.uniformMatrix4fv(mLoc.uVP, false, vpMat);
+    gl.uniformMatrix4fv(mLoc.uLightVP, false, lightVP);
+    gl.uniform3fv(mLoc.uCamPos, state.camPos);
+    gl.uniform3fv(mLoc.uLightPos, LIGHT_POS);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(mLoc.uShadowMap, 0);
+
+    for (const it of drawList) {
+      if (it.isQuat) M4.composeQuat(modelMat, it.tx, it.ty, it.tz, it.qx, it.qy, it.qz, it.qw, it.sx, it.sy, it.sz);
+      else M4.compose(modelMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
+      gl.uniform4fv(mLoc.uColor, it.col);
+      gl.uniform4fv(mLoc.uMat, it.mat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
+  buildTower();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
