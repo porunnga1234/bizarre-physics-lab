@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>怪盗・レーザー美術館からの脱出｜Bizarre Physics Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312151f'/%3E%3Cpolygon points='16,6 25,16 16,26 7,16' fill='%234de2ff'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(14, 18, 28, 0.88);
+    --border: rgba(120, 210, 255, 0.24);
+    --ivory: #f1f6fc;
+    --muted: rgba(241, 246, 252, 0.68);
+    --cyan: #4de2ff;
+    --gold: #f6c84c;
+    --danger: #ff4757;
+    --mint: #4ce89a;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #0d1018; color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  #gl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl-canvas:active { cursor: grabbing; }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 20px; z-index: 10;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+  .plaque {
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 11px 15px; max-width: 285px;
+  }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); text-decoration: none; margin-bottom: 4px; }
+  .back-link:hover { color: #fff; }
+  .plaque-meta { font-size: 9px; letter-spacing: 0.2em; color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+  .plaque-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 15px; margin: 2px 0 6px; }
+  .obj-box {
+    font-size: 11.5px; padding: 6px 9px; border-radius: 5px;
+    background: rgba(77, 226, 255, 0.12); border: 1px solid rgba(77, 226, 255, 0.3);
+    color: #d9f8ff; font-weight: 600; line-height: 1.45;
+  }
+  .obj-box.escape { background: rgba(76, 232, 154, 0.16); border-color: rgba(76, 232, 154, 0.45); color: #cbffe4; }
+  .obj-box.alert { background: rgba(255, 71, 87, 0.22); border-color: rgba(255, 71, 87, 0.6); color: #ffd4d8; }
+
+  .hud-right { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  .stats-row { display: flex; gap: 7px; }
+  .stat-card {
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; text-align: right; min-width: 78px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; display: block; }
+  .stat-value { font-family: "SF Mono", monospace; font-size: 15px; font-weight: 700; display: block; margin-top: 1px; }
+  .stat-value.gold { color: var(--gold); }
+  .stat-value.danger { color: var(--danger); }
+
+  .btn-row { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    height: 32px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; color: var(--ivory); font-size: 11px; font-weight: 600;
+  }
+  .icon-btn:hover { background: rgba(34, 44, 66, 0.94); }
+  .icon-btn.active { background: var(--cyan); color: #09131c; border-color: var(--cyan); }
+
+  .toast-wrap {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 16; pointer-events: none;
+  }
+  .toast {
+    background: rgba(14, 18, 28, 0.94); border: 1px solid var(--cyan); color: #e8faff;
+    padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    opacity: 0; transform: translateY(-8px); transition: all 0.25s ease; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .alert-banner {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 15; pointer-events: none;
+    background: rgba(200, 28, 44, 0.9); border: 1px solid #ff9aa3; color: #fff;
+    padding: 5px 18px; border-radius: 4px; font-family: "SF Mono", monospace; font-size: 12px; font-weight: 800;
+    letter-spacing: 0.16em; opacity: 0; transition: opacity 0.18s ease;
+  }
+  .alert-banner.show { opacity: 1; }
+
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; width: 100%; }
+  .vpad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); gap: 5px;
+  }
+  .pad-btn, .act-btn {
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    color: var(--ivory); border-radius: 6px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05; transition: transform 0.08s ease, background 0.1s ease; touch-action: none;
+  }
+  .pad-btn { font-size: 13px; }
+  .pad-btn small, .act-btn small { font-family: "SF Mono", monospace; font-size: 9px; opacity: 0.72; font-weight: 600; }
+  .pad-btn.active, .act-btn.active, .pad-btn:active, .act-btn:active {
+    background: var(--cyan); color: #08121c; border-color: #b4f3ff; transform: scale(0.95);
+  }
+  .pad-btn.active small, .act-btn.active small { color: #08121c; opacity: 0.9; }
+  .vactions { pointer-events: auto; display: flex; gap: 6px; align-items: flex-end; }
+  .act-btn { min-width: 74px; height: 48px; padding: 0 11px; font-size: 11.5px; }
+  .act-btn.box { background: rgba(145, 98, 42, 0.76); border-color: rgba(246, 200, 76, 0.45); }
+  .act-btn.act { background: rgba(32, 130, 102, 0.8); border-color: rgba(110, 240, 185, 0.5); }
+
+  .action-bar {
+    pointer-events: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 11px;
+  }
+  .key {
+    display: inline-block; font-family: "SF Mono", monospace; font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 4px; padding: 2px 6px; margin-right: 4px; color: #9ceeff;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(10, 13, 22, 0.86); backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .modal {
+    max-width: 560px; width: 100%; background: #131826; border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.6); max-height: 92vh; overflow-y: auto;
+  }
+  .m-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--cyan); font-weight: 700; margin-bottom: 6px; }
+  .m-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .m-desc { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin: 0 0 12px; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px;
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 10px 12px; font-size: 11px;
+  }
+  .ctrl-item { display: flex; align-items: center; gap: 6px; }
+  .stage-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+  .stage-btn {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 10px 12px; color: var(--ivory); cursor: pointer; text-align: left;
+  }
+  .stage-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(77,226,255,0.12); }
+  .stage-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .rank-pill {
+    font-family: "SF Mono", monospace; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px;
+    background: rgba(246, 200, 76, 0.18); color: var(--gold); border: 1px solid rgba(246, 200, 76, 0.4);
+  }
+
+  .result-box { text-align: center; }
+  .result-rank { font-family: "SF Mono", monospace; font-size: 52px; font-weight: 900; color: var(--gold); margin: 4px 0; }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 18px; }
+  .r-cell { background: rgba(255,255,255,0.05); border-radius: 6px; padding: 8px; }
+  .r-cell small { display: block; font-size: 10px; color: var(--muted); }
+  .r-cell strong { font-family: "SF Mono", monospace; font-size: 15px; }
+  .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .primary-btn {
+    width: 100%; padding: 12px; border: none; border-radius: 5px;
+    background: linear-gradient(180deg, #4de2ff, #1ca4cc); color: #06131c;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.08em; cursor: pointer;
+  }
+  .sec-btn {
+    width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 5px;
+    background: rgba(255,255,255,0.06); color: var(--ivory); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+
+  @media (max-width: 820px) {
+    .action-bar { display: none; }
+    .plaque { max-width: 200px; padding: 8px 10px; }
+    .ctrl-grid { grid-template-columns: 1fr; }
+    .act-btn { min-width: 56px; height: 42px; padding: 0 7px; font-size: 10.5px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+
+<!-- Stage Select / Briefing Modal -->
+<div class="overlay" id="menu-overlay">
+  <div class="modal">
+    <div class="m-tag">CASE 10 — 3D STEALTH PUZZLE HEIST</div>
+    <h1 class="m-title">怪盗・レーザー美術館からの脱出</h1>
+    <p class="m-desc">
+      警備員の視界とレーザー網をかいくぐり、展示室の<strong>「至宝」を盗んで緑の脱出ロープへ帰還</strong>する本格3Dステルス潜入アクション！<br>
+      青い端末に近づいてハッキングすると赤いレーザーが解除されます。ピンチの時は<strong>段ボール擬装（Shift）</strong>でやり過ごそう！
+    </p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><span class="key">WASD / 矢印</span><span>移動・柱の裏に隠れる</span></div>
+      <div class="ctrl-item"><span class="key">Shift (長押し)</span><span>段ボール擬装（静止で無敵隠密）</span></div>
+      <div class="ctrl-item"><span class="key">Space</span><span>前転ダッシュ（レーザーすり抜け）</span></div>
+      <div class="ctrl-item"><span class="key">E / 端末・至宝</span><span>ハッキング・奪取（近づくだけで自動もOK）</span></div>
+    </div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--gold);font-weight:700;margin-bottom:7px;">潜入ミッション選択（全5展示室・自動セーブ）</div>
+    <div class="stage-list" id="stage-list"></div>
+  </div>
+</div>
+
+<!-- Stage Result / Busted Modal -->
+<div class="overlay hidden" id="result-overlay">
+  <div class="modal result-box">
+    <div class="m-tag" id="res-tag">MISSION COMPLETE</div>
+    <h2 class="m-title" id="res-title">見事、至宝を奪取！</h2>
+    <div class="result-rank" id="res-rank">S</div>
+    <p class="m-desc" id="res-sub">完全ステルス（ゴースト）達成！</p>
+    <div class="result-grid">
+      <div class="r-cell"><small>クリアタイム</small><strong id="res-time">0.0s</strong></div>
+      <div class="r-cell"><small>発見回数</small><strong id="res-alerts">0回</strong></div>
+      <div class="r-cell"><small>副宝回収</small><strong id="res-gems">0/0</strong></div>
+    </div>
+    <div class="btn-pair">
+      <button class="sec-btn" id="res-menu">ステージ選択へ</button>
+      <button class="primary-btn" id="res-next">次の展示室へ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast">レーザー解除！</div></div>
+<div class="alert-banner" id="alert-banner">ALERT! 警備員に発見された！逃げろ！</div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a class="back-link" href="../index.html">← 一覧へ</a>
+      <div class="plaque-meta" id="stage-meta">STAGE 01 • NIGHT GALLERY</div>
+      <h2 class="plaque-title" id="stage-title">蒼き王冠の展示室</h2>
+      <div class="obj-box" id="obj-box">目標：青い端末でレーザーを解除し、至宝を奪え</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Time</span>
+          <span class="stat-value" id="stat-time">0.0s</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Gems</span>
+          <span class="stat-value gold" id="stat-gems">0/2</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Alerts</span>
+          <span class="stat-value" id="stat-alerts">0</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-stages">ステージ</button>
+        <button class="icon-btn" id="btn-retry">リトライ</button>
+        <button class="icon-btn active" id="btn-sound">音 ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="vpad" aria-label="移動パッド">
+      <div></div>
+      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
+      <div></div>
+      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
+      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
+      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
+    </div>
+
+    <div class="action-bar">
+      <span><span class="key">WASD/矢印</span>移動</span>
+      <span><span class="key">Shift</span>段ボール擬装</span>
+      <span><span class="key">Space</span>前転ダッシュ</span>
+      <span><span class="key">ドラッグ</span>カメラ回転</span>
+    </div>
+
+    <div class="vactions">
+      <button class="act-btn box" data-key="ShiftLeft">箱に隠れる<small>Shift</small></button>
+      <button class="act-btn act" data-key="Space">前転回避<small>Space</small></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/studio3d.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'museum_laser_heist_v1';
+  function loadSave() {
+    try { const r = localStorage.getItem(SAVE_KEY); if (r) return JSON.parse(r); } catch (_) {}
+    return { unlocked: 1, ranks: {}, bestTimes: {} };
+  }
+  const save = loadSave();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+  // 5 Handcrafted Stealth-Puzzle Stages (Walls, Lasers, Terminals, Guards, Bonus Gems, Treasure, Exit)
+  const STAGES = [
+    {
+      name: '第1室：蒼き王冠の展示室',
+      desc: '基本潜入。柱の裏で警備員をやり過ごし、青い端末でレーザーを解除しよう。',
+      parTime: 35,
+      size: 13,
+      spawn: [0, 10.2],
+      exit: [0, 10.2],
+      treasure: [0, -9.2],
+      walls: [
+        { x: -4.5, z: 3.5, w: 3.8, d: 1.0 },
+        { x:  4.5, z: 3.5, w: 3.8, d: 1.0 },
+        { x:  0.0, z: -2.0, w: 4.4, d: 1.2 },
+        { x: -7.5, z: -4.5, w: 1.2, d: 5.0 },
+        { x:  7.5, z: -4.5, w: 1.2, d: 5.0 },
+      ],
+      terminals: [
+        { id: 0, x: -9.5, z: 1.5, group: 1 },
+      ],
+      lasers: [
+        { x1: -2.2, z1: -6.2, x2: 2.2, z2: -6.2, group: 1, pulse: 0 },
+      ],
+      guards: [
+        { pts: [[-5.5, 0.2], [5.5, 0.2]], spd: 3.0, range: 6.2, fov: 0.56 },
+        { pts: [[-5.0, -7.8], [5.0, -7.8]], spd: 2.8, range: 5.8, fov: 0.54 },
+      ],
+      gems: [[-9.5, -8.5], [9.5, 0.5]],
+    },
+    {
+      name: '第2室：双子レーザー回廊',
+      desc: '点滅レーザーはタイミングを見極めて前転ダッシュ！2台の端末で厳重な扉を開け。',
+      parTime: 45,
+      size: 14,
+      spawn: [-10, 10.5],
+      exit: [-10, 10.5],
+      treasure: [10, -10],
+      walls: [
+        { x: -3.5, z: 5.5, w: 1.2, d: 9.0 },
+        { x:  3.5, z: -5.5, w: 1.2, d: 9.0 },
+        { x:  3.5, z: 5.5, w: 6.5, d: 1.2 },
+        { x: -3.5, z: -5.5, w: 6.5, d: 1.2 },
+      ],
+      terminals: [
+        { id: 0, x: -10.5, z: -10.0, group: 1 },
+        { id: 1, x: 10.5, z: 9.5, group: 2 },
+      ],
+      lasers: [
+        { x1: -3.5, z1: 0.5, x2: 3.5, z2: 0.5, group: 0, pulse: 2.6 },
+        { x1: 4.2, z1: -10.0, x2: 4.2, z2: -6.2, group: 1, pulse: 0 },
+        { x1: 6.8, z1: -6.2, x2: 13.5, z2: -6.2, group: 2, pulse: 0 },
+      ],
+      guards: [
+        { pts: [[0, 9.5], [0, -9.5]], spd: 3.4, range: 6.4, fov: 0.54 },
+        { pts: [[-10, 2.5], [-10, -6.5]], spd: 3.1, range: 5.8, fov: 0.55 },
+        { pts: [[9.5, 2.0], [9.5, -3.5]], spd: 3.0, range: 5.6, fov: 0.55 },
+      ],
+      gems: [[0, -11.5], [11.5, 2.0], [-11.0, -2.0]],
+    },
+    {
+      name: '第3室：回転サーチライト中庭',
+      desc: '開けた中庭を3人の巡回警備員が監視。段ボール擬装（Shift）の使い所が鍵！',
+      parTime: 50,
+      size: 14,
+      spawn: [0, 11.2],
+      exit: [0, 11.2],
+      treasure: [0, -10.5],
+      walls: [
+        { x: -5.5, z: 5.5, w: 2.2, d: 2.2 },
+        { x:  5.5, z: 5.5, w: 2.2, d: 2.2 },
+        { x: -5.5, z: -5.5, w: 2.2, d: 2.2 },
+        { x:  5.5, z: -5.5, w: 2.2, d: 2.2 },
+        { x:  0.0, z: 0.0, w: 2.6, d: 2.6 },
+      ],
+      terminals: [
+        { id: 0, x: -11.2, z: 0, group: 1 },
+        { id: 1, x:  11.2, z: 0, group: 1 },
+      ],
+      lasers: [
+        { x1: -4.2, z1: -8.5, x2: 4.2, z2: -8.5, group: 1, pulse: 0 },
+        { x1: -13.5, z1: 5.5, x2: -6.8, z2: 5.5, group: 0, pulse: 2.4 },
+        { x1: 6.8, z1: 5.5, x2: 13.5, z2: 5.5, group: 0, pulse: 2.4 },
+      ],
+      guards: [
+        { pts: [[-9, 9], [9, 9], [9, -9], [-9, -9]], spd: 3.7, range: 6.6, fov: 0.54 },
+        { pts: [[9, -9], [-9, -9], [-9, 9], [9, 9]], spd: 3.7, range: 6.6, fov: 0.54 },
+        { pts: [[-3.5, -2.5], [3.5, -2.5], [3.5, 2.5], [-3.5, 2.5]], spd: 3.1, range: 5.8, fov: 0.56 },
+      ],
+      gems: [[-11.5, -11.5], [11.5, -11.5], [0, 3.8]],
+    },
+    {
+      name: '第4室：黄金の迷宮金庫',
+      desc: '入り組んだ隔壁と高密度レーザー。端末を順番に落として中央金庫を突破せよ。',
+      parTime: 55,
+      size: 15,
+      spawn: [0, 12.2],
+      exit: [0, 12.2],
+      treasure: [0, 0],
+      walls: [
+        { x: -4.2, z: 0, w: 1.0, d: 8.8 },
+        { x:  4.2, z: 0, w: 1.0, d: 8.8 },
+        { x:  0, z: -4.4, w: 9.4, d: 1.0 },
+        { x: -9.5, z: 6.0, w: 5.0, d: 1.0 },
+        { x:  9.5, z: 6.0, w: 5.0, d: 1.0 },
+        { x: -9.5, z: -6.0, w: 5.0, d: 1.0 },
+        { x:  9.5, z: -6.0, w: 5.0, d: 1.0 },
+      ],
+      terminals: [
+        { id: 0, x: -12.0, z: -11.5, group: 1 },
+        { id: 1, x:  12.0, z: -11.5, group: 2 },
+      ],
+      lasers: [
+        { x1: -3.6, z1: 4.4, x2: 3.6, z2: 4.4, group: 1, pulse: 0 },
+        { x1: -3.6, z1: 2.2, x2: 3.6, z2: 2.2, group: 2, pulse: 0 },
+        { x1: -6.5, z1: 0, x2: -14.5, z2: 0, group: 0, pulse: 2.2 },
+        { x1:  6.5, z1: 0, x2:  14.5, z2: 0, group: 0, pulse: 2.2 },
+      ],
+      guards: [
+        { pts: [[-11, 9], [11, 9]], spd: 3.9, range: 6.5, fov: 0.55 },
+        { pts: [[11, -9], [-11, -9]], spd: 3.9, range: 6.5, fov: 0.55 },
+        { pts: [[-6.8, -11], [-6.8, 11]], spd: 3.5, range: 6.2, fov: 0.52 },
+        { pts: [[ 6.8, 11], [ 6.8, -11]], spd: 3.5, range: 6.2, fov: 0.52 },
+      ],
+      gems: [[-12.5, 10.0], [12.5, 10.0], [0, -11.5]],
+    },
+    {
+      name: '最終室：量子コア極秘保管庫',
+      desc: '全警備システム総動員。完璧なルート取りと段ボール＆前転で伝説の怪盗となれ！',
+      parTime: 65,
+      size: 16,
+      spawn: [0, 13.0],
+      exit: [0, 13.0],
+      treasure: [0, -12.2],
+      walls: [
+        { x: -6.0, z: 7.0, w: 5.0, d: 1.1 },
+        { x:  6.0, z: 7.0, w: 5.0, d: 1.1 },
+        { x:  0.0, z: 1.5, w: 6.0, d: 1.1 },
+        { x: -7.5, z: -4.0, w: 1.1, d: 7.5 },
+        { x:  7.5, z: -4.0, w: 1.1, d: 7.5 },
+        { x:  0.0, z: -7.8, w: 5.0, d: 1.1 },
+      ],
+      terminals: [
+        { id: 0, x: -13.2, z: -11.5, group: 1 },
+        { id: 1, x:  13.2, z: -11.5, group: 2 },
+        { id: 2, x:   0.0, z:  -3.2, group: 3 },
+      ],
+      lasers: [
+        { x1: -6.8, z1: -9.8, x2: 6.8, z2: -9.8, group: 1, pulse: 0 },
+        { x1: -6.8, z1: -11.2, x2: 6.8, z2: -11.2, group: 2, pulse: 0 },
+        { x1: -15.5, z1: 1.5, x2: -3.2, z2: 1.5, group: 0, pulse: 2.1 },
+        { x1:  3.2, z1: 1.5, x2: 15.5, z2: 1.5, group: 0, pulse: 2.1 },
+        { x1: -6.8, z1: -4.0, x2: 6.8, z2: -4.0, group: 3, pulse: 0 },
+      ],
+      guards: [
+        { pts: [[-11.5, 10.0], [11.5, 10.0]], spd: 4.1, range: 6.8, fov: 0.55 },
+        { pts: [[-11.5, 4.2], [-11.5, -8.5]], spd: 3.9, range: 6.5, fov: 0.54 },
+        { pts: [[ 11.5, -8.5], [11.5, 4.2]], spd: 3.9, range: 6.5, fov: 0.54 },
+        { pts: [[-4.8, -5.8], [4.8, -5.8]], spd: 3.7, range: 6.2, fov: 0.54 },
+        { pts: [[4.8, -1.0], [-4.8, -1.0]], spd: 3.7, range: 6.2, fov: 0.54 },
+      ],
+      gems: [[-13.5, 11.5], [13.5, 11.5], [-13.5, -2.0], [13.5, -2.0]],
+    },
+  ];
+
+  class HeistAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.36; this.master.connect(this.ctx.destination);
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    beep(freq = 880, dur = 0.12, type = 'sine') {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + dur + 0.02);
+    }
+    hack() { this.beep(660, 0.08, 'triangle'); setTimeout(() => this.beep(990, 0.14, 'triangle'), 70); setTimeout(() => this.beep(1320, 0.22, 'sine'), 140); }
+    steal() { [587, 784, 988, 1318].forEach((f, i) => setTimeout(() => this.beep(f, 0.24, 'triangle'), i * 65)); }
+    alert() { this.beep(980, 0.16, 'sawtooth'); setTimeout(() => this.beep(740, 0.22, 'sawtooth'), 130); }
+    roll() { this.beep(260, 0.09, 'triangle'); }
+  }
+  const audio = new HeistAudio();
+
+  const canvas = document.getElementById('gl-canvas');
+  const S = new Studio3D(canvas, {
+    interior: true,
+    skyTop: [0.07, 0.09, 0.16],
+    skyHorizon: [0.14, 0.18, 0.28],
+    groundColor: [0.10, 0.12, 0.16],
+    sunDir: [0.35, 0.90, 0.35],
+    sunColor: [0.85, 0.92, 1.0],
+    fogColor: [0.09, 0.11, 0.18],
+    fogStart: 22,
+    fogEnd: 60,
+    shadowExtent: 20,
+  });
+
+  const keys = {};
+  function syncPadUI() {
+    document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
+      const k = el.dataset.key;
+      const alt = k === 'KeyW' ? 'ArrowUp' : (k === 'KeyS' ? 'ArrowDown' : (k === 'KeyA' ? 'ArrowLeft' : (k === 'KeyD' ? 'ArrowRight' : (k === 'ShiftLeft' ? 'ShiftRight' : null))));
+      el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
+    });
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'Space') doRoll();
+    syncPadUI();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
+
+  const state = {
+    playing: false, stageIdx: 0, time: 0, stageTime: 0, alerts: 0,
+    hasTreasure: false, alertTimer: 0, trauma: 0,
+    player: { x: 0, z: 10, vx: 0, vz: 0, yaw: Math.PI, hiding: false, rollTimer: 0, rollCD: 0, runPhase: 0 },
+    camYaw: 0, camPitch: 0.78, camDist: 14.5,
+    terminals: [], lasers: [], guards: [], gems: [], smokes: [],
+  };
+
+  const toastEl = document.getElementById('toast');
+  let toastT = null;
+  function showToast(txt) {
+    toastEl.textContent = txt; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  function renderMenu() {
+    const list = document.getElementById('stage-list'); list.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const locked = idx + 1 > save.unlocked;
+      const b = document.createElement('button');
+      b.className = 'stage-btn'; b.disabled = locked;
+      const rk = save.ranks[idx] || '-';
+      const bt = save.bestTimes[idx] ? `${save.bestTimes[idx].toFixed(1)}s` : '--';
+      b.innerHTML = `
+        <div>
+          <div style="font-size:13px;font-weight:700;">${locked ? '🔒 ' : ''}${st.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${st.desc}</div>
+        </div>
+        <div style="text-align:right;white-space:nowrap;">
+          <span class="rank-pill">RANK ${rk}</span>
+          <div style="font-family:monospace;font-size:10px;color:var(--muted);margin-top:3px;">BEST ${bt}</div>
+        </div>`;
+      b.addEventListener('click', e => {
+        e.currentTarget.blur(); if (locked) return;
+        audio.init(); startStage(idx);
+      });
+      list.appendChild(b);
+    });
+  }
+
+  function startStage(idx) {
+    const st = STAGES[idx];
+    state.stageIdx = idx; state.playing = true; state.stageTime = 0; state.alerts = 0;
+    state.hasTreasure = false; state.alertTimer = 0; state.trauma = 0; state.smokes = [];
+    state.player = { x: st.spawn[0], z: st.spawn[1], vx: 0, vz: 0, yaw: Math.PI, hiding: false, rollTimer: 0, rollCD: 0, runPhase: 0 };
+    state.terminals = st.terminals.map(t => ({ ...t, hacked: false }));
+    state.lasers = st.lasers.map(l => ({ ...l, active: true }));
+    state.guards = st.guards.map(g => ({
+      pts: g.pts, wp: 1 % g.pts.length, x: g.pts[0][0], z: g.pts[0][1],
+      yaw: 0, spd: g.spd, range: g.range, fov: g.fov, chasing: false, alertCD: 0,
+    }));
+    state.gems = st.gems.map(([x, z], i) => ({ id: i, x, z, got: false }));
+
+    document.getElementById('stage-meta').textContent = `STAGE 0${idx + 1} • NIGHT GALLERY`;
+    document.getElementById('stage-title').textContent = st.name;
+    document.getElementById('menu-overlay').classList.add('hidden');
+    document.getElementById('result-overlay').classList.add('hidden');
+    updateHud();
+  }
+
+  function updateHud() {
+    const st = STAGES[state.stageIdx];
+    const gotGems = state.gems.filter(g => g.got).length;
+    document.getElementById('stat-time').textContent = `${state.stageTime.toFixed(1)}s`;
+    document.getElementById('stat-gems').textContent = `${gotGems}/${state.gems.length}`;
+    const alEl = document.getElementById('stat-alerts');
+    alEl.textContent = state.alerts;
+    alEl.className = `stat-value${state.alerts > 0 ? ' danger' : ''}`;
+
+    const obj = document.getElementById('obj-box');
+    const remTerms = state.terminals.filter(t => !t.hacked).length;
+    if (state.alertTimer > 0) {
+      obj.className = 'obj-box alert';
+      obj.textContent = '警戒中！柱の裏へ逃げるか段ボール（Shift）で隠れろ！';
+    } else if (state.hasTreasure) {
+      obj.className = 'obj-box escape';
+      obj.textContent = '至宝奪取完了！緑の脱出ロープへ急いで帰還せよ！';
+    } else if (remTerms > 0) {
+      obj.className = 'obj-box';
+      obj.textContent = `目標：青い端末（残り${remTerms}台）でレーザー解除 → 至宝を奪え`;
+    } else {
+      obj.className = 'obj-box';
+      obj.textContent = 'レーザー解除済み！中央の黄金の至宝を奪え！';
+    }
+    document.getElementById('alert-banner').classList.toggle('show', state.alertTimer > 0);
+  }
+
+  function doRoll() {
+    if (!state.playing || state.player.rollCD > 0) return;
+    const p = state.player;
+    p.rollTimer = 0.28; p.rollCD = 0.75; p.hiding = false;
+    p.vx = Math.sin(p.yaw) * 12.5; p.vz = Math.cos(p.yaw) * 12.5;
+    audio.roll();
+    for (let i = 0; i < 4; i++) state.smokes.push({ x: p.x + (Math.random()-0.5)*0.5, y: 0.4, z: p.z + (Math.random()-0.5)*0.5, r: 0.32, life: 0.4 });
+  }
+
+  // Segment-AABB line-of-sight check
+  function segIntersectsBox(x1, z1, x2, z2, bx, bz, bw, bd) {
+    const minX = bx - bw*0.5, maxX = bx + bw*0.5, minZ = bz - bd*0.5, maxZ = bz + bd*0.5;
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dz = z2 - z1;
+    const clip = (p, q) => {
+      if (Math.abs(p) < 1e-6) return q >= 0;
+      const r = q / p;
+      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+      return true;
+    };
+    return clip(-dx, x1 - minX) && clip(dx, maxX - x1) && clip(-dz, z1 - minZ) && clip(dz, maxZ - z1) && t0 <= t1;
+  }
+
+  function hasLineOfSight(x1, z1, x2, z2, walls) {
+    for (const w of walls) {
+      if (segIntersectsBox(x1, z1, x2, z2, w.x, w.z, w.w, w.d)) return false;
+    }
+    return true;
+  }
+
+  function distToSegment(px, pz, x1, z1, x2, z2) {
+    const dx = x2 - x1, dz = z2 - z1, l2 = dx*dx + dz*dz || 1;
+    const t = Math.max(0, Math.min(1, ((px - x1)*dx + (pz - z1)*dz) / l2));
+    return Math.hypot(px - (x1 + t*dx), pz - (z1 + t*dz));
+  }
+
+  function resolveWalls(ent, r, walls, limit) {
+    ent.x = Math.max(-limit, Math.min(limit, ent.x));
+    ent.z = Math.max(-limit, Math.min(limit, ent.z));
+    for (const w of walls) {
+      const hw = w.w*0.5 + r, hd = w.d*0.5 + r;
+      if (Math.abs(ent.x - w.x) < hw && Math.abs(ent.z - w.z) < hd) {
+        const ox = hw - Math.abs(ent.x - w.x), oz = hd - Math.abs(ent.z - w.z);
+        if (ox < oz) ent.x += ent.x > w.x ? ox : -ox;
+        else ent.z += ent.z > w.z ? oz : -oz;
+      }
+    }
+  }
+
+  function triggerBusted(reason) {
+    state.playing = false; audio.alert();
+    document.getElementById('res-tag').textContent = 'BUSTED — 警備システム作動';
+    document.getElementById('res-title').textContent = reason;
+    document.getElementById('res-rank').textContent = '✕';
+    document.getElementById('res-rank').style.color = '#ff4757';
+    document.getElementById('res-sub').textContent = '柱の裏・段ボール擬装（Shift）・前転ダッシュ（Space）を活用しよう！';
+    document.getElementById('res-time').textContent = `${state.stageTime.toFixed(1)}s`;
+    document.getElementById('res-alerts').textContent = `${state.alerts}回`;
+    document.getElementById('res-gems').textContent = `${state.gems.filter(g=>g.got).length}/${state.gems.length}`;
+    const nb = document.getElementById('res-next');
+    nb.textContent = 'この部屋をリトライ';
+    nb.onclick = () => startStage(state.stageIdx);
+    document.getElementById('result-overlay').classList.remove('hidden');
+  }
+
+  function triggerClear() {
+    state.playing = false; audio.steal();
+    const st = STAGES[state.stageIdx];
+    const gotGems = state.gems.filter(g => g.got).length;
+    const allGems = gotGems === state.gems.length;
+    let rank = 'B';
+    if (state.alerts === 0 && state.stageTime <= st.parTime && allGems) rank = 'S';
+    else if (state.alerts === 0 || (state.stageTime <= st.parTime * 1.25 && allGems)) rank = 'A';
+
+    const order = { S: 3, A: 2, B: 1 };
+    if (!save.ranks[state.stageIdx] || order[rank] > order[save.ranks[state.stageIdx]]) save.ranks[state.stageIdx] = rank;
+    if (!save.bestTimes[state.stageIdx] || state.stageTime < save.bestTimes[state.stageIdx]) save.bestTimes[state.stageIdx] = Number(state.stageTime.toFixed(1));
+    if (state.stageIdx + 1 >= save.unlocked && state.stageIdx + 1 < STAGES.length) save.unlocked = state.stageIdx + 2;
+    persist();
+
+    document.getElementById('res-tag').textContent = 'HEIST COMPLETE';
+    document.getElementById('res-title').textContent = `${st.name} 制覇！`;
+    document.getElementById('res-rank').textContent = rank;
+    document.getElementById('res-rank').style.color = rank === 'S' ? '#f6c84c' : '#4de2ff';
+    document.getElementById('res-sub').textContent = state.alerts === 0 ? 'ゴースト達成（一度も発見されず完全潜入！）' : `発見${state.alerts}回で突破。次はゼロ発見ランクSを狙おう！`;
+    document.getElementById('res-time').textContent = `${state.stageTime.toFixed(1)}s`;
+    document.getElementById('res-alerts').textContent = `${state.alerts}回`;
+    document.getElementById('res-gems').textContent = `${gotGems}/${state.gems.length}`;
+    const nb = document.getElementById('res-next');
+    if (state.stageIdx + 1 < STAGES.length) {
+      nb.textContent = '次の展示室へ進む';
+      nb.onclick = () => startStage(state.stageIdx + 1);
+    } else {
+      nb.textContent = '全室制覇！もう一度遊ぶ';
+      nb.onclick = () => startStage(0);
+    }
+    document.getElementById('result-overlay').classList.remove('hidden');
+  }
+
+  function stepFixed(dt) {
+    for (let i = state.smokes.length - 1; i >= 0; i--) {
+      state.smokes[i].life -= dt; state.smokes[i].r += dt * 0.9;
+      if (state.smokes[i].life <= 0) state.smokes.splice(i, 1);
+    }
+    state.trauma = Math.max(0, state.trauma - dt * 1.4);
+    if (!state.playing) return;
+
+    const st = STAGES[state.stageIdx];
+    const p = state.player;
+    state.stageTime += dt;
+    if (state.alertTimer > 0) state.alertTimer = Math.max(0, state.alertTimer - dt);
+    if (p.rollCD > 0) p.rollCD -= dt;
+    if (p.rollTimer > 0) p.rollTimer -= dt;
+
+    let ix = 0, iz = 0;
+    if (keys['KeyW'] || keys['ArrowUp'])    iz -= 1;
+    if (keys['KeyS'] || keys['ArrowDown'])  iz += 1;
+    if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+    const ilen = Math.hypot(ix, iz); if (ilen > 0) { ix /= ilen; iz /= ilen; }
+    const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+    const wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;
+
+    p.hiding = !!(keys['ShiftLeft'] || keys['ShiftRight']) && p.rollTimer <= 0;
+    if (p.rollTimer <= 0) {
+      const spd = p.hiding ? 1.8 : 6.4;
+      p.vx = wx * spd; p.vz = wz * spd;
+    }
+    p.x += p.vx * dt; p.z += p.vz * dt;
+    resolveWalls(p, 0.45, st.walls, st.size - 0.8);
+
+    const hSpd = Math.hypot(p.vx, p.vz);
+    if (hSpd > 0.25) {
+      const tYaw = Math.atan2(p.vx, p.vz);
+      let diff = tYaw - p.yaw; while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
+      p.yaw += diff * Math.min(1, dt * 14);
+      p.runPhase += dt * hSpd * 2.2;
+    }
+
+    // 1. Terminals: Hack when approaching (or pressing E)
+    for (const tm of state.terminals) {
+      if (tm.hacked) continue;
+      if (Math.hypot(p.x - tm.x, p.z - tm.z) < 1.35) {
+        tm.hacked = true; audio.hack(); showToast('セキュリティ端末をハッキング！レーザー解除');
+        // Check if all terminals of this group are hacked
+        const remGroup = state.terminals.filter(x => x.group === tm.group && !x.hacked).length;
+        if (remGroup === 0) {
+          state.lasers.forEach(l => { if (l.group === tm.group) l.active = false; });
+        }
+      }
+    }
+
+    // 2. Pulsing & Static Lasers collision (invulnerable while rolling!)
+    for (const l of state.lasers) {
+      if (!l.active) continue;
+      const isOn = l.pulse > 0 ? (Math.sin(state.time * (Math.PI * 2 / l.pulse)) > -0.15) : true;
+      l.curOn = isOn;
+      if (isOn && p.rollTimer <= 0) {
+        if (distToSegment(p.x, p.z, l.x1, l.z1, l.x2, l.z2) < 0.46) {
+          triggerBusted('レーザー網に触れて警報が作動した！');
+          return;
+        }
+      }
+    }
+
+    // 3. Bonus Gems & Main Treasure & Extraction Rope
+    for (const g of state.gems) {
+      if (!g.got && Math.hypot(p.x - g.x, p.z - g.z) < 1.05) {
+        g.got = true; audio.beep(1174, 0.16, 'triangle'); showToast('副宝の宝石を回収！');
+      }
+    }
+    if (!state.hasTreasure && Math.hypot(p.x - st.treasure[0], p.z - st.treasure[1]) < 1.25) {
+      state.hasTreasure = true; audio.steal(); state.trauma = 0.25;
+      showToast('至宝を奪取！緑の脱出ロープへ急げ！');
+    }
+    if (state.hasTreasure && Math.hypot(p.x - st.exit[0], p.z - st.exit[1]) < 1.35) {
+      triggerClear(); return;
+    }
+
+    // 4. Patrolling 3D Guards with Vision Cones & Line-of-Sight Occlusion!
+    for (const g of state.guards) {
+      if (g.alertCD > 0) g.alertCD -= dt;
+      const dxP = p.x - g.x, dzP = p.z - g.z, distP = Math.hypot(dxP, dzP);
+      const angToP = Math.atan2(dxP, dzP);
+      let angDiff = angToP - g.yaw; while (angDiff > Math.PI) angDiff -= Math.PI*2; while (angDiff < -Math.PI) angDiff += Math.PI*2;
+
+      // Hidden safely inside stationary cardboard box unless guard bumps right into it!
+      const hiddenSafe = p.hiding && hSpd < 0.35 && distP > 1.35;
+      const canSee = !hiddenSafe && distP < g.range && Math.abs(angDiff) < g.fov && hasLineOfSight(g.x, g.z, p.x, p.z, st.walls);
+
+      if (canSee) {
+        if (!g.chasing && g.alertCD <= 0) {
+          state.alerts++; g.alertCD = 4.0; audio.alert(); state.trauma = 0.35;
+        }
+        g.chasing = true; state.alertTimer = 4.2;
+      } else if (state.alertTimer <= 0) {
+        g.chasing = false;
+      }
+
+      let tx, tz, spd;
+      if (g.chasing && !hiddenSafe) { tx = p.x; tz = p.z; spd = g.spd * 1.28; }
+      else {
+        const pt = g.pts[g.wp]; tx = pt[0]; tz = pt[1]; spd = g.spd;
+        if (Math.hypot(tx - g.x, tz - g.z) < 0.45) g.wp = (g.wp + 1) % g.pts.length;
+      }
+      const dxg = tx - g.x, dzg = tz - g.z, lg = Math.hypot(dxg, dzg) || 1;
+      g.x += (dxg / lg) * spd * dt; g.z += (dzg / lg) * spd * dt;
+      resolveWalls(g, 0.45, st.walls, st.size - 0.8);
+      const tYaw = Math.atan2(dxg, dzg);
+      let dYaw = tYaw - g.yaw; while (dYaw > Math.PI) dYaw -= Math.PI*2; while (dYaw < -Math.PI) dYaw += Math.PI*2;
+      g.yaw += dYaw * Math.min(1, dt * 8);
+
+      if (distP < 0.92 && p.rollTimer <= 0) {
+        triggerBusted('警備員に取り押さえられた！');
+        return;
+      }
+    }
+
+    updateHud();
+  }
+
+  // Camera orbit & virtual pad
+  let orbiting = false, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    audio.init(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    orbiting = true; lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!orbiting) return;
+    state.camYaw -= (e.clientX - lx) * 0.007;
+    state.camPitch = Math.max(0.45, Math.min(1.15, state.camPitch + (e.clientY - ly) * 0.005));
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { orbiting = false; });
+
+  document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const dn = e => {
+      e.preventDefault(); audio.init(); keys[code] = true; syncPadUI(); btn.blur();
+      if (code === 'Space') doRoll();
+    };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn); btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+  });
+
+  document.getElementById('btn-stages').addEventListener('click', e => {
+    state.playing = false; renderMenu(); document.getElementById('menu-overlay').classList.remove('hidden'); e.currentTarget.blur();
+  });
+  document.getElementById('btn-retry').addEventListener('click', e => { audio.init(); startStage(state.stageIdx); e.currentTarget.blur(); });
+  document.getElementById('res-menu').addEventListener('click', e => {
+    document.getElementById('result-overlay').classList.add('hidden'); renderMenu(); document.getElementById('menu-overlay').classList.remove('hidden'); e.currentTarget.blur();
+  });
+  const sBtn = document.getElementById('btn-sound');
+  sBtn.addEventListener('click', e => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; e.currentTarget.blur(); });
+
+  let last = performance.now(), accum = 0;
+  function render(now) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now; state.time += dt; accum += dt;
+    while (accum >= 1/60) { stepFixed(1/60); accum -= 1/60; }
+
+    const st = STAGES[state.stageIdx], p = state.player, t = state.time;
+    const sh = state.trauma * state.trauma;
+    const camPos = [
+      p.x + Math.sin(state.camYaw)*Math.cos(state.camPitch)*state.camDist + Math.sin(t*44)*sh*0.4,
+      1.0 + Math.sin(state.camPitch)*state.camDist + Math.cos(t*51)*sh*0.3,
+      p.z + Math.cos(state.camYaw)*Math.cos(state.camPitch)*state.camDist,
+    ];
+
+    S.beginFrame();
+
+    // 1. Night Museum Marble Floor & Perimeter Walls
+    const sz = st.size;
+    S.draw(S.meshes.box, 0, -0.25, 0, 0,0,0, sz*2, 0.5, sz*2, [0.36, 0.40, 0.48, 1], [0.28, 0.25, 0, 0], { tex: S.tex.concrete, uvScale: [8, 8], cast: false });
+    [[-sz, 0, 0.8, sz*2+0.8], [sz, 0, 0.8, sz*2+0.8], [0, -sz, sz*2+0.8, 0.8], [0, sz, sz*2+0.8, 0.8]].forEach(([wx, wz, sx, sd]) => {
+      S.draw(S.meshes.chamfer, wx, 1.4, wz, 0,0,0, sx, 2.8, sd, [0.24, 0.27, 0.34, 1], [0.55, 0.12, 0, 0], { tex: S.tex.concrete });
+    });
+
+    // 2. Cover Display Walls & Framed Paintings
+    for (const w of st.walls) {
+      S.draw(S.meshes.chamfer, w.x, 1.15, w.z, 0,0,0, w.w, 2.3, w.d, [0.88, 0.86, 0.82, 1], [0.42, 0.12, 0, 0], { tex: S.tex.concrete });
+      S.draw(S.meshes.chamfer, w.x, 2.32, w.z, 0,0,0, w.w + 0.08, 0.08, w.d + 0.08, [0.84, 0.68, 0.32, 1], [0.22, 0.82, 0, 0], { cast: false });
+    }
+
+    // 3. Hackable Blue Security Terminals
+    for (const tm of state.terminals) {
+      S.draw(S.meshes.chamfer, tm.x, 0.6, tm.z, 0,0,0, 0.65, 1.2, 0.55, [0.20, 0.24, 0.30, 1], [0.35, 0.55, 0, 0]);
+      const scrCol = tm.hacked ? [0.26, 0.92, 0.55, 1] : [0.24, 0.82, 1.0, 1];
+      S.draw(S.meshes.box, tm.x, 1.05, tm.z, -0.3, 0, 0, 0.52, 0.36, 0.14, scrCol, [0.1, 0.2, 1.2, 0], { cast: false });
+      if (!tm.hacked) {
+        S.draw(S.meshes.torus, tm.x, 0.05, tm.z, Math.PI/2, 0, 0, 1.05 + Math.sin(t*4)*0.08, 1.05 + Math.sin(t*4)*0.08, 0.06, [0.28, 0.88, 1.0, 0.65], [0.2, 0, 1.1, 0], { cast: false });
+      }
+    }
+
+    // 4. Red Laser Grids (2 parallel beams + emitter posts)
+    for (const l of state.lasers) {
+      S.draw(S.meshes.cylinder, l.x1, 0.7, l.z1, 0,0,0, 0.12, 1.4, 0.12, [0.25, 0.28, 0.32, 1], [0.3, 0.6, 0, 0]);
+      S.draw(S.meshes.cylinder, l.x2, 0.7, l.z2, 0,0,0, 0.12, 1.4, 0.12, [0.25, 0.28, 0.32, 1], [0.3, 0.6, 0, 0]);
+      if (l.active && l.curOn !== false) {
+        const mx = (l.x1 + l.x2)*0.5, mz = (l.z1 + l.z2)*0.5;
+        const len = Math.hypot(l.x2 - l.x1, l.z2 - l.z1);
+        const ang = Math.atan2(l.x2 - l.x1, l.z2 - l.z1);
+        [0.45, 0.95].forEach(ly => {
+          S.draw(S.meshes.box, mx, ly, mz, 0, ang, 0, 0.06, 0.06, len, [1.0, 0.16, 0.22, 0.88], [0.1, 0, 1.8, 0], { cast: false });
+        });
+      }
+    }
+
+    // 5. Extraction Rope Zone (glows bright emerald once Treasure is stolen!)
+    const exCol = state.hasTreasure ? [0.28, 0.96, 0.60, 0.78] : [0.30, 0.55, 0.45, 0.35];
+    S.draw(S.meshes.torus, st.exit[0], 0.06, st.exit[1], Math.PI/2, 0, 0, 1.15, 1.15, 0.10, exCol, [0.2, 0, state.hasTreasure ? 1.2 : 0.3, 0], { cast: false });
+    if (state.hasTreasure) {
+      S.draw(S.meshes.cylinder, st.exit[0], 3.5, st.exit[1], 0,0,0, 0.05, 7.0, 0.05, [0.86, 0.82, 0.68, 1], [0.6, 0, 0.2, 0], { cast: false });
+    }
+
+    // 6. Central Target Treasure Pedestal & Bonus Floating Gems
+    S.draw(S.meshes.chamfer, st.treasure[0], 0.45, st.treasure[1], 0,0,0, 1.1, 0.9, 1.1, [0.58, 0.12, 0.16, 1], [0.75, 0.08, 0, 0], { tex: S.tex.velvet });
+    if (!state.hasTreasure) {
+      S.draw(S.meshes.torus, st.treasure[0], 1.25 + Math.sin(t*3)*0.1, st.treasure[1], 0.25, t*1.8, 0, 0.38, 0.38, 0.10, [1.0, 0.82, 0.24, 1], [0.12, 0.92, 0.55, 0]);
+      S.draw(S.meshes.sphere, st.treasure[0], 1.32 + Math.sin(t*3)*0.1, st.treasure[1], 0, t*2, 0, 0.24, 0.32, 0.24, [0.35, 0.92, 1.0, 0.9], [0.06, 0.95, 0.7, 0], { cast: false });
+    }
+    for (const gm of state.gems) {
+      if (gm.got) continue;
+      S.draw(S.meshes.sphere, gm.x, 0.85 + Math.sin(t*3.5 + gm.id)*0.12, gm.z, 0, t*2.5, 0, 0.22, 0.30, 0.22, [0.98, 0.78, 0.22, 1], [0.12, 0.9, 0.45, 0]);
+    }
+
+    // 7. Patrolling Security Guards + Illuminated Floor Vision Cones!
+    for (const g of state.guards) {
+      const fx = Math.sin(g.yaw), fz = Math.cos(g.yaw);
+      // Flashlight Vision Cone projected on floor
+      const coneCol = g.chasing ? [1.0, 0.20, 0.22, 0.36] : [1.0, 0.92, 0.45, 0.24];
+      S.draw(S.meshes.cone, g.x + fx * (g.range * 0.46), 0.04, g.z + fz * (g.range * 0.46), -Math.PI*0.5, g.yaw, 0, g.range * 0.55, g.range * 0.92, 0.05, coneCol, [0.2, 0, 0.8, 0], { cast: false });
+      // Guard Body (Navy Uniform + Cap + Glowing Flashlight)
+      S.draw(S.meshes.cylinder, g.x, 0.72, g.z, 0, g.yaw, 0, 0.28, 1.2, 0.24, [0.14, 0.20, 0.34, 1], [0.68, 0.08, 0, 0]);
+      S.draw(S.meshes.sphere, g.x, 1.54, g.z, 0, g.yaw, 0, 0.22, 0.24, 0.22, [0.94, 0.80, 0.68, 1], [0.6, 0, 0, 0]);
+      S.draw(S.meshes.cylinder, g.x, 1.72, g.z, 0, g.yaw, 0, 0.24, 0.12, 0.26, [0.10, 0.14, 0.26, 1], [0.4, 0.2, 0, 0]);
+      if (g.chasing) {
+        S.draw(S.meshes.sphere, g.x, 2.25, g.z, 0,0,0, 0.14, 0.26, 0.14, [1.0, 0.22, 0.24, 1], [0.1, 0, 1.5, 0], { cast: false });
+      }
+    }
+
+    // 8. Phantom Thief Player (or Cardboard Shipping Crate Disguise!)
+    if (p.hiding) {
+      S.draw(S.meshes.chamfer, p.x, 0.48, p.z, 0, p.yaw, 0, 0.95, 0.92, 0.95, [0.78, 0.60, 0.38, 1], [0.82, 0.02, 0, 0], { tex: S.tex.wood });
+      S.draw(S.meshes.box, p.x, 0.95, p.z, 0, p.yaw, 0, 0.18, 0.03, 0.96, [0.92, 0.86, 0.72, 1], [0.7, 0, 0, 0], { cast: false });
+    } else {
+      const rollTilt = p.rollTimer > 0 ? (1 - p.rollTimer / 0.28) * Math.PI * 2 : 0;
+      const bob = Math.abs(Math.sin(p.runPhase)) * 0.08;
+      // Sleek Phantom Tuxedo + Top Hat + Glowing White Cape
+      S.draw(S.meshes.cylinder, p.x, 0.64 + bob, p.z, rollTilt, p.yaw, 0, 0.24, 1.05, 0.20, [0.10, 0.11, 0.15, 1], [0.5, 0.15, 0, 0]);
+      S.draw(S.meshes.sphere, p.x, 1.38 + bob, p.z, 0, p.yaw, 0, 0.20, 0.21, 0.20, [0.95, 0.84, 0.75, 1], [0.55, 0, 0, 0]);
+      S.draw(S.meshes.cylinder, p.x, 1.66 + bob, p.z, 0, p.yaw, 0, 0.20, 0.32, 0.20, [0.10, 0.10, 0.14, 1], [0.35, 0.2, 0, 0]);
+      S.draw(S.meshes.cylinder, p.x, 1.52 + bob, p.z, 0, p.yaw, 0, 0.30, 0.05, 0.30, [0.10, 0.10, 0.14, 1], [0.35, 0.2, 0, 0]);
+      if (state.hasTreasure) {
+        S.draw(S.meshes.sphere, p.x - Math.sin(p.yaw)*0.32, 0.95 + bob, p.z - Math.cos(p.yaw)*0.32, 0,0,0, 0.22, 0.22, 0.22, [0.35, 0.92, 1.0, 0.95], [0.1, 0.9, 0.75, 0], { cast: false });
+      }
+    }
+
+    for (const sm of state.smokes) {
+      S.draw(S.meshes.sphere, sm.x, sm.y, sm.z, 0,0,0, sm.r, sm.r, sm.r, [0.85, 0.94, 1.0, Math.min(0.7, sm.life*1.8)], [0.8, 0, 0.2, 0], { cast: false });
+    }
+
+    S.render(camPos, [p.x, 0.6, p.z], 0.58, 0.25, 110, t, [p.x, 0, p.z]);
+  }
+
+  renderMenu();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

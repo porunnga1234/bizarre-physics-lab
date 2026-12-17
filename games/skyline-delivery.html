@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>超高層・バランス配達員｜Bizarre Physics Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23162230'/%3E%3Crect x='9' y='10' width='14' height='12' rx='2' fill='%23f5b83d'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(18, 25, 36, 0.86);
+    --border: rgba(165, 220, 255, 0.24);
+    --ivory: #f5f9fc;
+    --muted: rgba(245, 249, 252, 0.70);
+    --gold: #f5b83d;
+    --mint: #4be39b;
+    --sky: #55ccf7;
+    --danger: #ff5252;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #172330; color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  #gl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl-canvas:active { cursor: grabbing; }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 20px; z-index: 10;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+  .plaque {
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 11px 15px; max-width: 280px;
+  }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); text-decoration: none; margin-bottom: 4px; }
+  .back-link:hover { color: #fff; }
+  .plaque-meta { font-size: 9px; letter-spacing: 0.2em; color: var(--gold); font-weight: 700; text-transform: uppercase; }
+  .plaque-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 15px; margin: 2px 0 7px; }
+
+  .bal-label { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+  .bal-track {
+    position: relative; width: 100%; height: 10px; border-radius: 99px;
+    background: linear-gradient(90deg, #ff5252 0%, #f5b83d 22%, #4be39b 50%, #f5b83d 78%, #ff5252 100%);
+    overflow: visible;
+  }
+  .bal-needle {
+    position: absolute; top: -3px; left: 50%; width: 6px; height: 16px; margin-left: -3px;
+    background: #fff; border: 1.5px solid #0e1620; border-radius: 3px; transition: left 0.04s linear;
+  }
+  .wind-badge {
+    margin-top: 7px; font-size: 11px; font-weight: 700; color: var(--sky);
+    display: flex; justify-content: space-between;
+  }
+
+  .hud-right { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  .stats-row { display: flex; gap: 7px; }
+  .stat-card {
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; text-align: right; min-width: 80px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; display: block; }
+  .stat-value { font-family: "SF Mono", monospace; font-size: 15px; font-weight: 700; display: block; margin-top: 1px; }
+  .stat-value.gold { color: var(--gold); }
+  .stat-value.mint { color: var(--mint); }
+
+  .btn-row { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    height: 32px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; color: var(--ivory); font-size: 11px; font-weight: 600;
+  }
+  .icon-btn:hover { background: rgba(34, 48, 66, 0.94); }
+  .icon-btn.active { background: var(--gold); color: #191305; border-color: var(--gold); }
+
+  .toast-wrap {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 16; pointer-events: none;
+  }
+  .toast {
+    background: rgba(18, 25, 36, 0.94); border: 1px solid var(--gold); color: #fff8e4;
+    padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    opacity: 0; transform: translateY(-8px); transition: all 0.25s ease; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; width: 100%; }
+  .vpad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); gap: 5px;
+  }
+  .pad-btn, .act-btn {
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    color: var(--ivory); border-radius: 6px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05; transition: transform 0.08s ease, background 0.1s ease; touch-action: none;
+  }
+  .pad-btn { font-size: 13px; }
+  .pad-btn small, .act-btn small { font-family: "SF Mono", monospace; font-size: 9px; opacity: 0.72; font-weight: 600; }
+  .pad-btn.active, .act-btn.active, .pad-btn:active, .act-btn:active {
+    background: var(--gold); color: #1a1204; border-color: #ffe5a0; transform: scale(0.95);
+  }
+  .pad-btn.active small, .act-btn.active small { color: #1a1204; opacity: 0.9; }
+  .vactions { pointer-events: auto; display: flex; gap: 6px; align-items: flex-end; }
+  .act-btn { min-width: 70px; height: 48px; padding: 0 10px; font-size: 11.5px; }
+  .act-btn.bal { background: rgba(34, 128, 96, 0.78); border-color: rgba(110, 240, 185, 0.45); }
+
+  .action-bar {
+    pointer-events: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 11px;
+  }
+  .key {
+    display: inline-block; font-family: "SF Mono", monospace; font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 4px; padding: 2px 6px; margin-right: 4px; color: #ffe196;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(14, 20, 28, 0.86); backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .modal {
+    max-width: 580px; width: 100%; background: #16202e; border: 1px solid var(--border);
+    border-radius: 8px; padding: 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.58); max-height: 92vh; overflow-y: auto;
+  }
+  .m-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--gold); font-weight: 700; margin-bottom: 5px; }
+  .m-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .m-desc { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin: 0 0 12px; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 10px 12px; font-size: 11px;
+  }
+  .ctrl-item { display: flex; align-items: center; gap: 6px; }
+  .upg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px; }
+  .u-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 8px; color: var(--ivory); text-align: left; cursor: pointer;
+  }
+  .u-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(245,184,61,0.14); }
+  .u-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .stage-list { display: flex; flex-direction: column; gap: 6px; }
+  .stage-btn {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 9px 12px; color: var(--ivory); cursor: pointer; text-align: left;
+  }
+  .stage-btn:hover:not(:disabled) { border-color: var(--mint); background: rgba(75,227,155,0.12); }
+  .stage-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .rank-pill {
+    font-family: "SF Mono", monospace; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px;
+    background: rgba(245, 184, 61, 0.18); color: var(--gold); border: 1px solid rgba(245, 184, 61, 0.4);
+  }
+
+  .result-box { text-align: center; }
+  .result-rank { font-family: "SF Mono", monospace; font-size: 52px; font-weight: 900; color: var(--gold); margin: 4px 0; }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 18px; }
+  .r-cell { background: rgba(255,255,255,0.05); border-radius: 6px; padding: 8px; }
+  .r-cell small { display: block; font-size: 10px; color: var(--muted); }
+  .r-cell strong { font-family: "SF Mono", monospace; font-size: 15px; }
+  .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .primary-btn {
+    width: 100%; padding: 12px; border: none; border-radius: 5px;
+    background: linear-gradient(180deg, #4be39b, #1ca669); color: #061c12;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.08em; cursor: pointer;
+  }
+  .sec-btn {
+    width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 5px;
+    background: rgba(255,255,255,0.06); color: var(--ivory); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+
+  @media (max-width: 820px) {
+    .action-bar { display: none; }
+    .plaque { max-width: 205px; padding: 8px 10px; }
+    .ctrl-grid, .upg-grid { grid-template-columns: 1fr; }
+    .act-btn { min-width: 54px; height: 42px; padding: 0 6px; font-size: 10.5px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+
+<!-- Career Contract / Shop Modal -->
+<div class="overlay" id="menu-overlay">
+  <div class="modal">
+    <div class="m-tag">CASE 11 — 3D ROOFTOP BALANCE DELIVERY</div>
+    <h1 class="m-title">超高層・バランス配達員</h1>
+    <p class="m-desc">
+      背中に高く積み上げた<strong>壊れやすい荷物</strong>を落とさずに、超高層ビルの屋上コースを駆け抜けて緑の配達ポイントへ届けよう！<br>
+      急カーブや突風で荷物が傾いたら<strong>Q / E（左・右傾き）</strong>で素早く立て直すのがコツです。
+    </p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><span class="key">WASD / 矢印</span><span>走る（頭上矢印が配達先）</span></div>
+      <div class="ctrl-item"><span class="key">Space</span><span>ジャンプ（ビル間を跳ぶ）</span></div>
+      <div class="ctrl-item"><span class="key">Q / E</span><span>荷物バランス補正（左・右）</span></div>
+      <div class="ctrl-item"><span class="key">ドラッグ / パッド</span><span>カメラ回転・画面ボタン操作</span></div>
+    </div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--gold);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span>配達装備アップグレード（永続セーブ）</span>
+      <span id="shop-cash">所持金: ¥0</span>
+    </div>
+    <div class="upg-grid" id="upg-grid"></div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--mint);font-weight:700;margin-bottom:6px;">配達契約コース（全5ステージ）</div>
+    <div class="stage-list" id="stage-list"></div>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div class="overlay hidden" id="result-overlay">
+  <div class="modal result-box">
+    <div class="m-tag" id="res-tag">DELIVERY COMPLETE</div>
+    <h2 class="m-title" id="res-title">配達完了！</h2>
+    <div class="result-rank" id="res-rank">S</div>
+    <p class="m-desc" id="res-sub">無傷のパーフェクトバランス配達！</p>
+    <div class="result-grid">
+      <div class="r-cell"><small>残り時間</small><strong id="res-time">0s</strong></div>
+      <div class="r-cell"><small>無事な荷物</small><strong id="res-cargo">0/0</strong></div>
+      <div class="r-cell"><small>獲得報酬</small><strong id="res-pay">¥0</strong></div>
+    </div>
+    <div class="btn-pair">
+      <button class="sec-btn" id="res-menu">契約一覧へ</button>
+      <button class="primary-btn" id="res-next">次の配達へ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast">チェックポイント配達完了！</div></div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a class="back-link" href="../index.html">← 一覧へ</a>
+      <div class="plaque-meta" id="stage-meta">CONTRACT 01 • SKYLINE</div>
+      <h2 class="plaque-title" id="stage-title">焼きたてピザ屋上特急</h2>
+      <div class="bal-label"><span>荷物バランス（Q / Eで補正）</span><span id="bal-deg">0°</span></div>
+      <div class="bal-track"><div class="bal-needle" id="bal-needle"></div></div>
+      <div class="wind-badge"><span id="wind-txt">風：おだやか</span><span id="cargo-txt">荷物 3/3</span></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Time Left</span>
+          <span class="stat-value" id="stat-time">60s</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Drops</span>
+          <span class="stat-value mint" id="stat-drops">0/3</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Cash</span>
+          <span class="stat-value gold" id="stat-cash">¥0</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-menu">契約・装備</button>
+        <button class="icon-btn" id="btn-retry">やり直し</button>
+        <button class="icon-btn active" id="btn-sound">音 ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="vpad" aria-label="移動パッド">
+      <div></div>
+      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
+      <div></div>
+      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
+      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
+      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
+    </div>
+
+    <div class="action-bar">
+      <span><span class="key">WASD/矢印</span>移動</span>
+      <span><span class="key">Space</span>ジャンプ</span>
+      <span><span class="key">Q / E</span>荷物バランス補正</span>
+      <span><span class="key">ドラッグ</span>カメラ回転</span>
+    </div>
+
+    <div class="vactions">
+      <button class="act-btn bal" data-key="KeyQ">◀ 左補正<small>Q</small></button>
+      <button class="act-btn bal" data-key="KeyE">右補正 ▶<small>E</small></button>
+      <button class="act-btn" data-key="Space">ジャンプ<small>Space</small></button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/studio3d.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'skyline_delivery_v1';
+  function loadSave() {
+    try { const r = localStorage.getItem(SAVE_KEY); if (r) return JSON.parse(r); } catch (_) {}
+    return { cash: 0, unlocked: 1, ranks: {}, upg: { gyro: 0, speed: 0, jump: 0 } };
+  }
+  const save = loadSave();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+  // 5 Structured Rooftop Platforming & Balance Contracts
+  const STAGES = [
+    {
+      name: '契約1：駅前の焼きたてピザ特急',
+      desc: '2段ピザを運ぶ基本コース。広い屋上とスカイブリッジを渡って2箇所へ届けよう。',
+      timeLimit: 60, cargoCount: 2, cargoType: 'pizza', pay: 1500, wind: 0.4,
+      spawn: [0, 2.0, 0],
+      platforms: [
+        { x: 0, y: 0, z: 0, w: 12, d: 12 },
+        { x: 0, y: 0, z: -11, w: 4.0, d: 10 },
+        { x: 0, y: 0, z: -22, w: 12, d: 12 },
+        { x: 11, y: 0, z: -22, w: 10, d: 4.0 },
+        { x: 22, y: 0, z: -22, w: 12, d: 12 },
+      ],
+      movers: [],
+      springs: [],
+      drops: [[0, 0, -24], [24, 0, -22]],
+    },
+    {
+      name: '契約2：強風ビルの3段ウェディングケーキ',
+      desc: '横風が吹く細い鉄骨橋！Q/Eで風上へバランスを取りながら3段ケーキを守り抜け。',
+      timeLimit: 70, cargoCount: 3, cargoType: 'cake', pay: 2400, wind: 1.6,
+      spawn: [0, 2.0, 0],
+      platforms: [
+        { x: 0, y: 0, z: 0, w: 10, d: 10 },
+        { x: 0, y: 0, z: -12, w: 2.8, d: 14 },
+        { x: 0, y: 0, z: -25, w: 11, d: 11 },
+        { x: -12, y: 0, z: -25, w: 13, d: 2.8 },
+        { x: -24, y: 0, z: -25, w: 11, d: 11 },
+      ],
+      movers: [],
+      springs: [],
+      drops: [[0, 0, -25], [-25, 0, -25]],
+    },
+    {
+      name: '契約3：動く空中ゴンドラ特急便',
+      desc: '左右に往復する移動足場＆スプリングジャンプ台が登場！タイミングを見極めて跳べ。',
+      timeLimit: 80, cargoCount: 3, cargoType: 'crate', pay: 3200, wind: 1.2,
+      spawn: [0, 2.0, 0],
+      platforms: [
+        { x: 0, y: 0, z: 0, w: 10, d: 10 },
+        { x: 0, y: 0, z: -22, w: 10, d: 10 },
+        { x: 0, y: 4.0, z: -38, w: 12, d: 12 },
+      ],
+      movers: [
+        { bx: 0, by: 0, bz: -11, w: 5.5, d: 5.5, ax: 5.5, az: 0, spd: 1.3 },
+      ],
+      springs: [
+        { x: 0, y: 0.25, z: -25.5 },
+      ],
+      drops: [[0, 0, -20], [0, 4.0, -40]],
+    },
+    {
+      name: '契約4：高層スカイウォーク4段リレー',
+      desc: '4段積みの精密機器を3箇所のビル屋上へ連続配達。強風と動く足場の連携を攻略せよ。',
+      timeLimit: 95, cargoCount: 4, cargoType: 'crate', pay: 4500, wind: 2.0,
+      spawn: [0, 2.0, 0],
+      platforms: [
+        { x: 0, y: 0, z: 0, w: 10, d: 10 },
+        { x: 14, y: 0, z: 0, w: 10, d: 10 },
+        { x: 14, y: 0, z: -18, w: 10, d: 10 },
+        { x: -2, y: 4.0, z: -18, w: 11, d: 11 },
+      ],
+      movers: [
+        { bx: 7, by: 0, bz: 0, w: 4.2, d: 4.6, ax: 0, az: 4.0, spd: 1.6 },
+        { bx: 14, by: 0, bz: -9, w: 4.6, d: 4.2, ax: 4.0, az: 0, spd: 1.5 },
+      ],
+      springs: [
+        { x: 10.5, y: 0.25, z: -18 },
+      ],
+      drops: [[15, 0, 0], [14, 0, -20], [-4, 4.0, -18]],
+    },
+    {
+      name: '最終契約：伝説の5段タワー・グランド急便',
+      desc: '5段積みの超高難度ウェディングケーキ！突風・細い橋・ジャンプ台を制覇し伝説となれ。',
+      timeLimit: 110, cargoCount: 5, cargoType: 'cake', pay: 6800, wind: 2.4,
+      spawn: [0, 2.0, 0],
+      platforms: [
+        { x: 0, y: 0, z: 0, w: 10, d: 10 },
+        { x: 0, y: 0, z: -12, w: 2.6, d: 14 },
+        { x: 0, y: 0, z: -25, w: 10, d: 10 },
+        { x: 0, y: 4.2, z: -42, w: 10, d: 10 },
+        { x: 18, y: 4.2, z: -42, w: 12, d: 12 },
+      ],
+      movers: [
+        { bx: 9, by: 4.2, bz: -42, w: 4.6, d: 4.6, ax: 0, az: 4.5, spd: 1.7 },
+      ],
+      springs: [
+        { x: 0, y: 0.25, z: -28.5 },
+      ],
+      drops: [[0, 0, -24], [0, 4.2, -42], [20, 4.2, -42]],
+    },
+  ];
+
+  class DeliveryAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.36; this.master.connect(this.ctx.destination);
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    tone(f1, f2, dur = 0.14, type = 'sine') {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f1, now); o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+      g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.02);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + dur + 0.04);
+    }
+    jump() { this.tone(240, 560, 0.13, 'sine'); }
+    spring() { this.tone(220, 980, 0.22, 'triangle'); }
+    spill() { this.tone(260, 75, 0.2, 'sawtooth'); }
+    deliver() { [587, 784, 1174].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.02, 0.22, 'triangle'), i * 65)); }
+  }
+  const audio = new DeliveryAudio();
+
+  const canvas = document.getElementById('gl-canvas');
+  const S = new Studio3D(canvas, {
+    skyTop: [0.16, 0.46, 0.86],
+    skyHorizon: [0.76, 0.90, 0.99],
+    groundColor: [0.35, 0.44, 0.56],
+    sunDir: [0.48, 0.78, 0.42],
+    sunColor: [1.0, 0.96, 0.88],
+    fogColor: [0.72, 0.86, 0.97],
+    fogStart: 42,
+    fogEnd: 145,
+    shadowExtent: 26,
+  });
+
+  const keys = {};
+  function syncPadUI() {
+    document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
+      const k = el.dataset.key;
+      const alt = k === 'KeyW' ? 'ArrowUp' : (k === 'KeyS' ? 'ArrowDown' : (k === 'KeyA' ? 'ArrowLeft' : (k === 'KeyD' ? 'ArrowRight' : null)));
+      el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
+    });
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'Space') state.jumpBuf = 0.14;
+    syncPadUI();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
+
+  const state = {
+    playing: false, stageIdx: 0, time: 0, timeLeft: 60, jumpBuf: 0, coyote: 0, trauma: 0,
+    player: { x: 0, y: 1.0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, grounded: true, runPhase: 0 },
+    cargoLeft: 3, cargoMax: 3, tilt: 0, tiltVel: 0, windCur: 0,
+    dropIdx: 0, movers: [], droppedBoxes: [], windLines: [],
+    camYaw: 0, camPitch: 0.36, camDist: 9.5,
+  };
+
+  for (let i = 0; i < 24; i++) {
+    state.windLines.push({ x: (Math.random()-0.5)*45, y: 1 + Math.random()*7, z: (Math.random()-0.5)*50 });
+  }
+
+  const toastEl = document.getElementById('toast');
+  let toastT = null;
+  function showToast(txt) {
+    toastEl.textContent = txt; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  function renderMenu() {
+    document.getElementById('shop-cash').textContent = `所持金: ¥${save.cash.toLocaleString()}`;
+    const ug = document.getElementById('upg-grid'); ug.innerHTML = '';
+    [{ id: 'gyro',  name: 'ジャイロ安定器', desc: '荷物傾き抑制＆補正UP', base: 1400, max: 5 },
+     { id: 'speed', name: 'スプリント靴',   desc: '移動スピードUP',       base: 1200, max: 5 },
+     { id: 'jump',  name: 'エアソール',     desc: 'ジャンプ力UP',         base: 1300, max: 5 }].forEach(u => {
+      const lv = save.upg[u.id] || 0, maxed = lv >= u.max, cost = Math.round(u.base * Math.pow(1.6, lv));
+      const b = document.createElement('button'); b.className = 'u-btn'; b.disabled = maxed || save.cash < cost;
+      b.innerHTML = `<div style="font-size:11.5px;font-weight:700;">${u.name} Lv.${lv}</div><div style="font-size:10px;color:var(--muted);">${u.desc}</div><div style="font-family:monospace;font-size:11px;color:var(--gold);margin-top:3px;">${maxed ? 'MAX' : `¥${cost.toLocaleString()}`}</div>`;
+      b.addEventListener('click', e => {
+        e.currentTarget.blur(); if (maxed || save.cash < cost) return;
+        audio.init(); audio.deliver(); save.cash -= cost; save.upg[u.id] = lv + 1; persist(); renderMenu(); updateHud();
+      });
+      ug.appendChild(b);
+    });
+
+    const list = document.getElementById('stage-list'); list.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const locked = idx + 1 > save.unlocked;
+      const b = document.createElement('button'); b.className = 'stage-btn'; b.disabled = locked;
+      const rk = save.ranks[idx] || '-';
+      b.innerHTML = `
+        <div>
+          <div style="font-size:13px;font-weight:700;">${locked ? '🔒 ' : ''}${st.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${st.desc}</div>
+        </div>
+        <div style="text-align:right;white-space:nowrap;">
+          <span class="rank-pill">RANK ${rk}</span>
+          <div style="font-family:monospace;font-size:10px;color:var(--gold);margin-top:3px;">報酬 ¥${st.pay.toLocaleString()}</div>
+        </div>`;
+      b.addEventListener('click', e => { e.currentTarget.blur(); if (!locked) { audio.init(); startStage(idx); } });
+      list.appendChild(b);
+    });
+  }
+
+  function startStage(idx) {
+    const st = STAGES[idx];
+    state.stageIdx = idx; state.playing = true; state.timeLeft = st.timeLimit;
+    state.cargoLeft = st.cargoCount; state.cargoMax = st.cargoCount;
+    state.tilt = 0; state.tiltVel = 0; state.dropIdx = 0; state.droppedBoxes = []; state.trauma = 0;
+    state.player = { x: st.spawn[0], y: st.spawn[1], z: st.spawn[2], vx: 0, vy: 0, vz: 0, yaw: Math.PI, grounded: true, runPhase: 0 };
+    state.movers = st.movers.map(m => ({ ...m, x: m.bx, y: m.by, z: m.bz, dx: 0, dz: 0 }));
+
+    document.getElementById('stage-meta').textContent = `CONTRACT 0${idx + 1} • SKYLINE`;
+    document.getElementById('stage-title').textContent = st.name;
+    document.getElementById('menu-overlay').classList.add('hidden');
+    document.getElementById('result-overlay').classList.add('hidden');
+    updateHud();
+  }
+
+  function updateHud() {
+    const st = STAGES[state.stageIdx];
+    const deg = Math.round((state.tilt * 180) / Math.PI);
+    document.getElementById('bal-deg').textContent = `${deg >= 0 ? '+' : ''}${deg}°`;
+    const pct = Math.max(2, Math.min(98, 50 + (state.tilt / 0.62) * 48));
+    document.getElementById('bal-needle').style.left = `${pct}%`;
+    document.getElementById('cargo-txt').textContent = `荷物 ${state.cargoLeft}/${state.cargoMax}`;
+    const wStr = Math.abs(state.windCur) < 0.35 ? '風：おだやか' : (state.windCur > 0 ? `横風 → 強 (${state.windCur.toFixed(1)})` : `← 横風 強 (${Math.abs(state.windCur).toFixed(1)})`);
+    document.getElementById('wind-txt').textContent = wStr;
+    document.getElementById('stat-time').textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
+    document.getElementById('stat-drops').textContent = `${state.dropIdx}/${st.drops.length}`;
+    document.getElementById('stat-cash').textContent = `¥${save.cash.toLocaleString()}`;
+  }
+
+  function finishStage(won, failReason = '') {
+    state.playing = false;
+    const st = STAGES[state.stageIdx];
+    if (!won) {
+      audio.spill();
+      document.getElementById('res-tag').textContent = 'DELIVERY FAILED';
+      document.getElementById('res-title').textContent = failReason;
+      document.getElementById('res-rank').textContent = '✕';
+      document.getElementById('res-rank').style.color = '#ff5252';
+      document.getElementById('res-sub').textContent = '傾いたらQ / Eで早めに立て直そう！装備強化も有効です。';
+      document.getElementById('res-time').textContent = `${Math.ceil(state.timeLeft)}s`;
+      document.getElementById('res-cargo').textContent = `${state.cargoLeft}/${state.cargoMax}`;
+      document.getElementById('res-pay').textContent = '¥0';
+      const nb = document.getElementById('res-next');
+      nb.textContent = 'この契約にリトライ';
+      nb.onclick = () => startStage(state.stageIdx);
+      document.getElementById('result-overlay').classList.remove('hidden');
+      return;
+    }
+
+    audio.deliver();
+    const ratio = state.cargoLeft / state.cargoMax;
+    const rank = (ratio === 1 && state.timeLeft >= st.timeLimit * 0.25) ? 'S' : (ratio >= 0.65 ? 'A' : 'B');
+    const bonus = Math.round(st.pay * (0.5 + ratio * 0.5) + state.timeLeft * 25);
+    save.cash += bonus;
+    const order = { S: 3, A: 2, B: 1 };
+    if (!save.ranks[state.stageIdx] || order[rank] > order[save.ranks[state.stageIdx]]) save.ranks[state.stageIdx] = rank;
+    if (state.stageIdx + 1 >= save.unlocked && state.stageIdx + 1 < STAGES.length) save.unlocked = state.stageIdx + 2;
+    persist();
+
+    document.getElementById('res-tag').textContent = 'DELIVERY COMPLETE';
+    document.getElementById('res-title').textContent = `${st.name} 完了！`;
+    document.getElementById('res-rank').textContent = rank;
+    document.getElementById('res-rank').style.color = rank === 'S' ? '#f5b83d' : '#4be39b';
+    document.getElementById('res-sub').textContent = ratio === 1 ? '全荷物無傷のパーフェクト配達！満額＋スピードチップ獲得！' : '配達完了！次は全荷物無傷でランクSを目指そう。';
+    document.getElementById('res-time').textContent = `${Math.ceil(state.timeLeft)}s`;
+    document.getElementById('res-cargo').textContent = `${state.cargoLeft}/${state.cargoMax}`;
+    document.getElementById('res-pay').textContent = `¥${bonus.toLocaleString()}`;
+    const nb = document.getElementById('res-next');
+    if (state.stageIdx + 1 < STAGES.length) {
+      nb.textContent = '次の契約へ進む';
+      nb.onclick = () => startStage(state.stageIdx + 1);
+    } else {
+      nb.textContent = '全契約制覇！最初から遊ぶ';
+      nb.onclick = () => startStage(0);
+    }
+    document.getElementById('result-overlay').classList.remove('hidden');
+  }
+
+  function stepFixed(dt) {
+    for (let i = state.droppedBoxes.length - 1; i >= 0; i--) {
+      const db = state.droppedBoxes[i];
+      db.vy -= 20 * dt; db.x += db.vx*dt; db.y += db.vy*dt; db.z += db.vz*dt; db.rx += db.avx*dt; db.rz += db.avz*dt;
+      if (db.y < -25) state.droppedBoxes.splice(i, 1);
+    }
+    state.trauma = Math.max(0, state.trauma - dt * 1.4);
+    if (!state.playing) return;
+
+    const st = STAGES[state.stageIdx];
+    const p = state.player;
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) { finishStage(false, '時間切れ！配達に間に合わなかった…'); return; }
+    if (state.jumpBuf > 0) state.jumpBuf -= dt;
+
+    // Update moving rooftop platforms
+    for (const m of state.movers) {
+      const nx = m.bx + Math.sin(state.time * m.spd) * m.ax;
+      const nz = m.bz + Math.cos(state.time * m.spd) * m.az;
+      m.dx = nx - m.x; m.dz = nz - m.z;
+      m.x = nx; m.z = nz;
+    }
+
+    // Wind gust cycle
+    state.windCur = Math.sin(state.time * 0.75) * st.wind;
+    for (const wl of state.windLines) {
+      wl.x += state.windCur * dt * 9.0;
+      if (wl.x > p.x + 25) wl.x = p.x - 25;
+      if (wl.x < p.x - 25) wl.x = p.x + 25;
+    }
+
+    // Movement input relative to camera
+    let ix = 0, iz = 0;
+    if (keys['KeyW'] || keys['ArrowUp'])    iz -= 1;
+    if (keys['KeyS'] || keys['ArrowDown'])  iz += 1;
+    if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+    const ilen = Math.hypot(ix, iz); if (ilen > 0) { ix /= ilen; iz /= ilen; }
+    const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+    const wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;
+
+    const maxSpd = 7.4 + save.upg.speed * 0.85;
+    const prevVx = p.vx, prevVz = p.vz;
+    const tvx = wx * maxSpd, tvz = wz * maxSpd;
+    const acc = p.grounded ? 34 : 18;
+    p.vx += (tvx - p.vx) * Math.min(1, acc * dt / Math.max(1, maxSpd));
+    p.vz += (tvz - p.vz) * Math.min(1, acc * dt / Math.max(1, maxSpd));
+
+    // Lateral acceleration & wind push cargo tilt!
+    const ax = (p.vx - prevVx) / dt, az = (p.vz - prevVz) / dt;
+    const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    const latAccel = ax * rx + az * rz;
+    const gyroDamp = 1 - save.upg.gyro * 0.12;
+    const balIn = (keys['KeyE'] ? 1 : 0) - (keys['KeyQ'] ? 1 : 0);
+    const balStrength = 2.6 + save.upg.gyro * 0.45;
+
+    // Inverted pendulum torque + wind + turning + active player counter-balance (Q/E)
+    const stackFactor = 0.6 + state.cargoLeft * 0.25;
+    state.tiltVel += (Math.sin(state.tilt) * 1.45 * stackFactor * gyroDamp - latAccel * 0.028 * gyroDamp + state.windCur * 0.45 * gyroDamp + balIn * balStrength) * dt;
+    state.tiltVel *= Math.pow(0.22, dt);
+    state.tilt += state.tiltVel * dt;
+
+    // Spill a box if tilt exceeds 34 degrees (~0.59 rad)!
+    if (Math.abs(state.tilt) > 0.59) {
+      state.cargoLeft--;
+      const dir = Math.sign(state.tilt);
+      state.droppedBoxes.push({
+        x: p.x + rx * dir * 0.5, y: p.y + 1.4 + state.cargoLeft * 0.25, z: p.z + rz * dir * 0.5,
+        vx: p.vx + rx * dir * 4.5, vy: 3.5, vz: p.vz + rz * dir * 4.5, rx: 0, rz: 0, avx: 6, avz: -dir * 8,
+      });
+      state.tilt *= 0.35; state.tiltVel = 0; state.trauma = 0.4; audio.spill();
+      showToast(`荷物を1個落とした！（残り ${state.cargoLeft}/${state.cargoMax}）`);
+      if (state.cargoLeft <= 0) { finishStage(false, 'すべての荷物を落としてしまった…'); return; }
+    }
+
+    const hSpd = Math.hypot(p.vx, p.vz);
+    if (hSpd > 0.35) {
+      const tYaw = Math.atan2(p.vx, p.vz);
+      let d = tYaw - p.yaw; while (d > Math.PI) d -= Math.PI*2; while (d < -Math.PI) d += Math.PI*2;
+      p.yaw += d * Math.min(1, dt * 12);
+      if (p.grounded) p.runPhase += dt * hSpd * 2.1;
+    }
+
+    if (p.grounded) state.coyote = 0.14; else state.coyote = Math.max(0, state.coyote - dt);
+    if (state.jumpBuf > 0 && state.coyote > 0) {
+      p.vy = 9.4 + save.upg.jump * 0.7; p.grounded = false; state.jumpBuf = 0; state.coyote = 0;
+      audio.jump();
+    }
+
+    p.vy -= 23.0 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+
+    // Platform & Mover landing checks
+    let landed = false;
+    const allPlats = st.platforms.concat(state.movers);
+    for (const pl of allPlats) {
+      if (Math.abs(p.x - pl.x) <= pl.w * 0.5 + 0.28 && Math.abs(p.z - pl.z) <= pl.d * 0.5 + 0.28) {
+        const topY = pl.y + 0.85;
+        if (p.vy <= 0 && p.y >= topY - 0.55 && p.y <= topY + 0.35) {
+          if (!p.grounded && p.vy < -9) state.tiltVel += (Math.random() - 0.5) * 0.7 * gyroDamp;
+          p.y = topY; p.vy = 0; p.grounded = true; landed = true;
+          if (pl.dx) { p.x += pl.dx; p.z += pl.dz; }
+          break;
+        }
+      }
+    }
+    if (!landed) p.grounded = false;
+
+    // Spring Jump Pads
+    for (const sp of st.springs) {
+      if (Math.hypot(p.x - sp.x, p.z - sp.z) < 1.35 && Math.abs(p.y - (sp.y + 0.6)) < 1.0) {
+        p.vy = 14.8; p.grounded = false; audio.spring(); state.trauma = 0.22;
+      }
+    }
+
+    // Fall off rooftop -> respawn on last safe drop/spawn with 1 box penalty
+    if (p.y < -12) {
+      state.cargoLeft = Math.max(0, state.cargoLeft - 1);
+      audio.spill();
+      if (state.cargoLeft <= 0) { finishStage(false, 'ビルから転落して荷物が全損した…'); return; }
+      const back = state.dropIdx > 0 ? st.drops[state.dropIdx - 1] : st.spawn;
+      p.x = back[0]; p.y = back[1] + 2.0; p.z = back[2]; p.vx = p.vy = p.vz = 0; state.tilt = state.tiltVel = 0;
+      showToast(`転落復帰！荷物1個ロスト（残り ${state.cargoLeft}/${state.cargoMax}）`);
+    }
+
+    // Check active Delivery Beacon
+    const target = st.drops[state.dropIdx];
+    if (target && Math.hypot(p.x - target[0], p.z - target[2]) < 1.9 && Math.abs(p.y - (target[1] + 0.85)) < 1.8) {
+      state.dropIdx++;
+      audio.deliver();
+      if (state.dropIdx >= st.drops.length) {
+        finishStage(true); return;
+      } else {
+        showToast(`配達 ${state.dropIdx}/${st.drops.length} 完了！次のビルへ急げ！`);
+      }
+    }
+
+    updateHud();
+  }
+
+  // Camera orbit & virtual pad
+  let orbiting = false, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    audio.init(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    orbiting = true; lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!orbiting) return;
+    state.camYaw -= (e.clientX - lx) * 0.007;
+    state.camPitch = Math.max(0.18, Math.min(0.88, state.camPitch + (e.clientY - ly) * 0.005));
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { orbiting = false; });
+
+  document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const dn = e => {
+      e.preventDefault(); audio.init(); keys[code] = true; syncPadUI(); btn.blur();
+      if (code === 'Space') state.jumpBuf = 0.14;
+    };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn); btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+  });
+
+  document.getElementById('btn-menu').addEventListener('click', e => {
+    state.playing = false; renderMenu(); document.getElementById('menu-overlay').classList.remove('hidden'); e.currentTarget.blur();
+  });
+  document.getElementById('btn-retry').addEventListener('click', e => { audio.init(); startStage(state.stageIdx); e.currentTarget.blur(); });
+  document.getElementById('res-menu').addEventListener('click', e => {
+    document.getElementById('result-overlay').classList.add('hidden'); renderMenu(); document.getElementById('menu-overlay').classList.remove('hidden'); e.currentTarget.blur();
+  });
+  const sBtn = document.getElementById('btn-sound');
+  sBtn.addEventListener('click', e => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; e.currentTarget.blur(); });
+
+  function drawCargoUnit(x, y, z, yaw, roll, type, idx) {
+    if (type === 'pizza') {
+      S.draw(S.meshes.chamfer, x, y, z, 0, yaw, roll, 0.78, 0.14, 0.78, [0.95, 0.90, 0.80, 1], [0.7, 0.05, 0, 0]);
+      S.draw(S.meshes.box, x, y + 0.075, z, 0, yaw, roll, 0.56, 0.02, 0.56, [0.88, 0.24, 0.18, 1], [0.6, 0, 0, 0], { cast: false });
+    } else if (type === 'cake') {
+      const r = 0.36 - idx * 0.035;
+      S.draw(S.meshes.cylinder, x, y, z, 0, yaw, roll, r, 0.28, r, [0.99, 0.96, 0.92, 1], [0.55, 0.08, 0, 0]);
+      S.draw(S.meshes.torus, x, y + 0.13, z, Math.PI/2, yaw, roll, r*0.82, r*0.82, 0.04, [0.96, 0.32, 0.42, 1], [0.3, 0.2, 0, 0], { cast: false });
+    } else {
+      S.draw(S.meshes.chamfer, x, y, z, 0, yaw, roll, 0.68, 0.34, 0.58, [0.86, 0.66, 0.38, 1], [0.65, 0.05, 0, 0], { tex: S.tex.wood });
+    }
+  }
+
+  let last = performance.now(), accum = 0;
+  function render(now) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now; state.time += dt; accum += dt;
+    while (accum >= 1/60) { stepFixed(1/60); accum -= 1/60; }
+
+    const st = STAGES[state.stageIdx], p = state.player, t = state.time;
+    const sh = state.trauma * state.trauma;
+    const camPos = [
+      p.x + Math.sin(state.camYaw)*Math.cos(state.camPitch)*state.camDist + Math.sin(t*43)*sh*0.35,
+      p.y + 1.5 + Math.sin(state.camPitch)*state.camDist + Math.cos(t*49)*sh*0.25,
+      p.z + Math.cos(state.camYaw)*Math.cos(state.camPitch)*state.camDist,
+    ];
+
+    S.beginFrame();
+
+    // 1. Distant City Skyline Buildings Below
+    [[-34, -18, 12, 34], [38, -28, 14, 42], [-28, -56, 15, 38], [32, 14, 12, 30], [18, -62, 14, 46]].forEach(([bx, bz, w, h]) => {
+      S.draw(S.meshes.box, bx, h*0.5 - 28, bz, 0,0,0, w, h, w, [0.78, 0.86, 0.94, 1], [0.22, 0.65, 0.04, 0], { tex: S.tex.skyscraper, uvScale: [2, 5], cast: false });
+    });
+
+    // 2. Rooftop Building Platforms & Steel Skybridges
+    for (const pl of st.platforms) {
+      const isBridge = pl.w <= 4.2 || pl.d <= 4.2;
+      if (isBridge) {
+        S.draw(S.meshes.chamfer, pl.x, pl.y - 0.15, pl.z, 0,0,0, pl.w, 0.35, pl.d, [0.92, 0.72, 0.24, 1], [0.35, 0.55, 0, 0]);
+      } else {
+        S.draw(S.meshes.box, pl.x, pl.y - 12, pl.z, 0,0,0, pl.w, 24, pl.d, [0.84, 0.88, 0.94, 1], [0.24, 0.55, 0, 0], { tex: S.tex.skyscraper, uvScale: [2, 4] });
+        S.draw(S.meshes.chamfer, pl.x, pl.y - 0.1, pl.z, 0,0,0, pl.w + 0.3, 0.35, pl.d + 0.3, [0.80, 0.80, 0.78, 1], [0.75, 0.06, 0, 0], { tex: S.tex.concrete, uvScale: [3, 3] });
+      }
+    }
+
+    // 3. Moving Sky Gondolas & Orange Spring Jump Pads
+    for (const m of state.movers) {
+      S.draw(S.meshes.chamfer, m.x, m.y - 0.15, m.z, 0,0,0, m.w, 0.4, m.d, [0.24, 0.72, 0.94, 1], [0.25, 0.6, 0.12, 0]);
+    }
+    for (const sp of st.springs) {
+      S.draw(S.meshes.cylinder, sp.x, sp.y, sp.z, 0,0,0, 1.05, 0.28, 1.05, [1.0, 0.48, 0.16, 1], [0.25, 0.45, 0.35, 0]);
+      S.draw(S.meshes.torus, sp.x, sp.y + 0.2 + Math.sin(t*6)*0.08, sp.z, Math.PI/2, 0, 0, 0.9, 0.9, 0.08, [1.0, 0.86, 0.32, 1], [0.2, 0.6, 0.8, 0], { cast: false });
+    }
+
+    // 4. Emerald Delivery Target Beacon & 3D Floating Compass Arrow over Courier!
+    const target = st.drops[state.dropIdx];
+    if (target) {
+      S.draw(S.meshes.torus, target[0], target[1] + 0.18, target[2], Math.PI/2, 0, 0, 1.55 + Math.sin(t*4)*0.12, 1.55 + Math.sin(t*4)*0.12, 0.12, [0.28, 0.95, 0.58, 0.9], [0.18, 0.5, 1.1, 0], { cast: false });
+      S.draw(S.meshes.cylinder, target[0], target[1] + 2.6, target[2], 0,0,0, 0.42, 5.0, 0.42, [0.30, 0.96, 0.62, 0.22], [0.2, 0, 1.2, 0], { cast: false });
+      // Floating compass arrow pointing to target
+      const dirAng = Math.atan2(target[0] - p.x, target[2] - p.z);
+      S.draw(S.meshes.cone, p.x + Math.sin(dirAng)*0.85, p.y + 2.15, p.z + Math.cos(dirAng)*0.85, Math.PI/2, dirAng, 0, 0.22, 0.55, 0.22, [0.35, 0.98, 0.62, 1], [0.15, 0.6, 0.9, 0], { cast: false });
+    }
+
+    // 5. Courier Character + Balancing Stacked Cargo Tower on Backpack!
+    const bob = p.grounded ? Math.abs(Math.sin(p.runPhase)) * 0.08 : 0;
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    // Legs, Express Jacket, Cap & Backpack Frame
+    S.draw(S.meshes.cylinder, p.x - rx*0.14, p.y - 0.42, p.z - rz*0.14, Math.sin(p.runPhase)*0.35, p.yaw, 0, 0.09, 0.65, 0.09, [0.18, 0.22, 0.30, 1], [0.7, 0.05, 0, 0]);
+    S.draw(S.meshes.cylinder, p.x + rx*0.14, p.y - 0.42, p.z + rz*0.14, -Math.sin(p.runPhase)*0.35, p.yaw, 0, 0.09, 0.65, 0.09, [0.18, 0.22, 0.30, 1], [0.7, 0.05, 0, 0]);
+    S.draw(S.meshes.chamfer, p.x, p.y + 0.15 + bob, p.z, 0, p.yaw, state.tilt * 0.25, 0.52, 0.65, 0.34, [0.95, 0.68, 0.16, 1], [0.55, 0.1, 0, 0]);
+    S.draw(S.meshes.sphere, p.x, p.y + 0.68 + bob, p.z, 0, p.yaw, 0, 0.21, 0.22, 0.21, [0.95, 0.81, 0.70, 1], [0.6, 0, 0, 0]);
+    S.draw(S.meshes.cylinder, p.x, p.y + 0.82 + bob, p.z, 0, p.yaw, 0, 0.23, 0.12, 0.25, [0.16, 0.52, 0.88, 1], [0.4, 0.2, 0, 0]);
+
+    // Stacked Cargo Units tilting dynamically with state.tilt!
+    const stepH = st.cargoType === 'pizza' ? 0.18 : (st.cargoType === 'cake' ? 0.32 : 0.38);
+    for (let k = 0; k < state.cargoLeft; k++) {
+      const hOff = 0.28 + k * stepH;
+      const lat = Math.sin(state.tilt) * hOff * 1.35;
+      const bx = p.x - fx*0.36 + rx*lat;
+      const by = p.y + 0.38 + bob + Math.cos(state.tilt) * hOff;
+      const bz = p.z - fz*0.36 + rz*lat;
+      drawCargoUnit(bx, by, bz, p.yaw, -state.tilt, st.cargoType, k);
+    }
+
+    // Spilled tumbling boxes
+    for (const db of state.droppedBoxes) {
+      S.draw(S.meshes.chamfer, db.x, db.y, db.z, db.rx, 0, db.rz, 0.65, 0.28, 0.65, [0.92, 0.74, 0.42, 1], [0.6, 0.05, 0, 0], { tex: S.tex.wood });
+    }
+
+    // Wind streaks when blowing
+    if (Math.abs(state.windCur) > 0.35) {
+      for (const wl of state.windLines) {
+        S.draw(S.meshes.box, wl.x, wl.y, wl.z, 0,0,0, 2.2, 0.04, 0.04, [0.90, 0.97, 1.0, 0.45], [0.2, 0, 0.8, 0], { cast: false });
+      }
+    }
+
+    S.render(camPos, [p.x, p.y + 0.8, p.z], 0.62, 0.25, 190, t, [p.x, p.y, p.z]);
+  }
+
+  renderMenu();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
