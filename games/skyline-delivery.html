@@ -267,14 +267,7 @@
   </div>
 
   <div class="hud-bottom">
-    <div class="vpad" aria-label="移動パッド">
-      <div></div>
-      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
-      <div></div>
-      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
-      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
-      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
-    </div>
+    <div id="move-stick" aria-label="移動スライドスティック"></div>
 
     <div class="action-bar">
       <span><span class="key">WASD/矢印</span>移動</span>
@@ -612,13 +605,18 @@
       if (wl.x < p.x - 25) wl.x = p.x + 25;
     }
 
-    // Movement input relative to camera
-    let ix = 0, iz = 0;
-    if (keys['KeyW'] || keys['ArrowUp'])    iz -= 1;
-    if (keys['KeyS'] || keys['ArrowDown'])  iz += 1;
-    if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
-    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-    const ilen = Math.hypot(ix, iz); if (ilen > 0) { ix /= ilen; iz /= ilen; }
+    // Movement input relative to camera (analog Slide Stick + Keyboard)
+    if (!window._deliveryStick) {
+      window._deliveryStick = window.createSlideStick(document.getElementById('move-stick'), {
+        label: '移動スティック', accent: '#f5b83d', onStart: () => audio.init(),
+      });
+    }
+    const kx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+    const kz = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+    window._deliveryStick.setVisual(kx, kz);
+    let ix = kx + window._deliveryStick.x;
+    let iz = kz + window._deliveryStick.y;
+    const ilen = Math.hypot(ix, iz); if (ilen > 1) { ix /= ilen; iz /= ilen; }
     const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
     const wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;
 

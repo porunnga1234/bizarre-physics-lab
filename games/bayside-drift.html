@@ -204,7 +204,7 @@
   <div class="drift-pts" id="drift-pts">+0</div>
   <div class="drift-sub" id="drift-sub">DRIFT ×1.0</div>
 </div>
-<div class="drive-hint" id="drive-hint">W / ↑ キー または 画面下の「▲ アクセル」で発進！</div>
+<div class="drive-hint" id="drive-hint">左下のスライドスティックを上に倒す（または W / ↑）と発進！</div>
 
 <div class="hud">
   <div class="hud-top">
@@ -235,14 +235,7 @@
   </div>
 
   <div class="hud-bottom">
-    <div class="drive-pad" aria-label="運転パッド">
-      <div></div>
-      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
-      <div></div>
-      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
-      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
-      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
-    </div>
+    <div id="move-stick" aria-label="運転スライドスティック"></div>
 
     <div class="vactions">
       <button class="act-btn" data-key="Space">ドリフト<small>Space</small></button>
@@ -340,6 +333,9 @@
     shadowExtent: 34,
   });
 
+  window._driftStick = window.createSlideStick(document.getElementById('move-stick'), {
+    label: '運転スティック', accent: '#38c9f0', onStart: () => audio.init(),
+  });
   const keys = {};
   function syncPadUI() {
     document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
@@ -450,8 +446,13 @@
     state.trauma = Math.max(0, state.trauma - dt * 1.2);
 
     const c = state.car;
-    const thr = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-    const strIn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+    const kThr = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+    const kStr = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+    if (window._driftStick) window._driftStick.setVisual(-kStr, -kThr);
+    const sThr = window._driftStick ? -window._driftStick.y : 0;
+    const sStr = window._driftStick ? -window._driftStick.x : 0;
+    const thr = Math.max(-1, Math.min(1, kThr + sThr));
+    const strIn = Math.max(-1, Math.min(1, kStr + sStr));
     const drifting = !!keys['Space'] && c.grounded;
     const boosting = !!(keys['ShiftLeft'] || keys['ShiftRight']) && c.nitro > 0.04;
 

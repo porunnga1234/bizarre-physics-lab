@@ -232,14 +232,7 @@
   </div>
 
   <div class="hud-bottom">
-    <div class="vpad" aria-label="転がしパッド">
-      <div></div>
-      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
-      <div></div>
-      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
-      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
-      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
-    </div>
+    <div id="move-stick" aria-label="転がしスライドスティック"></div>
 
     <div class="vactions">
       <button class="act-btn mag" data-key="ShiftLeft">磁気吸引<small>Shift</small></button>
@@ -489,18 +482,23 @@
 
     const b = state.ball;
     if (b.dashCD > 0) b.dashCD -= dt;
-    let ix = 0, iz = 0;
-    if (keys['KeyW'] || keys['ArrowUp'])    iz -= 1;
-    if (keys['KeyS'] || keys['ArrowDown'])  iz += 1;
-    if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
-    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-    const ilen = Math.hypot(ix, iz); if (ilen > 0) { ix /= ilen; iz /= ilen; }
+    if (!window._katamariStick) {
+      window._katamariStick = window.createSlideStick(document.getElementById('move-stick'), {
+        label: '転がしスティック', accent: '#f6c244', onStart: () => audio.init(),
+      });
+    }
+    const kx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+    const kz = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+    window._katamariStick.setVisual(kx, kz);
+    let ix = kx + window._katamariStick.x;
+    let iz = kz + window._katamariStick.y;
+    const ilen = Math.hypot(ix, iz); if (ilen > 1) { ix /= ilen; iz /= ilen; }
     const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
     const wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;
 
     const maxSpd = 9.5 + b.rad * 2.4 + save.upg.speed * 1.6;
     const accel = 34 + b.rad * 8;
-    if (ilen > 0) { b.vx += wx * accel * dt; b.vz += wz * accel * dt; }
+    if (ilen > 0.05) { b.vx += wx * accel * dt; b.vz += wz * accel * dt; }
     else { b.vx *= Math.pow(0.25, dt); b.vz *= Math.pow(0.25, dt); }
 
     const hSpd = Math.hypot(b.vx, b.vz);

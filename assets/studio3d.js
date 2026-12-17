@@ -964,6 +964,195 @@
     }
   }
 
+  // =========================================================================
+  // UNIFIED ANALOG SLIDE STICK (VIRTUAL JOYSTICK) FOR FREE-ROAM / VEHICLE GAMES
+  // =========================================================================
+  let stickCssInjected = false;
+  function injectStickCss() {
+    if (stickCssInjected) return;
+    stickCssInjected = true;
+    const st = document.createElement('style');
+    st.textContent = `
+      .s3d-stick {
+        position: relative;
+        width: 118px;
+        height: 118px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.10), rgba(14,18,26,0.72));
+        border: 1.5px solid rgba(255,255,255,0.24);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.42), inset 0 0 18px rgba(255,255,255,0.06);
+        pointer-events: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: grab;
+      }
+      .s3d-stick.active {
+        cursor: grabbing;
+        border-color: var(--stick-accent, #5cd4ff);
+        box-shadow: 0 10px 32px rgba(0,0,0,0.5), 0 0 18px rgba(92,212,255,0.25), inset 0 0 18px rgba(255,255,255,0.08);
+      }
+      .s3d-stick-ring {
+        position: absolute;
+        inset: 14px;
+        border-radius: 50%;
+        border: 1px dashed rgba(255,255,255,0.18);
+        pointer-events: none;
+      }
+      .s3d-stick-arrows {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        font-size: 9px;
+        font-weight: 800;
+        color: rgba(255,255,255,0.42);
+      }
+      .s3d-stick-arrows span {
+        position: absolute;
+        line-height: 1;
+      }
+      .s3d-stick-arrows .up { top: 6px; left: 50%; transform: translateX(-50%); }
+      .s3d-stick-arrows .dn { bottom: 6px; left: 50%; transform: translateX(-50%); }
+      .s3d-stick-arrows .lf { left: 7px; top: 50%; transform: translateY(-50%); }
+      .s3d-stick-arrows .rt { right: 7px; top: 50%; transform: translateY(-50%); }
+      .s3d-stick-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 46px;
+        height: 46px;
+        margin-left: -23px;
+        margin-top: -23px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffffff, #cfd8e3 68%, #9aa6b5 100%);
+        border: 2px solid rgba(255,255,255,0.85);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+        pointer-events: none;
+        transition: transform 0.08s ease-out, box-shadow 0.1s ease;
+      }
+      .s3d-stick.active .s3d-stick-knob {
+        transition: none;
+        background: radial-gradient(circle at 35% 30%, #ffffff, var(--stick-accent, #5cd4ff) 85%);
+        box-shadow: 0 4px 18px rgba(92,212,255,0.55);
+      }
+      .s3d-stick-label {
+        position: absolute;
+        left: 50%;
+        bottom: -18px;
+        transform: translateX(-50%);
+        font-family: "SF Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        color: rgba(255,255,255,0.65);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      @media (max-width: 780px) {
+        .s3d-stick { width: 102px; height: 102px; }
+        .s3d-stick-knob { width: 40px; height: 40px; margin-left: -20px; margin-top: -20px; }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function createSlideStick(el, opts = {}) {
+    injectStickCss();
+    if (!el) return { x: 0, y: 0, active: false, setVisual() {} };
+    el.classList.add('s3d-stick');
+    if (opts.accent) el.style.setProperty('--stick-accent', opts.accent);
+    el.innerHTML = `
+      <div class="s3d-stick-ring"></div>
+      <div class="s3d-stick-arrows">
+        <span class="up">▲</span><span class="dn">▼</span>
+        <span class="lf">◀</span><span class="rt">▶</span>
+      </div>
+      <div class="s3d-stick-knob"></div>
+      <div class="s3d-stick-label">${opts.label || 'SLIDE STICK'}</div>
+    `;
+    const knob = el.querySelector('.s3d-stick-knob');
+    const state = { x: 0, y: 0, active: false, pointerId: null };
+    const deadzone = opts.deadzone ?? 0.08;
+
+    function maxRadius() {
+      return Math.max(24, el.clientWidth * 0.34);
+    }
+
+    function applyOffset(dx, dy) {
+      const r = maxRadius();
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(r, dist);
+      const nx = dist > 0.001 ? (dx / dist) * (clamped / r) : 0;
+      const ny = dist > 0.001 ? (dy / dist) * (clamped / r) : 0;
+      const mag = Math.hypot(nx, ny);
+      if (mag < deadzone) {
+        state.x = 0; state.y = 0;
+      } else {
+        const s = (mag - deadzone) / (1 - deadzone);
+        state.x = (nx / mag) * s;
+        state.y = (ny / mag) * s;
+      }
+      const px = dist > 0.001 ? (dx / dist) * clamped : 0;
+      const py = dist > 0.001 ? (dy / dist) * clamped : 0;
+      knob.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+    }
+
+    function updateFromPointer(e) {
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      applyOffset(e.clientX - cx, e.clientY - cy);
+    }
+
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      state.active = true;
+      state.pointerId = e.pointerId;
+      el.classList.add('active');
+      if (el.setPointerCapture) {
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (opts.onStart) opts.onStart();
+      updateFromPointer(e);
+    });
+
+    el.addEventListener('pointermove', e => {
+      if (!state.active || (state.pointerId !== null && e.pointerId !== state.pointerId)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      updateFromPointer(e);
+    });
+
+    function endStick(e) {
+      if (!state.active) return;
+      if (e && state.pointerId !== null && e.pointerId !== undefined && e.pointerId !== state.pointerId) return;
+      state.active = false;
+      state.pointerId = null;
+      state.x = 0;
+      state.y = 0;
+      el.classList.remove('active');
+      knob.style.transform = 'translate3d(0px, 0px, 0)';
+    }
+
+    el.addEventListener('pointerup', endStick);
+    el.addEventListener('pointercancel', endStick);
+    window.addEventListener('blur', () => endStick(null));
+
+    state.setVisual = (kx, ky) => {
+      if (state.active) return;
+      const r = maxRadius();
+      const m = Math.hypot(kx, ky);
+      const sx = m > 1 ? kx / m : kx;
+      const sy = m > 1 ? ky / m : ky;
+      knob.style.transform = `translate3d(${(sx * r).toFixed(1)}px, ${(sy * r).toFixed(1)}px, 0)`;
+    };
+    return state;
+  }
+
   global.Studio3D = Studio3D;
   global.M4 = M4;
+  global.createSlideStick = createSlideStick;
 })(window);

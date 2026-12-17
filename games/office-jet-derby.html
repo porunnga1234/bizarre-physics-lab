@@ -218,14 +218,7 @@
   </div>
 
   <div class="hud-bottom">
-    <div class="vpad" aria-label="移動パッド">
-      <div></div>
-      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
-      <div></div>
-      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
-      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
-      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
-    </div>
+    <div id="move-stick" aria-label="操縦スライドスティック"></div>
 
     <div class="vactions">
       <button class="act-btn spin" data-key="ShiftLeft">竜巻スピン<small>Shift</small></button>
@@ -483,8 +476,16 @@
     if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) { state.combo = 1.0; updateHud(); } }
 
     const c = state.chair;
-    const thr = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-    const turn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+    const kThr = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+    const kTurn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+    if (!window._officeStick) {
+      window._officeStick = window.createSlideStick(document.getElementById('move-stick'), {
+        label: '操縦スティック', accent: '#ff7b3b', onStart: () => audio.init(),
+      });
+    }
+    window._officeStick.setVisual(-kTurn, -kThr);
+    const thr = Math.max(-1, Math.min(1, kThr - window._officeStick.y));
+    const turn = Math.max(-1, Math.min(1, kTurn - window._officeStick.x));
     const turbo = !!keys['Space'] && c.co2 > 0.04;
     const spinMode = !!(keys['ShiftLeft'] || keys['ShiftRight']);
 
