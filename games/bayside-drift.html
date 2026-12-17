@@ -73,11 +73,31 @@
   .icon-btn:hover { background: rgba(34, 46, 62, 0.94); }
   .icon-btn.active { background: var(--cyan); color: #0c141d; border-color: var(--cyan); }
 
-  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; width: 100%; }
+  .drive-pad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px);
+    gap: 5px; user-select: none; -webkit-user-select: none;
+  }
+  .pad-btn, .act-btn {
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    color: var(--ivory); border-radius: 6px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05; transition: transform 0.08s ease, background 0.1s ease;
+    touch-action: none;
+  }
+  .pad-btn { font-size: 13px; }
+  .pad-btn small, .act-btn small { font-family: "SF Mono", monospace; font-size: 9px; opacity: 0.72; font-weight: 600; }
+  .pad-btn.active, .act-btn.active, .pad-btn:active, .act-btn:active {
+    background: var(--cyan); color: #08131d; border-color: #aef0ff; transform: scale(0.95);
+  }
+  .pad-btn.active small, .act-btn.active small { color: #08131d; opacity: 0.9; }
+  .vactions { pointer-events: auto; display: flex; gap: 6px; align-items: flex-end; user-select: none; }
+  .act-btn { min-width: 72px; height: 46px; padding: 0 12px; font-size: 12px; }
+  .act-btn.nitro { background: rgba(25, 118, 185, 0.72); border-color: rgba(110, 230, 255, 0.45); }
   .controls-bar {
-    background: var(--panel); backdrop-filter: blur(14px);
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(14px);
     border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
-    font-size: 11px; display: flex; gap: 10px;
+    font-size: 11px; display: flex; gap: 9px; flex-wrap: wrap; justify-content: center;
   }
   .key {
     display: inline-block; font-family: "SF Mono", monospace; font-size: 10px; font-weight: 700;
@@ -87,14 +107,22 @@
 
   .speedo {
     background: var(--panel); backdrop-filter: blur(14px);
-    border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; min-width: 170px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; min-width: 158px;
   }
   .kmh-row { display: flex; align-items: baseline; justify-content: space-between; }
-  .kmh-val { font-family: "SF Mono", monospace; font-size: 30px; font-weight: 900; line-height: 1; }
+  .kmh-val { font-family: "SF Mono", monospace; font-size: 28px; font-weight: 900; line-height: 1; }
   .kmh-unit { font-size: 11px; color: var(--muted); font-weight: 700; }
   .nitro-label { font-size: 9px; letter-spacing: 0.16em; color: var(--cyan); margin: 6px 0 3px; font-weight: 700; }
   .nitro-track { width: 100%; height: 7px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
   .nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #259df0, #6ef0ff); transition: width 0.06s linear; }
+
+  .drive-hint {
+    position: fixed; bottom: 118px; left: 50%; transform: translateX(-50%); z-index: 12;
+    background: rgba(15, 22, 31, 0.88); border: 1px solid var(--cyan); color: #d8f6ff;
+    padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+  }
+  .drive-hint.show { opacity: 1; }
 
   .overlay {
     position: fixed; inset: 0; z-index: 30;
@@ -104,20 +132,26 @@
   }
   .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
   .modal {
-    max-width: 500px; width: 100%; background: #151e29; border: 1px solid var(--border);
-    border-radius: 8px; padding: 28px 26px 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    max-width: 530px; width: 100%; background: #151e29; border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px 24px 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
   }
-  .m-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--cyan); font-weight: 700; margin-bottom: 8px; }
-  .m-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 10px; }
-  .m-desc { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin: 0 0 18px; }
-  .garage-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .m-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--cyan); font-weight: 700; margin-bottom: 6px; }
+  .m-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .m-desc { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin: 0 0 12px; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 10px 12px; font-size: 11px; color: var(--ivory);
+  }
+  .ctrl-item { display: flex; align-items: center; gap: 5px; }
+  .garage-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
   .g-btn {
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
     border-radius: 6px; padding: 9px 10px; color: var(--ivory); text-align: left; cursor: pointer;
   }
   .g-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(56,201,240,0.12); }
   .g-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-  .paint-row { display: flex; gap: 8px; margin-bottom: 18px; }
+  .paint-row { display: flex; gap: 8px; margin-bottom: 16px; }
   .swatch { width: 32px; height: 24px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; }
   .swatch.active { border-color: #fff; transform: scale(1.1); }
   .primary-btn {
@@ -126,7 +160,14 @@
     font-size: 14.5px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer;
   }
 
-  @media (max-width: 720px) { .controls-bar { display: none; } .plaque { max-width: 185px; } }
+  @media (max-width: 820px) {
+    .controls-bar { display: none; }
+    .plaque { max-width: 185px; }
+    .speedo { min-width: 112px; padding: 8px 10px; }
+    .kmh-val { font-size: 22px; }
+    .act-btn { min-width: 58px; height: 42px; padding: 0 8px; font-size: 11px; }
+    .ctrl-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -138,9 +179,16 @@
     <div class="m-tag">CASE 07 — OPEN-ISLAND 3D DRIFT &amp; STUNT</div>
     <h1 class="m-title">湾岸3D・ドリフト＆スタントドライブ</h1>
     <p class="m-desc">
-      陽光きらめく湾岸アイランドをGTスポーツカーで自由に爆走！<br>
-      <strong>Spaceで横滑りドリフト</strong>してスコア＆ニトロを溜め、<strong>Shiftでニトロ噴射</strong>して4基の巨大ジャンプ台から空へ飛び出そう。全12個の黄金リング収集＆ガレージ強化は自動セーブ！
+      陽光きらめく湾岸アイランドをGTスポーツカーで自由に爆走！全12個の黄金リング収集＆ガレージ強化は自動セーブ。
     </p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><span class="key">W / ↑</span><span>アクセル（前進）</span></div>
+      <div class="ctrl-item"><span class="key">S / ↓</span><span>ブレーキ・バック</span></div>
+      <div class="ctrl-item"><span class="key">A / D・← / →</span><span>ハンドル操作</span></div>
+      <div class="ctrl-item"><span class="key">Space</span><span>ドリフト（カーブ中）</span></div>
+      <div class="ctrl-item"><span class="key">Shift</span><span>ニトロ噴射加速</span></div>
+      <div class="ctrl-item"><span class="key">R / 画面パッド</span><span>復帰・マウス/タッチ運転</span></div>
+    </div>
     <div style="font-size:10px;letter-spacing:0.16em;color:var(--gold);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
       <span>ガレージチューン（永続セーブ）</span>
       <span id="g-bank">所持: 0 pt</span>
@@ -156,6 +204,7 @@
   <div class="drift-pts" id="drift-pts">+0</div>
   <div class="drift-sub" id="drift-sub">DRIFT ×1.0</div>
 </div>
+<div class="drive-hint" id="drive-hint">W / ↑ キー または 画面下の「▲ アクセル」で発進！</div>
 
 <div class="hud">
   <div class="hud-top">
@@ -186,11 +235,25 @@
   </div>
 
   <div class="hud-bottom">
+    <div class="drive-pad" aria-label="運転パッド">
+      <div></div>
+      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
+      <div></div>
+      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
+      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
+      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
+    </div>
+
+    <div class="vactions">
+      <button class="act-btn" data-key="Space">ドリフト<small>Space</small></button>
+      <button class="act-btn nitro" data-key="ShiftLeft">ニトロ<small>Shift</small></button>
+    </div>
+
     <div class="controls-bar">
-      <span><span class="key">W/S</span>アクセル・バック</span>
-      <span><span class="key">A/D</span>ハンドル</span>
+      <span><span class="key">W/S・↑↓</span>加減速</span>
+      <span><span class="key">A/D・←→</span>ハンドル</span>
       <span><span class="key">Space</span>ドリフト</span>
-      <span><span class="key">Shift</span>ニトロ噴射</span>
+      <span><span class="key">Shift</span>ニトロ</span>
       <span><span class="key">R</span>復帰</span>
     </div>
 
@@ -278,12 +341,20 @@
   });
 
   const keys = {};
+  function syncPadUI() {
+    document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
+      const k = el.dataset.key;
+      const alt = k === 'KeyW' ? 'ArrowUp' : (k === 'KeyS' ? 'ArrowDown' : (k === 'KeyA' ? 'ArrowLeft' : (k === 'KeyD' ? 'ArrowRight' : (k === 'ShiftLeft' ? 'ShiftRight' : null))));
+      el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
+    });
+  }
   window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     keys[e.code] = true;
-    if (e.code === 'Space') e.preventDefault();
     if (e.code === 'KeyR') respawnCar();
+    syncPadUI();
   });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
 
   const RAMPS = [
     { x:  0, z: -12, w: 6.5, l: 10, h: 3.4, dir: 'N' },
@@ -486,14 +557,39 @@
       document.getElementById('drift-pts').textContent = `+${Math.round(state.driftScore).toLocaleString()}`;
       document.getElementById('drift-sub').textContent = `DRIFT ×${state.driftMult.toFixed(1)}`;
     } else db.classList.remove('show');
+
+    const dh = document.getElementById('drive-hint');
+    if (state.driving && spd < 1.2 && !thr) dh.classList.add('show');
+    else if (spd > 2.5 || !state.driving) dh.classList.remove('show');
+
     if (state.driving) audio.updateEngine(Math.min(1, spd / 40), boosting);
   }
 
-  document.getElementById('drive-btn').addEventListener('click', () => { audio.init(); state.driving = true; document.getElementById('garage-overlay').classList.add('hidden'); });
-  document.getElementById('btn-garage').addEventListener('click', () => { state.driving = false; renderGarage(); document.getElementById('garage-overlay').classList.remove('hidden'); });
-  document.getElementById('btn-respawn').addEventListener('click', respawnCar);
+  document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const dn = e => { e.preventDefault(); audio.init(); keys[code] = true; syncPadUI(); btn.blur(); };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+  });
+
+  document.getElementById('drive-btn').addEventListener('click', e => {
+    audio.init(); state.driving = true;
+    document.getElementById('garage-overlay').classList.add('hidden');
+    document.getElementById('drive-hint').classList.add('show');
+    e.currentTarget.blur();
+  });
+  document.getElementById('btn-garage').addEventListener('click', e => {
+    state.driving = false; renderGarage();
+    document.getElementById('garage-overlay').classList.remove('hidden');
+    document.getElementById('drive-hint').classList.remove('show');
+    e.currentTarget.blur();
+  });
+  document.getElementById('btn-respawn').addEventListener('click', e => { respawnCar(); e.currentTarget.blur(); });
   const sBtn = document.getElementById('btn-sound');
-  sBtn.addEventListener('click', () => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; });
+  sBtn.addEventListener('click', e => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; e.currentTarget.blur(); });
 
   // Sculpted GT Sports Coupe Draw Routine
   function drawSportsCar(c, t) {

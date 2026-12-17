@@ -82,12 +82,37 @@
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
-  .hud-bottom { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .hud-bottom {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; width: 100%;
+  }
+  .vpad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 40px);
+    gap: 5px; user-select: none; -webkit-user-select: none;
+  }
+  .pad-btn, .act-btn {
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    color: var(--ivory); border-radius: 6px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05; transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+    touch-action: none;
+  }
+  .pad-btn { font-size: 13px; }
+  .pad-btn small, .act-btn small { font-family: "SF Mono", monospace; font-size: 9px; opacity: 0.72; font-weight: 600; }
+  .pad-btn.active, .act-btn.active, .pad-btn:active, .act-btn:active {
+    background: var(--sunset); color: #1d120a; border-color: #ffd399; transform: scale(0.95);
+  }
+  .pad-btn.active small, .act-btn.active small { opacity: 0.9; color: #2b180b; }
+  .vpad-empty { pointer-events: none; }
+  .vactions {
+    pointer-events: auto; display: flex; gap: 6px; align-items: flex-end; user-select: none; -webkit-user-select: none;
+  }
+  .act-btn { min-width: 72px; height: 48px; padding: 0 12px; font-size: 12px; }
+  .act-btn.bark { background: rgba(168, 46, 36, 0.85); border-color: rgba(255, 160, 120, 0.45); }
   .action-bar {
-    pointer-events: auto; display: flex; gap: 8px; align-items: center;
+    pointer-events: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
     background: var(--panel); backdrop-filter: blur(14px);
     border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
-    font-size: 11.5px; color: var(--ivory);
+    font-size: 11px; color: var(--ivory);
   }
   .key {
     display: inline-block; font-family: "SF Mono", monospace; font-size: 10px; font-weight: 700;
@@ -103,23 +128,31 @@
   }
   .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
   .intro-card {
-    max-width: 480px; width: 100%; text-align: center;
+    max-width: 520px; width: 100%; text-align: center;
     background: #251915; border: 1px solid var(--border); border-radius: 8px;
-    padding: 34px 28px 28px; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    padding: 28px 24px 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
   }
   .intro-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--sunset); font-weight: 700; margin-bottom: 10px; }
   .intro-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 24px; margin: 0 0 12px; }
-  .intro-desc { font-size: 13px; color: var(--muted); line-height: 1.75; margin: 0 0 22px; }
+  .intro-desc { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0 0 16px; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px; text-align: left;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 11px 12px; margin-bottom: 18px; font-size: 11.5px; color: var(--ivory);
+  }
+  .ctrl-item { display: flex; align-items: center; gap: 6px; }
   .play-btn {
     background: linear-gradient(180deg, #f2994a, #d46a26); color: #1b110a;
     border: none; border-radius: 5px; padding: 13px 38px; font-size: 15px; font-weight: 800;
     letter-spacing: 0.1em; cursor: pointer; box-shadow: 0 10px 26px rgba(242, 153, 74, 0.35);
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 780px) {
     .plaque { max-width: 210px; padding: 8px 10px; }
     .missions { font-size: 10px; }
     .action-bar { display: none; }
+    .ctrl-grid { grid-template-columns: 1fr; }
+    .act-btn { min-width: 58px; height: 42px; padding: 0 8px; font-size: 11px; }
   }
 </style>
 </head>
@@ -133,10 +166,15 @@
     <h1 class="intro-title">柴犬・夕暮れの商店街大暴走</h1>
     <p class="intro-desc">
       夕焼けと提灯が灯るレトロ商店街を、柴犬になって自由に駆け回ろう！<br>
-      自販機に体当たりして缶をぶちまけたり、広場の24連ドミノを崩したり、<br>
-      屋台や屋根に飛び乗ったり、ワンッと吠えて住民を驚かせたり。<br>
-      左上の「いたずらリスト」全達成を目指しても、ただ散歩してもOK！
+      自販機に体当たりして缶を出したり、広場の24連ドミノを崩したり、屋台の上に飛び乗ったりできます。
     </p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><span class="key">WASD / 矢印</span><span>走る・向き変更</span></div>
+      <div class="ctrl-item"><span class="key">Space</span><span>ジャンプ</span></div>
+      <div class="ctrl-item"><span class="key">Shift</span><span>体当たりダッシュ</span></div>
+      <div class="ctrl-item"><span class="key">E / ワンッ！</span><span>吠え衝撃波</span></div>
+      <div class="ctrl-item" style="grid-column:span 2;"><span class="key">ドラッグ / 画面ボタン</span><span>視点回転＆マウス・タッチ操作も対応</span></div>
+    </div>
     <button class="play-btn" id="start-btn">商店街へ飛び出す</button>
   </div>
 </div>
@@ -177,12 +215,27 @@
   </div>
 
   <div class="hud-bottom">
+    <div class="vpad" aria-label="移動パッド">
+      <div class="vpad-empty"></div>
+      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
+      <div class="vpad-empty"></div>
+      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
+      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
+      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
+    </div>
+
     <div class="action-bar">
-      <span><span class="key">WASD / 矢印</span>移動</span>
+      <span><span class="key">WASD/矢印</span>移動</span>
       <span><span class="key">Space</span>ジャンプ</span>
-      <span><span class="key">Shift</span>体当たりダッシュ</span>
-      <span><span class="key">E / クリック</span>ワンッ！衝撃波</span>
-      <span><span class="key">右ドラッグ</span>カメラ回転</span>
+      <span><span class="key">Shift</span>ダッシュ</span>
+      <span><span class="key">E</span>吠える</span>
+      <span><span class="key">ドラッグ</span>カメラ回転</span>
+    </div>
+
+    <div class="vactions">
+      <button class="act-btn" data-action="dash" data-key="ShiftLeft">ダッシュ<small>Shift</small></button>
+      <button class="act-btn" data-action="jump" data-key="Space">ジャンプ<small>Space</small></button>
+      <button class="act-btn bark" data-action="bark" data-key="KeyE">ワンッ！<small>E</small></button>
     </div>
   </div>
 </div>
@@ -275,13 +328,23 @@
   });
 
   const keys = {};
+  const PAD_MAP = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD', ShiftRight: 'ShiftLeft' };
+  function syncPadUI() {
+    document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
+      const k = el.dataset.key;
+      const alt = k === 'KeyW' ? 'ArrowUp' : (k === 'KeyS' ? 'ArrowDown' : (k === 'KeyA' ? 'ArrowLeft' : (k === 'KeyD' ? 'ArrowRight' : (k === 'ShiftLeft' ? 'ShiftRight' : null))));
+      el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
+    });
+  }
   window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     keys[e.code] = true;
-    if (e.code === 'Space') { e.preventDefault(); state.jumpBuffer = 0.12; }
+    if (e.code === 'Space') state.jumpBuffer = 0.12;
     if (e.code === 'KeyE') doBark();
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') doDash();
+    syncPadUI();
   });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
 
   const state = {
     started: false,
@@ -608,23 +671,58 @@
     }
   }
 
-  let orbiting = false, lx = 0, ly = 0;
+  let orbiting = false, moved = false, downX = 0, downY = 0, lx = 0, ly = 0;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
     audio.init();
-    if (e.button === 2 || e.shiftKey) { orbiting = true; lx = e.clientX; ly = e.clientY; } else doBark();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    orbiting = true; moved = false; downX = lx = e.clientX; downY = ly = e.clientY;
   });
   canvas.addEventListener('pointermove', e => {
     if (!orbiting) return;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
     state.camYaw -= (e.clientX - lx) * 0.007;
     state.camPitch = Math.max(0.14, Math.min(0.88, state.camPitch + (e.clientY - ly) * 0.005));
     lx = e.clientX; ly = e.clientY;
   });
-  window.addEventListener('pointerup', () => { orbiting = false; });
-  document.getElementById('start-btn').addEventListener('click', () => { audio.init(); state.started = true; document.getElementById('intro-overlay').classList.add('hidden'); });
-  document.getElementById('btn-reset').addEventListener('click', () => { audio.init(); buildTown(); });
+  window.addEventListener('pointerup', () => {
+    if (orbiting && !moved && state.started) doBark();
+    orbiting = false;
+  });
+
+  document.querySelectorAll('.pad-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const dn = e => { e.preventDefault(); audio.init(); keys[code] = true; syncPadUI(); btn.blur(); };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+  });
+  document.querySelectorAll('.act-btn[data-action]').forEach(btn => {
+    const act = btn.dataset.action, code = btn.dataset.key;
+    const dn = e => {
+      e.preventDefault(); audio.init(); btn.classList.add('active'); btn.blur();
+      keys[code] = true;
+      if (act === 'jump') state.jumpBuffer = 0.12;
+      if (act === 'dash') doDash();
+      if (act === 'bark') doBark();
+    };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+  });
+
+  document.getElementById('start-btn').addEventListener('click', e => {
+    audio.init(); state.started = true;
+    document.getElementById('intro-overlay').classList.add('hidden');
+    e.currentTarget.blur();
+  });
+  document.getElementById('btn-reset').addEventListener('click', e => { audio.init(); buildTown(); e.currentTarget.blur(); });
   const sBtn = document.getElementById('btn-sound');
-  sBtn.addEventListener('click', () => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; });
+  sBtn.addEventListener('click', e => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; e.currentTarget.blur(); });
 
   // Detailed Shiba Inu Sculpt
   function drawShiba(d, t) {

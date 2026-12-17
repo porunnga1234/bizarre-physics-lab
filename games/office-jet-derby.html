@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>社長椅子ロケット・高層オフィス大暴走｜Bizarre Physics Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181f2b'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23ff7b3b'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(20, 24, 32, 0.84);
+    --border: rgba(180, 210, 255, 0.22);
+    --ivory: #f3f6fa;
+    --muted: rgba(243, 246, 250, 0.68);
+    --accent: #ff7b3b;
+    --cyan: #4cd4f5;
+    --gold: #f5c34c;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #141922; color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  #gl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl-canvas:active { cursor: grabbing; }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 20px; z-index: 10;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+  .plaque {
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 11px 15px; max-width: 280px;
+  }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); text-decoration: none; margin-bottom: 4px; }
+  .back-link:hover { color: #fff; }
+  .plaque-meta { font-size: 9px; letter-spacing: 0.2em; color: var(--accent); font-weight: 700; text-transform: uppercase; }
+  .plaque-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 15px; margin: 2px 0 8px; }
+  .missions { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+  .m-item { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+  .m-item.done { color: #7ef2a6; text-decoration: line-through; opacity: 0.78; }
+
+  .hud-right { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  .stats-row { display: flex; gap: 7px; }
+  .stat-card {
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; text-align: right; min-width: 82px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; display: block; }
+  .stat-value { font-family: "SF Mono", monospace; font-size: 16px; font-weight: 700; display: block; margin-top: 1px; }
+  .stat-value.gold { color: var(--gold); }
+
+  .btn-row { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    height: 32px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; color: var(--ivory); font-size: 11px; font-weight: 600;
+  }
+  .icon-btn:hover { background: rgba(42, 50, 66, 0.94); }
+  .icon-btn.active { background: var(--accent); color: #16100c; border-color: var(--accent); }
+
+  .toast-wrap {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 16; pointer-events: none;
+  }
+  .toast {
+    background: rgba(18, 22, 30, 0.94); border: 1px solid var(--gold); color: #fff7e2;
+    padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    opacity: 0; transform: translateY(-8px); transition: all 0.28s ease; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; width: 100%; }
+  .vpad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); gap: 5px;
+  }
+  .pad-btn, .act-btn {
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    color: var(--ivory); border-radius: 6px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05; transition: transform 0.08s ease, background 0.1s ease; touch-action: none;
+  }
+  .pad-btn { font-size: 13px; }
+  .pad-btn small, .act-btn small { font-family: "SF Mono", monospace; font-size: 9px; opacity: 0.72; font-weight: 600; }
+  .pad-btn.active, .act-btn.active, .pad-btn:active, .act-btn:active {
+    background: var(--accent); color: #1a0f08; border-color: #ffc59e; transform: scale(0.95);
+  }
+  .pad-btn.active small, .act-btn.active small { color: #1a0f08; opacity: 0.9; }
+  .vactions { pointer-events: auto; display: flex; gap: 6px; align-items: flex-end; }
+  .act-btn { min-width: 76px; height: 48px; padding: 0 12px; font-size: 12px; }
+  .act-btn.spin { background: rgba(45, 130, 195, 0.72); border-color: rgba(110, 225, 255, 0.45); }
+
+  .action-bar {
+    pointer-events: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 11px;
+  }
+  .key {
+    display: inline-block; font-family: "SF Mono", monospace; font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 4px; padding: 2px 6px; margin-right: 4px; color: #ffcca6;
+  }
+
+  .co2-meter {
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; min-width: 150px;
+  }
+  .co2-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--cyan); margin-bottom: 4px; }
+  .co2-track { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+  .co2-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff7b3b, #4cd4f5); transition: width 0.05s linear; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(14, 18, 26, 0.85); backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .modal {
+    max-width: 530px; width: 100%; background: #181f2b; border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+  }
+  .m-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+  .m-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .m-desc { font-size: 12.5px; color: var(--muted); line-height: 1.68; margin: 0 0 14px; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 10px 12px; font-size: 11px;
+  }
+  .ctrl-item { display: flex; align-items: center; gap: 6px; }
+  .upg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .u-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 8px; color: var(--ivory); text-align: left; cursor: pointer;
+  }
+  .u-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(255,123,59,0.14); }
+  .u-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .play-btn {
+    width: 100%; padding: 13px; border: none; border-radius: 5px;
+    background: linear-gradient(180deg, #ff8f4f, #d95a1e); color: #1a0d06;
+    font-size: 15px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer;
+  }
+
+  @media (max-width: 820px) {
+    .action-bar { display: none; }
+    .plaque { max-width: 195px; padding: 8px 10px; }
+    .missions { font-size: 10px; }
+    .ctrl-grid { grid-template-columns: 1fr; }
+    .upg-grid { grid-template-columns: 1fr; }
+    .act-btn { min-width: 58px; height: 42px; padding: 0 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+
+<div class="overlay" id="intro-overlay">
+  <div class="modal">
+    <div class="m-tag">CASE 08 — FREE-ROAM JET DERBY</div>
+    <h1 class="m-title">社長椅子ロケット・高層オフィス大暴走</h1>
+    <p class="m-desc">
+      高級革張りの社長椅子に<strong>業務用CO2消火器を2本直結</strong>して、摩天楼の最上階オフィスを大爆走！<br>
+      デスクの山やPCモニター・ウォーターサーバー・重役たちを蹴散らし、強化パーツでさらに暴走しよう。
+    </p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><span class="key">W / ↑</span><span>CO2推進（前進）</span></div>
+      <div class="ctrl-item"><span class="key">S / ↓</span><span>逆噴射ブレーキ</span></div>
+      <div class="ctrl-item"><span class="key">A / D・← / →</span><span>左右旋回</span></div>
+      <div class="ctrl-item"><span class="key">Space</span><span>ターボジェット噴射</span></div>
+      <div class="ctrl-item"><span class="key">Shift</span><span>竜巻スピン体当たり</span></div>
+      <div class="ctrl-item"><span class="key">ドラッグ / パッド</span><span>視点回転・画面操作OK</span></div>
+    </div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--gold);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span>社長椅子カスタム（永続セーブ）</span>
+      <span id="shop-bank">所持: 0 pt</span>
+    </div>
+    <div class="upg-grid" id="upg-grid"></div>
+    <button class="play-btn" id="start-btn">消火器の安全ピンを抜く</button>
+  </div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast">目標達成！</div></div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a class="back-link" href="../index.html">← 一覧へ</a>
+      <div class="plaque-meta">CASE 08 • EXECUTIVE CHAOS</div>
+      <h2 class="plaque-title">社長椅子ロケット暴走</h2>
+      <div class="missions" id="missions-list"></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Bank / Score</span>
+          <span class="stat-value gold" id="stat-score">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Combo</span>
+          <span class="stat-value" id="stat-combo">1.0x</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="stat-best">0</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-shop">カスタム</button>
+        <button class="icon-btn" id="btn-reset">オフィス復元</button>
+        <button class="icon-btn active" id="btn-sound">音 ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="vpad" aria-label="移動パッド">
+      <div></div>
+      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
+      <div></div>
+      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
+      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
+      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
+    </div>
+
+    <div class="vactions">
+      <button class="act-btn spin" data-key="ShiftLeft">竜巻スピン<small>Shift</small></button>
+      <button class="act-btn" data-key="Space">ターボ噴射<small>Space</small></button>
+    </div>
+
+    <div class="action-bar">
+      <span><span class="key">WASD/矢印</span>移動・旋回</span>
+      <span><span class="key">Space</span>ターボ噴射</span>
+      <span><span class="key">Shift</span>竜巻スピン</span>
+      <span><span class="key">ドラッグ</span>カメラ回転</span>
+    </div>
+
+    <div class="co2-meter">
+      <div class="co2-head"><span>CO2 PRESSURE</span><span id="kmh-val">0 KM/H</span></div>
+      <div class="co2-track"><div class="co2-fill" id="co2-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/studio3d.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'office_jet_derby_v1';
+  function loadSave() {
+    try { const r = localStorage.getItem(SAVE_KEY); if (r) return JSON.parse(r); } catch (_) {}
+    return { bank: 0, bestScore: 0, done: {}, upg: { thrust: 0, tank: 0, spin: 0 } };
+  }
+  const save = loadSave();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+  const MISSIONS = [
+    { id: 'monitors', text: 'PCモニター・書類山を12個吹っ飛ばす', target: 12, cur: 0 },
+    { id: 'coolers',  text: 'ウォーターサーバーを4台倒す', target: 4, cur: 0 },
+    { id: 'mugs',     text: '黄金の社長マグを8個集める', target: 8, cur: 0 },
+    { id: 'execs',    text: '重役たちを4人驚かせる', target: 4, cur: 0 },
+    { id: 'air',      text: 'スロープから大ジャンプを決める', target: 1, cur: 0 },
+    { id: 'score',    text: '損害スコア 8,000pt 達成', target: 8000, cur: 0 },
+  ];
+
+  class OfficeAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; this.hissGain = null; this.lastHit = 0; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.36; this.master.connect(this.ctx.destination);
+      // Continuous CO2 extinguisher jet hiss
+      const len = this.ctx.sampleRate * 2, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const filt = this.ctx.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = 1400; filt.Q.value = 0.7;
+      this.hissGain = this.ctx.createGain(); this.hissGain.gain.value = 0;
+      src.connect(filt); filt.connect(this.hissGain); this.hissGain.connect(this.master); src.start();
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    setJet(level) {
+      if (!this.ctx || !this.hissGain) return;
+      this.hissGain.gain.setTargetAtTime(this.enabled ? level * 0.24 : 0, this.ctx.currentTime, 0.04);
+    }
+    crash(heavy = false) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime; if (now - this.lastHit < 0.035) return; this.lastHit = now;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = heavy ? 'sawtooth' : 'triangle';
+      o.frequency.setValueAtTime(heavy ? 180 : 420 + Math.random()*240, now);
+      o.frequency.exponentialRampToValueAtTime(heavy ? 48 : 110, now + 0.11);
+      g.gain.setValueAtTime(heavy ? 0.30 : 0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.13);
+    }
+    chime() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [660, 880, 1320].forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.055);
+        g.gain.setValueAtTime(0.18, now + i * 0.055); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.35);
+        o.connect(g); g.connect(this.master); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.38);
+      });
+    }
+  }
+  const audio = new OfficeAudio();
+
+  const canvas = document.getElementById('gl-canvas');
+  const S = new Studio3D(canvas, {
+    skyTop: [0.22, 0.48, 0.80],
+    skyHorizon: [0.85, 0.90, 0.95],
+    groundColor: [0.28, 0.32, 0.38],
+    sunDir: [0.55, 0.72, 0.45],
+    sunColor: [1.0, 0.95, 0.88],
+    fogColor: [0.76, 0.84, 0.92],
+    fogStart: 38,
+    fogEnd: 110,
+    shadowExtent: 26,
+  });
+
+  const keys = {};
+  function syncPadUI() {
+    document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
+      const k = el.dataset.key;
+      const alt = k === 'KeyW' ? 'ArrowUp' : (k === 'KeyS' ? 'ArrowDown' : (k === 'KeyA' ? 'ArrowLeft' : (k === 'KeyD' ? 'ArrowRight' : (k === 'ShiftLeft' ? 'ShiftRight' : null))));
+      el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
+    });
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    keys[e.code] = true; syncPadUI();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
+
+  const RAMPS = [
+    { x:  0, z: -8, w: 4.5, l: 7.0, h: 2.3, dir: 'N' },
+    { x:  0, z:  8, w: 4.5, l: 7.0, h: 2.3, dir: 'S' },
+  ];
+
+  const DESK_BLOCKS = [
+    { x: -9, z: -9, w: 4.2, d: 2.0 }, { x:  9, z: -9, w: 4.2, d: 2.0 },
+    { x: -9, z:  0, w: 4.2, d: 2.0 }, { x:  9, z:  0, w: 4.2, d: 2.0 },
+    { x: -9, z:  9, w: 4.2, d: 2.0 }, { x:  9, z:  9, w: 4.2, d: 2.0 },
+    { x: -16, z: -5, w: 2.2, d: 5.5 }, { x: 16, z:  5, w: 2.2, d: 5.5 },
+  ];
+
+  const state = {
+    started: false, time: 0, score: 0, combo: 1.0, comboTimer: 0, hitStop: 0, trauma: 0,
+    chair: { x: 0, y: 0.65, z: 16, vx: 0, vy: 0, vz: 0, yaw: Math.PI, spinAngle: 0, spinVel: 0, pitch: 0, roll: 0, co2: 1.0, grounded: true, airTime: 0 },
+    camYaw: 0, camPitch: 0.34, camDist: 9.2,
+    props: [], mugs: [], execs: [], foam: [],
+  };
+
+  const toastEl = document.getElementById('toast');
+  let toastT = null;
+  function showToast(txt) {
+    toastEl.textContent = txt; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  function addScore(pts, mKey = null, inc = 1) {
+    state.combo = Math.min(8.0, state.combo + 0.25);
+    state.comboTimer = 3.2;
+    const gain = Math.round(pts * state.combo);
+    state.score += gain; save.bank += gain;
+    if (state.score > save.bestScore) save.bestScore = state.score;
+    if (mKey) {
+      const m = MISSIONS.find(x => x.id === mKey);
+      if (m && !save.done[mKey]) {
+        m.cur += inc;
+        if (m.cur >= m.target) { m.cur = m.target; save.done[mKey] = true; audio.chime(); showToast(`目標達成！：${m.text}`); }
+      }
+    }
+    const sm = MISSIONS.find(x => x.id === 'score');
+    if (sm && !save.done.score) {
+      sm.cur = state.score;
+      if (sm.cur >= sm.target) { sm.cur = sm.target; save.done.score = true; audio.chime(); showToast(`目標達成！：${sm.text}`); }
+    }
+    persist(); renderMissions(); updateHud();
+  }
+
+  function renderMissions() {
+    const el = document.getElementById('missions-list'); el.innerHTML = '';
+    MISSIONS.forEach(m => {
+      const done = !!save.done[m.id];
+      const d = document.createElement('div');
+      d.className = `m-item${done ? ' done' : ''}`;
+      d.innerHTML = `<span>${done ? '✓' : '・'} ${m.text}</span><span>${done ? 'DONE' : `${Math.min(m.cur, m.target)}/${m.target}`}</span>`;
+      el.appendChild(d);
+    });
+  }
+
+  function updateHud() {
+    document.getElementById('stat-score').textContent = state.score.toLocaleString();
+    document.getElementById('stat-combo').textContent = `${state.combo.toFixed(1)}x`;
+    document.getElementById('stat-best').textContent = save.bestScore.toLocaleString();
+  }
+
+  function renderShop() {
+    document.getElementById('shop-bank').textContent = `所持: ${save.bank.toLocaleString()} pt`;
+    const g = document.getElementById('upg-grid'); g.innerHTML = '';
+    [{ id: 'thrust', name: 'CO2推力', desc: '最高速UP', base: 1200, max: 5 },
+     { id: 'tank',   name: '大型ボンベ', desc: 'ターボ持続', base: 1000, max: 5 },
+     { id: 'spin',   name: '竜巻ベアリング', desc: '旋回＆破壊力', base: 1100, max: 5 }].forEach(u => {
+      const lv = save.upg[u.id] || 0, maxed = lv >= u.max, cost = Math.round(u.base * Math.pow(1.6, lv));
+      const b = document.createElement('button'); b.className = 'u-btn'; b.disabled = maxed || save.bank < cost;
+      b.innerHTML = `<div style="font-size:11.5px;font-weight:700;">${u.name} Lv.${lv}</div><div style="font-size:10px;color:var(--muted);">${u.desc}</div><div style="font-family:monospace;font-size:11px;color:var(--gold);margin-top:3px;">${maxed ? 'MAX' : `${cost.toLocaleString()} pt`}</div>`;
+      b.addEventListener('click', e => {
+        e.currentTarget.blur(); if (maxed || save.bank < cost) return;
+        audio.init(); audio.chime(); save.bank -= cost; save.upg[u.id] = lv + 1; persist(); renderShop(); updateHud();
+      });
+      g.appendChild(b);
+    });
+  }
+
+  function buildOffice() {
+    state.props = []; state.mugs = []; state.execs = []; state.foam = [];
+    state.score = 0; state.combo = 1.0;
+    state.chair = { x: 0, y: 0.65, z: 16, vx: 0, vy: 0, vz: 0, yaw: Math.PI, spinAngle: 0, spinVel: 0, pitch: 0, roll: 0, co2: 1.0, grounded: true, airTime: 0 };
+    MISSIONS.forEach(m => { if (!save.done[m.id]) m.cur = 0; });
+
+    // Monitors & tall paper stacks on and around desks
+    DESK_BLOCKS.forEach((db, di) => {
+      for (let k = -1; k <= 1; k += 2) {
+        state.props.push({
+          kind: 'monitor', x: db.x + (db.w > db.d ? k * 1.1 : 0), y: 1.48, z: db.z + (db.w > db.d ? 0 : k * 1.4),
+          vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, avx: 0, avz: 0,
+          sx: 0.92, sy: 0.65, sz: 0.14, r: 0.55, col: [0.16, 0.22, 0.30], hit: false,
+        });
+        state.props.push({
+          kind: 'paper', x: db.x + (db.w > db.d ? k * 0.3 : 0.4), y: 1.42, z: db.z + (db.w > db.d ? 0.3 : k * 0.4),
+          vx: 0, vy: 0, vz: 0, rx: 0, ry: 0.2*di, rz: 0, avx: 0, avz: 0,
+          sx: 0.42, sy: 0.55, sz: 0.34, r: 0.4, col: [0.97, 0.96, 0.92], hit: false,
+        });
+      }
+    });
+
+    // Water Coolers & Potted Ficus Plants in open aisles
+    [[-4.5, -14], [4.5, -14], [-4.5, 14], [4.5, 14], [-14, 0], [14, 0]].forEach(([wx, wz], idx) => {
+      const isCooler = idx < 4;
+      state.props.push({
+        kind: isCooler ? 'cooler' : 'plant', x: wx, y: 0.85, z: wz,
+        vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, avx: 0, avz: 0,
+        sx: 0.68, sy: 1.7, sz: 0.68, r: 0.62,
+        col: isCooler ? [0.88, 0.94, 0.99] : [0.22, 0.58, 0.30], hit: false,
+      });
+    });
+
+    // Filing Cabinet Domino Line along North Atrium
+    for (let i = 0; i < 10; i++) {
+      state.props.push({
+        kind: 'cabinet', x: -10 + i * 2.1, y: 0.8, z: -17.5,
+        vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, avx: 0, avz: 0,
+        sx: 0.72, sy: 1.6, sz: 0.52, r: 0.55, col: [0.56, 0.60, 0.66], hit: false,
+      });
+    }
+
+    // 8 Collectible Golden Executive Coffee Mugs (2 high in air above ramps!)
+    [[0, 3.3, -12], [0, 3.3, 12], [-18, 1.3, -18], [18, 1.3, -18], [-18, 1.3, 18], [18, 1.3, 18], [-13, 1.3, -12], [13, 1.3, 12]].forEach(([mx, my, mz], i) => {
+      state.mugs.push({ id: i, x: mx, y: my, z: mz, got: false });
+    });
+
+    // Panicked Suit Executives
+    [[-3, 3], [5, -6], [-6, -12], [12, 8], [-12, 12]].forEach(([ex, ez]) => {
+      state.execs.push({ x: ex, z: ez, vx: 0, vz: 0, yaw: 0, gx: 0, gz: 0, panic: 0, jump: 0, scared: false });
+    });
+
+    renderMissions(); updateHud();
+  }
+
+  function stepFixed(dt) {
+    for (let i = state.foam.length - 1; i >= 0; i--) {
+      const f = state.foam[i]; f.life -= dt; f.x += f.vx*dt; f.y += f.vy*dt; f.z += f.vz*dt; f.r += dt * 1.4;
+      if (f.life <= 0) state.foam.splice(i, 1);
+    }
+    if (state.hitStop > 0) { state.hitStop -= dt; return; }
+    state.trauma = Math.max(0, state.trauma - dt * 1.2);
+    if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) { state.combo = 1.0; updateHud(); } }
+
+    const c = state.chair;
+    const thr = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+    const turn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+    const turbo = !!keys['Space'] && c.co2 > 0.04;
+    const spinMode = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+
+    c.yaw += turn * (2.6 + save.upg.spin * 0.25) * dt;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+
+    const jetPower = turbo ? (46 + save.upg.thrust * 5) : (thr !== 0 ? (28 + save.upg.thrust * 3.5) * thr : 0);
+    if (turbo) c.co2 = Math.max(0, c.co2 - (0.38 / (1 + save.upg.tank * 0.24)) * dt);
+    else c.co2 = Math.min(1, c.co2 + 0.16 * dt);
+
+    if (jetPower !== 0) {
+      c.vx += fx * jetPower * dt; c.vz += fz * jetPower * dt;
+      if (Math.random() < (turbo ? 0.95 : 0.5)) {
+        const spread = 0.25;
+        state.foam.push({
+          x: c.x - fx*0.65 + (Math.random()-0.5)*spread, y: c.y + 0.32, z: c.z - fz*0.65 + (Math.random()-0.5)*spread,
+          vx: -fx*8 + (Math.random()-0.5)*2, vy: 1.0 + Math.random()*1.5, vz: -fz*8 + (Math.random()-0.5)*2,
+          r: turbo ? 0.34 : 0.22, life: turbo ? 0.45 : 0.28,
+        });
+      }
+    }
+    if (state.started) audio.setJet(turbo ? 1.0 : (thr !== 0 ? 0.45 : 0));
+
+    // Caster rolling friction
+    const damp = c.grounded ? 0.28 : 0.85;
+    c.vx *= Math.pow(damp, dt); c.vz *= Math.pow(damp, dt);
+    const maxS = 28 + save.upg.thrust * 3.2 + (turbo ? 12 : 0);
+    const spd = Math.hypot(c.vx, c.vz);
+    if (spd > maxS) { c.vx *= maxS / spd; c.vz *= maxS / spd; }
+
+    // Swivel chair upper body spin + tilt!
+    const targetSpin = spinMode ? (18 + save.upg.spin * 2.5) : turn * 2.2;
+    c.spinVel += (targetSpin - c.spinVel) * Math.min(1, dt * 10);
+    c.spinAngle += c.spinVel * dt;
+    c.pitch += (-thr * 0.10 - (turbo ? 0.12 : 0) - c.pitch) * Math.min(1, dt * 8);
+    c.roll += (turn * 0.18 - c.roll) * Math.min(1, dt * 8);
+
+    c.vy -= 22 * dt;
+    c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+
+    // Floor & Presentation Ramps
+    let floorY = 0.65, onRamp = false;
+    for (const r of RAMPS) {
+      if (Math.abs(c.x - r.x) < r.w * 0.5 && Math.abs(c.z - r.z) < r.l * 0.5) {
+        const u = Math.max(0, Math.min(1, r.dir === 'N' ? (r.z + r.l*0.5 - c.z)/r.l : (c.z - (r.z - r.l*0.5))/r.l));
+        floorY = Math.max(floorY, 0.65 + u * r.h);
+        if (u > 0.78 && spd > 10) { c.vy = Math.max(c.vy, spd * 0.45); onRamp = true; }
+      }
+    }
+    if (c.y <= floorY && !onRamp) {
+      if (!c.grounded && c.airTime > 0.55) { addScore(600, 'air', 1); state.trauma = Math.min(1, state.trauma + 0.35); audio.crash(true); }
+      c.y = floorY; c.vy = 0; c.grounded = true; c.airTime = 0;
+    } else { c.grounded = false; c.airTime += dt; }
+
+    // Glass skyscraper perimeter walls (-22.5..22.5)
+    if (Math.abs(c.x) > 22.5) { c.x = Math.sign(c.x)*22.5; c.vx *= -0.6; audio.crash(true); }
+    if (Math.abs(c.z) > 22.5) { c.z = Math.sign(c.z)*22.5; c.vz *= -0.6; audio.crash(true); }
+
+    // Desk AABB collisions
+    for (const db of DESK_BLOCKS) {
+      const hw = db.w * 0.5 + 0.75, hd = db.d * 0.5 + 0.75;
+      if (Math.abs(c.x - db.x) < hw && Math.abs(c.z - db.z) < hd && c.y < 1.55) {
+        const ox = hw - Math.abs(c.x - db.x), oz = hd - Math.abs(c.z - db.z);
+        if (ox < oz) { c.x += c.x > db.x ? ox : -ox; c.vx *= -0.5; } else { c.z += c.z > db.z ? oz : -oz; c.vz *= -0.5; }
+        audio.crash(false);
+      }
+    }
+
+    // Collect Golden Mugs
+    for (const m of state.mugs) {
+      if (m.got) continue;
+      if (Math.hypot(c.x - m.x, c.y - m.y, c.z - m.z) < 2.1) {
+        m.got = true; audio.chime(); addScore(500, 'mugs', 1);
+      }
+    }
+
+    // Props collisions + prop-prop dominoes
+    const hitRadius = spinMode ? 2.4 + save.upg.spin * 0.18 : 1.35;
+    for (let i = 0; i < state.props.length; i++) {
+      const p = state.props[i];
+      p.vy -= 20 * dt; p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt; p.rx += p.avx*dt; p.rz += p.avz*dt;
+      const minY = p.sy * 0.5;
+      if (p.y < minY) { p.y = minY; p.vy *= -0.28; p.vx *= 0.86; p.vz *= 0.86; p.avx *= 0.82; p.avz *= 0.82; }
+      if (Math.abs(p.x) > 22.8) { p.x = Math.sign(p.x)*22.8; p.vx *= -0.5; }
+      if (Math.abs(p.z) > 22.8) { p.z = Math.sign(p.z)*22.8; p.vz *= -0.5; }
+
+      const dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
+      if (dist < hitRadius + p.r && Math.abs(p.y - c.y) < 1.7 && dist > 0.01) {
+        const power = (spinMode ? 16 : 6 + spd * 0.75);
+        p.vx += (dx/dist) * power; p.vy += 4.5 + power * 0.28; p.vz += (dz/dist) * power;
+        p.avx += (dz/dist) * 14; p.avz -= (dx/dist) * 14;
+        if (spinMode || turbo) { state.hitStop = 0.025; state.trauma = Math.min(1, state.trauma + 0.22); }
+        if (!p.hit) {
+          p.hit = true; audio.crash(p.kind === 'cooler' || p.kind === 'cabinet');
+          const mKey = p.kind === 'cooler' ? 'coolers' : ((p.kind === 'monitor' || p.kind === 'paper') ? 'monitors' : null);
+          addScore(p.kind === 'cooler' ? 320 : 160, mKey, 1);
+        }
+      }
+      for (let j = i + 1; j < state.props.length; j++) {
+        const o = state.props[j], px = o.x - p.x, pz = o.z - p.z, rS = p.r + o.r, d2 = px*px + pz*pz;
+        if (d2 < rS*rS && Math.abs(o.y - p.y) < 1.2 && d2 > 0.001) {
+          const pd = Math.sqrt(d2), nx = px/pd, nz = pz/pd, vn = (o.vx - p.vx)*nx + (o.vz - p.vz)*nz;
+          if (vn < 0) {
+            const imp = -vn * 0.85; p.vx -= nx*imp; p.vz -= nz*imp; o.vx += nx*imp; o.vz += nz*imp;
+            o.avx += nz*imp*2; o.avz -= nx*imp*2;
+            if (!o.hit && imp > 0.8) { o.hit = true; audio.crash(false); addScore(140, o.kind==='cooler'?'coolers':((o.kind==='monitor'||o.kind==='paper')?'monitors':null), 1); }
+          }
+        }
+      }
+    }
+
+    // Suit Executives Steering
+    for (const ex of state.execs) {
+      if (ex.jump > 0) ex.jump = Math.max(0, ex.jump - dt * 3);
+      const dToC = Math.hypot(ex.x - c.x, ex.z - c.z);
+      if (dToC < 5.5) {
+        ex.panic = 2.6;
+        if (!ex.scared && (dToC < 2.6 || spinMode || turbo)) { ex.scared = true; ex.jump = 1.0; addScore(380, 'execs', 1); }
+      }
+      let vx = 0, vz = 0;
+      if (ex.panic > 0) {
+        ex.panic -= dt; const fl = dToC || 1;
+        vx = ((ex.x - c.x)/fl) * 6.5; vz = ((ex.z - c.z)/fl) * 6.5;
+      } else {
+        const gx = ex.gx - ex.x, gz = ex.gz - ex.z, gl = Math.hypot(gx, gz);
+        if (gl < 1.2) { ex.gx = (Math.random()-0.5)*34; ex.gz = (Math.random()-0.5)*34; }
+        else { vx = (gx/gl)*2.2; vz = (gz/gl)*2.2; }
+      }
+      ex.vx += (vx - ex.vx) * Math.min(1, dt * 4); ex.vz += (vz - ex.vz) * Math.min(1, dt * 4);
+      ex.x = Math.max(-21, Math.min(21, ex.x + ex.vx*dt)); ex.z = Math.max(-21, Math.min(21, ex.z + ex.vz*dt));
+      if (Math.hypot(ex.vx, ex.vz) > 0.2) ex.yaw = Math.atan2(ex.vx, ex.vz);
+    }
+
+    document.getElementById('kmh-val').textContent = `${Math.round(spd * 4.5)} KM/H`;
+    document.getElementById('co2-fill').style.width = `${Math.round(c.co2 * 100)}%`;
+  }
+
+  // Camera orbit & virtual pad events
+  let orbiting = false, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    audio.init(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    orbiting = true; lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!orbiting) return;
+    state.camYaw -= (e.clientX - lx) * 0.007;
+    state.camPitch = Math.max(0.14, Math.min(0.88, state.camPitch + (e.clientY - ly) * 0.005));
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { orbiting = false; });
+
+  document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const dn = e => { e.preventDefault(); audio.init(); keys[code] = true; syncPadUI(); btn.blur(); };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn); btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+  });
+
+  document.getElementById('start-btn').addEventListener('click', e => {
+    audio.init(); state.started = true; document.getElementById('intro-overlay').classList.add('hidden'); e.currentTarget.blur();
+  });
+  document.getElementById('btn-shop').addEventListener('click', e => {
+    renderShop(); document.getElementById('intro-overlay').classList.remove('hidden'); e.currentTarget.blur();
+  });
+  document.getElementById('btn-reset').addEventListener('click', e => { audio.init(); buildOffice(); e.currentTarget.blur(); });
+  const sBtn = document.getElementById('btn-sound');
+  sBtn.addEventListener('click', e => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; e.currentTarget.blur(); });
+
+  function drawExecutiveChair(c, t) {
+    const bodyYaw = c.yaw + c.spinAngle;
+    const fx = Math.sin(bodyYaw), fz = Math.cos(bodyYaw);
+    const rx = Math.cos(bodyYaw), rz = -Math.sin(bodyYaw);
+    // 5-Star Chrome Caster Base
+    S.draw(S.meshes.cylinder, c.x, c.y - 0.36, c.z, 0, 0, 0, 0.055, 0.44, 0.055, [0.85, 0.88, 0.92, 1], [0.16, 0.92, 0, 0]);
+    for (let k = 0; k < 5; k++) {
+      const a = bodyYaw + (k / 5) * Math.PI * 2;
+      S.draw(S.meshes.chamfer, c.x + Math.sin(a)*0.24, c.y - 0.52, c.z + Math.cos(a)*0.24, 0, a, 0, 0.07, 0.06, 0.48, [0.82, 0.85, 0.90, 1], [0.2, 0.88, 0, 0]);
+      S.draw(S.meshes.wheel, c.x + Math.sin(a)*0.45, c.y - 0.58, c.z + Math.cos(a)*0.45, 0, a, 0, 0.07, 0.06, 0.07, [0.12, 0.12, 0.14, 1], [0.7, 0.1, 0, 0], { cast: false });
+    }
+    // Luxurious Saddle-Leather Executive Seat & High Backrest
+    S.draw(S.meshes.chamfer, c.x, c.y - 0.08, c.z, c.pitch, bodyYaw, c.roll, 0.78, 0.16, 0.76, [0.16, 0.12, 0.10, 1], [0.35, 0.12, 0, 0]);
+    S.draw(S.meshes.chamfer, c.x - fx*0.34, c.y + 0.45, c.z - fz*0.34, c.pitch - 0.14, bodyYaw, c.roll, 0.74, 0.96, 0.15, [0.18, 0.13, 0.11, 1], [0.35, 0.12, 0, 0]);
+    [-0.42, 0.42].forEach(ax => {
+      S.draw(S.meshes.chamfer, c.x + rx*ax, c.y + 0.16, c.z + rz*ax, c.pitch, bodyYaw, c.roll, 0.09, 0.08, 0.52, [0.20, 0.16, 0.14, 1], [0.3, 0.2, 0, 0]);
+    });
+    // Twin Bright Red CO2 Fire Extinguishers strapped to backrest!
+    const thrustFx = Math.sin(c.yaw), thrustFz = Math.cos(c.yaw);
+    const thrustRx = Math.cos(c.yaw), thrustRz = -Math.sin(c.yaw);
+    [-0.22, 0.22].forEach(tx => {
+      const bx = c.x - thrustFx*0.52 + thrustRx*tx, bz = c.z - thrustFz*0.52 + thrustRz*tx;
+      S.draw(S.meshes.cylinder, bx, c.y + 0.40, bz, Math.PI*0.5 + c.pitch, c.yaw, 0, 0.11, 0.62, 0.11, [0.88, 0.14, 0.12, 1], [0.22, 0.48, 0, 0]);
+      S.draw(S.meshes.cone, bx - thrustFx*0.36, c.y + 0.40, bz - thrustFz*0.36, -Math.PI*0.5, c.yaw, 0, 0.08, 0.18, 0.08, [0.15, 0.16, 0.18, 1], [0.4, 0.4, 0, 0]);
+    });
+    // CEO Rider in Navy Suit + Gold Tie leaning forward!
+    S.draw(S.meshes.chamfer, c.x + fx*0.04, c.y + 0.34, c.z + fz*0.04, c.pitch + 0.22, bodyYaw, c.roll, 0.46, 0.56, 0.28, [0.14, 0.20, 0.34, 1], [0.7, 0.06, 0, 0]);
+    S.draw(S.meshes.sphere, c.x + fx*0.10, c.y + 0.78, c.z + fz*0.10, 0, bodyYaw, 0, 0.19, 0.21, 0.19, [0.95, 0.81, 0.70, 1], [0.6, 0.04, 0, 0]);
+    S.draw(S.meshes.sphere, c.x + fx*0.08, c.y + 0.86, c.z + fz*0.08, 0, bodyYaw, 0, 0.20, 0.14, 0.19, [0.22, 0.20, 0.19, 1], [0.5, 0.1, 0, 0]);
+  }
+
+  let last = performance.now(), accum = 0;
+  function render(now) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now; state.time += dt; accum += dt;
+    while (accum >= 1/60) { stepFixed(1/60); accum -= 1/60; }
+
+    const c = state.chair, t = state.time;
+    const sh = state.trauma * state.trauma;
+    const camPos = [
+      c.x + Math.sin(state.camYaw)*Math.cos(state.camPitch)*state.camDist + Math.sin(t*45)*sh*0.45,
+      c.y + 1.4 + Math.sin(state.camPitch)*state.camDist + Math.cos(t*51)*sh*0.35,
+      c.z + Math.cos(state.camYaw)*Math.cos(state.camPitch)*state.camDist,
+    ];
+
+    S.beginFrame();
+
+    // 1. High-Rise Atrium Oak Parquet Floor & Red Executive Rug + Perimeter Curtain Walls
+    S.draw(S.meshes.box, 0, -0.25, 0, 0,0,0, 48, 0.5, 48, [0.92, 0.86, 0.78, 1], [0.36, 0.22, 0, 0], { tex: S.tex.parquet, uvScale: [12, 12], cast: false });
+    S.draw(S.meshes.chamfer, 0, 0.015, 0, 0,0,0, 14, 0.03, 24, [0.58, 0.14, 0.18, 1], [0.85, 0.05, 0, 0], { tex: S.tex.velvet, uvScale: [3, 5], cast: false });
+    // Skyscraper Curtain Wall Columns around perimeter + distant skyline towers
+    [[-24, 0, 0.6, 12, 49], [24, 0, 0.6, 12, 49], [0, -24, 49, 12, 0.6], [0, 24, 49, 12, 0.6]].forEach(([wx, wz, sx, sy, sz]) => {
+      S.draw(S.meshes.box, wx, 0.5, wz, 0,0,0, sx, 1.0, sz, [0.24, 0.28, 0.34, 1], [0.35, 0.6, 0, 0], { cast: false });
+    });
+    [[-34, -36, 12, 42, 12], [34, -36, 14, 48, 12], [-38, 30, 12, 36, 12], [38, 30, 10, 32, 10]].forEach(([bx, bz, w, h, d]) => {
+      S.draw(S.meshes.box, bx, h*0.5 - 14, bz, 0,0,0, w, h, d, [0.80, 0.88, 0.96, 1], [0.18, 0.72, 0.06, 0], { tex: S.tex.skyscraper, uvScale: [2, 6], cast: false });
+    });
+
+    // 2. Presentation Launch Ramps & Mahogany Desks
+    for (const r of RAMPS) {
+      const pitch = r.dir === 'N' ? 0.32 : -0.32;
+      S.draw(S.meshes.chamfer, r.x, r.h*0.38, r.z, pitch, 0, 0, r.w, 0.42, r.l, [0.95, 0.72, 0.22, 1], [0.32, 0.5, 0.06, 0]);
+    }
+    for (const db of DESK_BLOCKS) {
+      S.draw(S.meshes.chamfer, db.x, 0.96, db.z, 0,0,0, db.w, 0.14, db.d, [0.58, 0.34, 0.18, 1], [0.38, 0.15, 0, 0], { tex: S.tex.wood });
+      S.draw(S.meshes.box, db.x, 0.46, db.z, 0,0,0, db.w - 0.3, 0.88, db.d - 0.3, [0.24, 0.26, 0.30, 1], [0.4, 0.5, 0, 0]);
+    }
+
+    // 3. Collectible Golden Coffee Mugs
+    for (const m of state.mugs) {
+      if (m.got) continue;
+      const bob = Math.sin(t * 3 + m.id) * 0.18;
+      S.draw(S.meshes.cylinder, m.x, m.y + bob, m.z, 0, t*2, 0, 0.38, 0.58, 0.38, [0.99, 0.80, 0.22, 1], [0.14, 0.92, 0.28, 0]);
+      S.draw(S.meshes.torus, m.x + Math.cos(t*2)*0.38, m.y + bob, m.z - Math.sin(t*2)*0.38, 0, t*2, 0, 0.22, 0.22, 0.06, [0.99, 0.80, 0.22, 1], [0.14, 0.92, 0.28, 0], { cast: false });
+    }
+
+    // 4. Interactive Office Props (Monitors, Paper Stacks, Water Coolers, Plants, Cabinets)
+    for (const p of state.props) {
+      if (p.kind === 'cooler') {
+        S.draw(S.meshes.chamfer, p.x, p.y - 0.25, p.z, p.rx, p.ry, p.rz, 0.68, 1.05, 0.68, [0.94, 0.95, 0.96, 1], [0.28, 0.3, 0, 0]);
+        S.draw(S.meshes.cylinder, p.x, p.y + 0.52, p.z, p.rx, p.ry, p.rz, 0.28, 0.64, 0.28, [0.32, 0.72, 0.98, 0.86], [0.1, 0.6, 0.12, 0]);
+      } else if (p.kind === 'plant') {
+        S.draw(S.meshes.cylinder, p.x, p.y - 0.38, p.z, p.rx, p.ry, p.rz, 0.34, 0.65, 0.34, [0.68, 0.36, 0.22, 1], [0.65, 0.05, 0, 0]);
+        S.draw(S.meshes.sphere, p.x, p.y + 0.32, p.z, p.rx, p.ry, p.rz, 0.52, 0.72, 0.52, [0.22, 0.58, 0.28, 1], [0.75, 0.05, 0, 0]);
+      } else if (p.kind === 'monitor') {
+        S.draw(S.meshes.chamfer, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.sx, p.sy, p.sz, [0.14, 0.16, 0.20, 1], [0.3, 0.4, 0, 0]);
+        S.draw(S.meshes.box, p.x, p.y, p.z + 0.06, p.rx, p.ry, p.rz, p.sx * 0.88, p.sy * 0.8, 0.04, [0.28, 0.76, 0.98, 1], [0.1, 0.2, 0.55, 0], { cast: false });
+      } else {
+        S.draw(S.meshes.chamfer, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.sx, p.sy, p.sz, [...p.col, 1], [0.55, 0.12, 0, 0]);
+      }
+    }
+
+    // 5. Panicked Suit Executives
+    for (const ex of state.execs) {
+      const hop = ex.jump * 0.45;
+      S.draw(S.meshes.cylinder, ex.x, 0.75 + hop, ex.z, 0, ex.yaw, 0, 0.26, 1.25, 0.22, [0.16, 0.18, 0.24, 1], [0.72, 0.05, 0, 0]);
+      S.draw(S.meshes.sphere, ex.x, 1.60 + hop, ex.z, 0, ex.yaw, 0, 0.23, 0.25, 0.23, [0.95, 0.80, 0.68, 1], [0.6, 0.04, 0, 0]);
+    }
+
+    // 6. Executive Jet Swivel Chair & CO2 White Foam Clouds
+    drawExecutiveChair(c, t);
+    for (const f of state.foam) {
+      S.draw(S.meshes.sphere, f.x, f.y, f.z, 0,0,0, f.r, f.r, f.r, [0.96, 0.98, 1.0, Math.min(0.75, f.life*1.8)], [0.85, 0, 0.18, 0], { cast: false });
+    }
+
+    S.render(camPos, [c.x, c.y + 0.5, c.z], 0.64, 0.25, 160, t, [c.x, 0, c.z]);
+  }
+
+  buildOffice(); renderShop();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

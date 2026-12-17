@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>転がせ！重力異常・なんでも吸着ミュージアム｜Bizarre Physics Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23221d16'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f6c244'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(24, 22, 18, 0.85);
+    --border: rgba(255, 228, 175, 0.24);
+    --ivory: #fbf7ef;
+    --muted: rgba(251, 247, 239, 0.70);
+    --gold: #f6c244;
+    --mint: #5ce0a8;
+    --rose: #f2685e;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #1b1814; color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  #gl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl-canvas:active { cursor: grabbing; }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 20px; z-index: 10;
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+  .plaque {
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 11px 16px; max-width: 280px;
+  }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); text-decoration: none; margin-bottom: 4px; }
+  .back-link:hover { color: #fff; }
+  .plaque-meta { font-size: 9px; letter-spacing: 0.2em; color: var(--gold); font-weight: 700; text-transform: uppercase; }
+  .plaque-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 15px; margin: 2px 0 8px; }
+
+  .size-meter { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+  .size-val { font-family: "SF Mono", monospace; font-size: 26px; font-weight: 900; color: var(--gold); line-height: 1; }
+  .size-sub { font-size: 11px; color: var(--mint); font-weight: 700; }
+  .prog-track { width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 10%; background: linear-gradient(90deg, var(--gold), var(--mint)); transition: width 0.2s ease; }
+  .next-target { font-size: 10.5px; color: var(--muted); margin-top: 5px; }
+
+  .hud-right { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  .stats-row { display: flex; gap: 7px; }
+  .stat-card {
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; text-align: right; min-width: 82px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; display: block; }
+  .stat-value { font-family: "SF Mono", monospace; font-size: 16px; font-weight: 700; display: block; margin-top: 1px; }
+  .stat-value.gold { color: var(--gold); }
+
+  .btn-row { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    height: 32px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; color: var(--ivory); font-size: 11px; font-weight: 600;
+  }
+  .icon-btn:hover { background: rgba(54, 48, 38, 0.94); }
+  .icon-btn.active { background: var(--gold); color: #1f170b; border-color: var(--gold); }
+
+  .toast-wrap {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 16; pointer-events: none;
+  }
+  .toast {
+    background: rgba(24, 21, 16, 0.94); border: 1px solid var(--gold); color: #fff8e6;
+    padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    opacity: 0; transform: translateY(-8px); transition: all 0.28s ease; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; width: 100%; }
+  .vpad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); gap: 5px;
+  }
+  .pad-btn, .act-btn {
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    color: var(--ivory); border-radius: 6px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.05; transition: transform 0.08s ease, background 0.1s ease; touch-action: none;
+  }
+  .pad-btn { font-size: 13px; }
+  .pad-btn small, .act-btn small { font-family: "SF Mono", monospace; font-size: 9px; opacity: 0.72; font-weight: 600; }
+  .pad-btn.active, .act-btn.active, .pad-btn:active, .act-btn:active {
+    background: var(--gold); color: #1f1708; border-color: #ffe8a3; transform: scale(0.95);
+  }
+  .pad-btn.active small, .act-btn.active small { color: #1f1708; opacity: 0.9; }
+  .vactions { pointer-events: auto; display: flex; gap: 6px; align-items: flex-end; }
+  .act-btn { min-width: 78px; height: 48px; padding: 0 12px; font-size: 12px; }
+  .act-btn.mag { background: rgba(34, 130, 96, 0.76); border-color: rgba(110, 240, 185, 0.45); }
+
+  .action-bar {
+    pointer-events: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 11px;
+  }
+  .key {
+    display: inline-block; font-family: "SF Mono", monospace; font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 4px; padding: 2px 6px; margin-right: 4px; color: #ffe199;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(20, 18, 14, 0.85); backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .modal {
+    max-width: 540px; width: 100%; background: #221d16; border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); max-height: 92vh; overflow-y: auto;
+  }
+  .m-tag { font-size: 10px; letter-spacing: 0.24em; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+  .m-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .m-desc { font-size: 12.5px; color: var(--muted); line-height: 1.68; margin: 0 0 12px; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 10px 12px; font-size: 11px;
+  }
+  .ctrl-item { display: flex; align-items: center; gap: 6px; }
+  .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .mode-btn {
+    padding: 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--ivory); cursor: pointer; text-align: center; font-size: 12px; font-weight: 700;
+  }
+  .mode-btn.active { background: rgba(246, 194, 68, 0.2); border-color: var(--gold); color: #ffe7a8; }
+  .upg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .u-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 8px; color: var(--ivory); text-align: left; cursor: pointer;
+  }
+  .u-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(246,194,68,0.14); }
+  .u-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .dex-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+  .dex-pill { font-size: 10px; padding: 3px 7px; border-radius: 4px; background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid rgba(255,255,255,0.08); }
+  .dex-pill.got { background: rgba(92,224,168,0.16); color: var(--mint); border-color: rgba(92,224,168,0.4); }
+  .play-btn {
+    width: 100%; padding: 13px; border: none; border-radius: 5px;
+    background: linear-gradient(180deg, #f6c244, #d4941c); color: #1b1204;
+    font-size: 15px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer;
+  }
+
+  @media (max-width: 820px) {
+    .action-bar { display: none; }
+    .plaque { max-width: 200px; padding: 8px 10px; }
+    .size-val { font-size: 20px; }
+    .ctrl-grid { grid-template-columns: 1fr; }
+    .upg-grid { grid-template-columns: 1fr; }
+    .act-btn { min-width: 58px; height: 42px; padding: 0 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+
+<div class="overlay" id="intro-overlay">
+  <div class="modal">
+    <div class="m-tag">CASE 09 — 3D KATAMARI GRAVITY SANDBOX</div>
+    <h1 class="m-title">転がせ！重力異常・なんでも吸着ミュージアム</h1>
+    <p class="m-desc">
+      美術館の中庭で重力異常スフィアが暴走！最初は<strong>湯呑みやジェンガブロック</strong>などの小物しかくっつきませんが、転がって大きくなるにつれ<strong>柴犬像・自販機・スポーツカー・ロケット模型</strong>まで丸ごと巻き込めます！
+    </p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><span class="key">WASD / 矢印</span><span>スフィアを転がす</span></div>
+      <div class="ctrl-item"><span class="key">Space</span><span>ホップ・ダッシュ</span></div>
+      <div class="ctrl-item"><span class="key">Shift</span><span>磁気吸引スピン</span></div>
+      <div class="ctrl-item"><span class="key">ドラッグ / パッド</span><span>カメラ回転・画面操作OK</span></div>
+    </div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--muted);font-weight:700;margin-bottom:6px;">プレイモード</div>
+    <div class="mode-row">
+      <button class="mode-btn active" id="mode-endless">無限フリーラン（時間無制限）</button>
+      <button class="mode-btn" id="mode-timed">120秒 巨大化チャレンジ</button>
+    </div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--gold);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span>重力コア強化（永続セーブ）</span>
+      <span id="shop-bank">所持: 0 pt</span>
+    </div>
+    <div class="upg-grid" id="upg-grid"></div>
+    <div style="font-size:10px;letter-spacing:0.16em;color:var(--mint);font-weight:700;margin-bottom:5px;">吸着コレクション図鑑</div>
+    <div class="dex-pills" id="dex-pills"></div>
+    <button class="play-btn" id="start-btn">重力コアを転がす</button>
+  </div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast">サイズアップ！</div></div>
+
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a class="back-link" href="../index.html">← 一覧へ</a>
+      <div class="plaque-meta">CASE 09 • GRAVITY SPHERE</div>
+      <h2 class="plaque-title">なんでも吸着ミュージアム</h2>
+      <div class="size-meter">
+        <span class="size-val" id="size-val">0.55m</span>
+        <span class="size-sub" id="absorbed-val">吸着 0個</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+      <div class="next-target" id="next-target">今くっつく：小物（湯呑み・ブロック・コーン）</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card" id="timer-card" style="display:none;">
+          <span class="stat-label">Time</span>
+          <span class="stat-value" id="stat-time">120s</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Score</span>
+          <span class="stat-value gold" id="stat-score">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Best Size</span>
+          <span class="stat-value" id="stat-best">0.55m</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-menu">図鑑・強化</button>
+        <button class="icon-btn" id="btn-reset">最初から</button>
+        <button class="icon-btn active" id="btn-sound">音 ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="vpad" aria-label="転がしパッド">
+      <div></div>
+      <button class="pad-btn" data-key="KeyW">▲<small>W</small></button>
+      <div></div>
+      <button class="pad-btn" data-key="KeyA">◀<small>A</small></button>
+      <button class="pad-btn" data-key="KeyS">▼<small>S</small></button>
+      <button class="pad-btn" data-key="KeyD">▶<small>D</small></button>
+    </div>
+
+    <div class="vactions">
+      <button class="act-btn mag" data-key="ShiftLeft">磁気吸引<small>Shift</small></button>
+      <button class="act-btn" data-key="Space">ダッシュ<small>Space</small></button>
+    </div>
+
+    <div class="action-bar">
+      <span><span class="key">WASD/矢印</span>転がす</span>
+      <span><span class="key">Space</span>ダッシュジャンプ</span>
+      <span><span class="key">Shift</span>磁気吸引</span>
+      <span><span class="key">ドラッグ</span>カメラ回転</span>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/studio3d.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'katamari_museum_v1';
+  function loadSave() {
+    try { const r = localStorage.getItem(SAVE_KEY); if (r) return JSON.parse(r); } catch (_) {}
+    return { bank: 0, bestSize: 0.55, dex: {}, upg: { speed: 0, mag: 0, dash: 0 } };
+  }
+  const save = loadSave();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+  const ITEM_TYPES = [
+    // Tier 1: Tiny (0.55m+)
+    { id: 'cup',     name: '湯呑み',         reqD: 0.45, grow: 0.032, pts: 60,   sx: 0.24, sy: 0.34, sz: 0.24, mesh: 'cylinder', col: [0.92, 0.90, 0.84], r: 0.22 },
+    { id: 'block',   name: '檜ジェンガ木片', reqD: 0.45, grow: 0.036, pts: 70,   sx: 0.52, sy: 0.18, sz: 0.22, mesh: 'chamfer',  col: [0.93, 0.80, 0.56], r: 0.26, tex: 'wood' },
+    { id: 'cone',    name: 'カラーコーン',   reqD: 0.65, grow: 0.044, pts: 95,   sx: 0.38, sy: 0.58, sz: 0.38, mesh: 'cone',     col: [0.98, 0.44, 0.12], r: 0.34 },
+    { id: 'sushi',   name: '大トロ握り',     reqD: 0.75, grow: 0.048, pts: 120,  sx: 0.58, sy: 0.28, sz: 0.32, mesh: 'chamfer',  col: [0.92, 0.28, 0.26], r: 0.32 },
+    // Tier 2: Medium (1.10m+)
+    { id: 'paint',   name: '名画キャンバス', reqD: 1.05, grow: 0.065, pts: 180,  sx: 0.85, sy: 1.05, sz: 0.12, mesh: 'chamfer',  col: [0.96, 0.94, 0.90], r: 0.55, tex: 'painting' },
+    { id: 'plant',   name: '鉢植えの木',     reqD: 1.25, grow: 0.075, pts: 220,  sx: 0.75, sy: 1.25, sz: 0.75, mesh: 'sphere',   col: [0.24, 0.62, 0.28], r: 0.60 },
+    { id: 'bench',   name: '庭園ベンチ',     reqD: 1.45, grow: 0.095, pts: 280,  sx: 1.55, sy: 0.62, sz: 0.62, mesh: 'chamfer',  col: [0.68, 0.44, 0.24], r: 0.72, tex: 'wood' },
+    { id: 'shiba',   name: '黄金の柴犬像',   reqD: 1.65, grow: 0.115, pts: 380,  sx: 0.85, sy: 0.95, sz: 1.25, mesh: 'chamfer',  col: [0.94, 0.68, 0.26], r: 0.78 },
+    // Tier 3: Large (2.10m+)
+    { id: 'vending', name: '自販機',         reqD: 2.05, grow: 0.15,  pts: 550,  sx: 1.15, sy: 2.15, sz: 0.95, mesh: 'chamfer',  col: [0.84, 0.22, 0.20], r: 1.15 },
+    { id: 'stall',   name: '木製屋台',       reqD: 2.40, grow: 0.18,  pts: 720,  sx: 2.10, sy: 2.05, sz: 1.55, mesh: 'chamfer',  col: [0.76, 0.48, 0.26], r: 1.35, tex: 'wood' },
+    { id: 'curator', name: '驚いた学芸員',   reqD: 2.25, grow: 0.16,  pts: 640,  sx: 0.68, sy: 2.25, sz: 0.55, mesh: 'cylinder', col: [0.20, 0.22, 0.28], r: 1.05 },
+    // Tier 4: Colossal (3.00m+)
+    { id: 'car',     name: 'GTスポーツカー', reqD: 3.00, grow: 0.26,  pts: 1200, sx: 1.45, sy: 1.15, sz: 2.45, mesh: 'carBody',  col: [0.90, 0.18, 0.16], r: 1.75 },
+    { id: 'rocket',  name: '実験ロケット',   reqD: 3.60, grow: 0.34,  pts: 1800, sx: 0.85, sy: 4.20, sz: 0.85, mesh: 'cylinder', col: [0.95, 0.95, 0.93], r: 1.90 },
+    { id: 'pillar',  name: '大理石の記念柱', reqD: 4.20, grow: 0.42,  pts: 2600, sx: 1.05, sy: 5.20, sz: 1.05, mesh: 'cylinder', col: [0.94, 0.92, 0.88], r: 2.20, tex: 'concrete' },
+  ];
+
+  class RollerAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; this.scale = [523.2, 587.3, 659.2, 783.9, 880, 1046.5]; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.36; this.master.connect(this.ctx.destination);
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    stick(sizeRatio) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const f = this.scale[Math.floor(Math.random() * this.scale.length)] * (sizeRatio > 0.6 ? 0.65 : 1.0);
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = sizeRatio > 0.5 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(f * 0.85, now); o.frequency.exponentialRampToValueAtTime(f * 1.2, now + 0.08);
+      g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.15);
+    }
+    tierUp() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.2, 659.2, 783.9, 1046.5].forEach((fr, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; const t = now + i * 0.06; o.frequency.setValueAtTime(fr, t);
+        g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.4);
+      });
+    }
+  }
+  const audio = new RollerAudio();
+
+  const canvas = document.getElementById('gl-canvas');
+  const S = new Studio3D(canvas, {
+    skyTop: [0.22, 0.50, 0.86],
+    skyHorizon: [0.84, 0.91, 0.98],
+    groundColor: [0.32, 0.42, 0.28],
+    sunDir: [0.5, 0.78, 0.42],
+    sunColor: [1.0, 0.96, 0.88],
+    fogColor: [0.80, 0.88, 0.96],
+    fogStart: 42,
+    fogEnd: 130,
+    shadowExtent: 28,
+  });
+
+  // Quaternion helpers for authentic rolling surface attachment
+  function qMul(a, b) {
+    return [
+      a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+      a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+      a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+      a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2],
+    ];
+  }
+  function qNorm(q) { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0]/l, q[1]/l, q[2]/l, q[3]/l]; }
+  function qConj(q) { return [-q[0], -q[1], -q[2], q[3]]; }
+  function qRotVec(q, v) {
+    const u = [q[0], q[1], q[2]], s = q[3];
+    const uv = u[0]*v[0] + u[1]*v[1] + u[2]*v[2];
+    const uu = u[0]*u[0] + u[1]*u[1] + u[2]*u[2];
+    const cx = u[1]*v[2] - u[2]*v[1], cy = u[2]*v[0] - u[0]*v[2], cz = u[0]*v[1] - u[1]*v[0];
+    return [
+      2*uv*u[0] + (s*s - uu)*v[0] + 2*s*cx,
+      2*uv*u[1] + (s*s - uu)*v[1] + 2*s*cy,
+      2*uv*u[2] + (s*s - uu)*v[2] + 2*s*cz,
+    ];
+  }
+  function qAxisAngle(ax, ay, az, ang) {
+    const h = ang * 0.5, s = Math.sin(h);
+    return [ax * s, ay * s, az * s, Math.cos(h)];
+  }
+  function qYaw(yaw) { return qAxisAngle(0, 1, 0, yaw); }
+
+  const keys = {};
+  function syncPadUI() {
+    document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(el => {
+      const k = el.dataset.key;
+      const alt = k === 'KeyW' ? 'ArrowUp' : (k === 'KeyS' ? 'ArrowDown' : (k === 'KeyA' ? 'ArrowLeft' : (k === 'KeyD' ? 'ArrowRight' : (k === 'ShiftLeft' ? 'ShiftRight' : null))));
+      el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
+    });
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'Space') doDashJump();
+    syncPadUI();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
+
+  const state = {
+    started: false, timedMode: false, timeLeft: 120, time: 0,
+    score: 0, absorbedCount: 0, tierNotified: 0, trauma: 0,
+    ball: { x: 0, y: 0.275, z: 10, vx: 0, vy: 0, vz: 0, rad: 0.275, q: [0, 0, 0, 1], grounded: true, dashCD: 0 },
+    camYaw: 0, camPitch: 0.36, camDist: 5.5,
+    items: [], attached: [], sparkles: [],
+  };
+
+  const toastEl = document.getElementById('toast');
+  let toastT = null;
+  function showToast(txt) {
+    toastEl.textContent = txt; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2500);
+  }
+
+  function renderShopAndDex() {
+    document.getElementById('shop-bank').textContent = `所持: ${save.bank.toLocaleString()} pt`;
+    const g = document.getElementById('upg-grid'); g.innerHTML = '';
+    [{ id: 'speed', name: '転がり推進', desc: '最高速度UP', base: 1000, max: 5 },
+     { id: 'mag',   name: '重力マグネット', desc: '吸引範囲UP', base: 1200, max: 5 },
+     { id: 'dash',  name: 'ダッシュブースター', desc: 'CD短縮＆加速', base: 900, max: 5 }].forEach(u => {
+      const lv = save.upg[u.id] || 0, maxed = lv >= u.max, cost = Math.round(u.base * Math.pow(1.6, lv));
+      const b = document.createElement('button'); b.className = 'u-btn'; b.disabled = maxed || save.bank < cost;
+      b.innerHTML = `<div style="font-size:11.5px;font-weight:700;">${u.name} Lv.${lv}</div><div style="font-size:10px;color:var(--muted);">${u.desc}</div><div style="font-family:monospace;font-size:11px;color:var(--gold);margin-top:3px;">${maxed ? 'MAX' : `${cost.toLocaleString()} pt`}</div>`;
+      b.addEventListener('click', e => {
+        e.currentTarget.blur(); if (maxed || save.bank < cost) return;
+        audio.init(); audio.tierUp(); save.bank -= cost; save.upg[u.id] = lv + 1; persist(); renderShopAndDex();
+      });
+      g.appendChild(b);
+    });
+    const dp = document.getElementById('dex-pills'); dp.innerHTML = '';
+    ITEM_TYPES.forEach(it => {
+      const s = document.createElement('span');
+      const got = !!save.dex[it.id];
+      s.className = `dex-pill${got ? ' got' : ''}`;
+      s.textContent = got ? `✓ ${it.name}` : `？(${it.reqD.toFixed(1)}m〜)`;
+      dp.appendChild(s);
+    });
+  }
+
+  function updateHud() {
+    const diam = state.ball.rad * 2;
+    document.getElementById('size-val').textContent = `${diam.toFixed(2)}m`;
+    document.getElementById('absorbed-val').textContent = `吸着 ${state.absorbedCount}個`;
+    document.getElementById('stat-score').textContent = state.score.toLocaleString();
+    document.getElementById('stat-best').textContent = `${save.bestSize.toFixed(2)}m`;
+    document.getElementById('prog-fill').style.width = `${Math.min(100, (diam / 5.0) * 100)}%`;
+
+    let hint = '今くっつく：小物（湯呑み・ブロック・コーン）';
+    if (diam >= 3.0) hint = 'MAXクラス！：スポーツカー・ロケット・大理石柱も全部吸着！';
+    else if (diam >= 2.05) hint = '大型吸着解放！：自販機・屋台・学芸員（次 3.0mで車！）';
+    else if (diam >= 1.05) hint = '中型吸着解放！：名画・ベンチ・柴犬像（次 2.05mで自販機！）';
+    document.getElementById('next-target').textContent = hint;
+
+    const tc = document.getElementById('timer-card');
+    if (state.timedMode) { tc.style.display = 'block'; document.getElementById('stat-time').textContent = `${Math.ceil(state.timeLeft)}s`; }
+    else tc.style.display = 'none';
+  }
+
+  function spawnWorld() {
+    state.items = []; state.attached = []; state.sparkles = [];
+    state.score = 0; state.absorbedCount = 0; state.tierNotified = 0; state.timeLeft = 120;
+    state.ball = { x: 0, y: 0.275, z: 10, vx: 0, vy: 0, vz: 0, rad: 0.275, q: [0, 0, 0, 1], grounded: true, dashCD: 0 };
+
+    // Populate ~130 items across rings around the plaza so growth never hits a dry spell!
+    const counts = { cup: 18, block: 20, cone: 16, sushi: 14, paint: 10, plant: 12, bench: 10, shiba: 8, vending: 6, stall: 5, curator: 6, car: 4, rocket: 3, pillar: 4 };
+    ITEM_TYPES.forEach(t => {
+      const n = counts[t.id] || 6;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const minR = t.reqD < 1.0 ? 3.5 : (t.reqD < 2.0 ? 8.0 : 14.0);
+        const dist = minR + Math.random() * (28.0 - minR);
+        state.items.push({
+          type: t, x: Math.cos(ang)*dist, y: t.sy * 0.5, z: Math.sin(ang)*dist,
+          yaw: Math.random() * Math.PI * 2, taken: false,
+        });
+      }
+    });
+    updateHud();
+  }
+
+  function doDashJump() {
+    if (!state.started || state.ball.dashCD > 0) return;
+    const b = state.ball;
+    b.dashCD = Math.max(0.45, 1.0 - save.upg.dash * 0.1);
+    const spd = Math.hypot(b.vx, b.vz);
+    let dx = spd > 0.3 ? b.vx / spd : -Math.sin(state.camYaw);
+    let dz = spd > 0.3 ? b.vz / spd : -Math.cos(state.camYaw);
+    b.vx += dx * (10 + save.upg.dash * 1.5);
+    b.vz += dz * (10 + save.upg.dash * 1.5);
+    if (b.grounded) { b.vy = 6.2; b.grounded = false; }
+    audio.stick(0.2);
+  }
+
+  function stepFixed(dt) {
+    for (let i = state.sparkles.length - 1; i >= 0; i--) {
+      const s = state.sparkles[i]; s.life -= dt; s.y += dt * 2.2;
+      if (s.life <= 0) state.sparkles.splice(i, 1);
+    }
+    state.trauma = Math.max(0, state.trauma - dt * 1.4);
+
+    if (state.started && state.timedMode && state.timeLeft > 0) {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0; state.started = false;
+        showToast(`タイムアップ！最終サイズ ${(state.ball.rad*2).toFixed(2)}m！`);
+        renderShopAndDex(); document.getElementById('intro-overlay').classList.remove('hidden');
+      }
+    }
+
+    const b = state.ball;
+    if (b.dashCD > 0) b.dashCD -= dt;
+    let ix = 0, iz = 0;
+    if (keys['KeyW'] || keys['ArrowUp'])    iz -= 1;
+    if (keys['KeyS'] || keys['ArrowDown'])  iz += 1;
+    if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+    const ilen = Math.hypot(ix, iz); if (ilen > 0) { ix /= ilen; iz /= ilen; }
+    const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+    const wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;
+
+    const maxSpd = 9.5 + b.rad * 2.4 + save.upg.speed * 1.6;
+    const accel = 34 + b.rad * 8;
+    if (ilen > 0) { b.vx += wx * accel * dt; b.vz += wz * accel * dt; }
+    else { b.vx *= Math.pow(0.25, dt); b.vz *= Math.pow(0.25, dt); }
+
+    const hSpd = Math.hypot(b.vx, b.vz);
+    if (hSpd > maxSpd) { b.vx *= maxSpd / hSpd; b.vz *= maxSpd / hSpd; }
+
+    b.vy -= 20 * dt;
+    const ox = b.x, oz = b.z;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    if (b.y < b.rad) { b.y = b.rad; b.vy = 0; b.grounded = true; }
+
+    // Boundary Museum Walls (-31..31)
+    const lim = 31.5 - b.rad;
+    if (Math.abs(b.x) > lim) { b.x = Math.sign(b.x)*lim; b.vx *= -0.5; }
+    if (Math.abs(b.z) > lim) { b.z = Math.sign(b.z)*lim; b.vz *= -0.5; }
+
+    // True 3D Rolling Quaternion Update!
+    const dx = b.x - ox, dz = b.z - oz, stepDist = Math.hypot(dx, dz);
+    if (stepDist > 0.0005) {
+      const ax = dz / stepDist, az = -dx / stepDist;
+      const dq = qAxisAngle(ax, 0, az, stepDist / Math.max(0.2, b.rad));
+      b.q = qNorm(qMul(dq, b.q));
+    }
+
+    // Magnet aura pull & Object Absorption!
+    const diam = b.rad * 2;
+    const magOn = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+    const magRange = b.rad + 1.2 + save.upg.mag * 0.45 + (magOn ? 1.8 : 0);
+
+    for (const it of state.items) {
+      if (it.taken) continue;
+      const canStick = diam >= it.type.reqD;
+      const vx = b.x - it.x, vy = b.y - it.y, vz = b.z - it.z;
+      const dist = Math.hypot(vx, vy, vz);
+      if (canStick && magOn && dist < magRange + it.type.r && dist > 0.05) {
+        it.x += (vx / dist) * dt * 11.0;
+        it.z += (vz / dist) * dt * 11.0;
+      }
+      if (dist < b.rad + it.type.r * 0.72) {
+        if (canStick) {
+          it.taken = true;
+          // Attach in local sphere space!
+          const conj = qConj(b.q);
+          const relW = [it.x - b.x, it.y - b.y, it.z - b.z];
+          const rl = Math.hypot(relW[0], relW[1], relW[2]) || 1;
+          const surfR = b.rad * 0.88;
+          const localPos = qRotVec(conj, [(relW[0]/rl)*surfR, (relW[1]/rl)*surfR, (relW[2]/rl)*surfR]);
+          const localQ = qNorm(qMul(conj, qYaw(it.yaw)));
+          state.attached.push({ type: it.type, lp: localPos, lq: localQ });
+          if (state.attached.length > 95) state.attached.shift(); // Keep render ultra-fast 60fps
+
+          // Grow sphere!
+          const growth = it.type.grow * (0.65 / Math.max(0.55, diam));
+          b.rad += growth * 0.5;
+          b.y = Math.max(b.y, b.rad);
+          state.absorbedCount++;
+          state.score += it.type.pts;
+          save.bank += it.type.pts;
+          save.dex[it.type.id] = true;
+          if (b.rad * 2 > save.bestSize) save.bestSize = Number((b.rad * 2).toFixed(2));
+          persist();
+
+          audio.stick(it.type.reqD / 4.2);
+          state.trauma = Math.min(0.6, state.trauma + 0.09);
+          for (let k = 0; k < 4; k++) state.sparkles.push({ x: it.x + (Math.random()-0.5)*0.5, y: it.y + 0.3, z: it.z + (Math.random()-0.5)*0.5, life: 0.45 });
+
+          const newDiam = b.rad * 2;
+          if (newDiam >= 1.05 && state.tierNotified < 1) { state.tierNotified = 1; audio.tierUp(); showToast('巨大化！名画・ベンチ・柴犬像が吸着可能！'); }
+          else if (newDiam >= 2.05 && state.tierNotified < 2) { state.tierNotified = 2; audio.tierUp(); showToast('超巨大化！自販機・屋台・学芸員が吸着可能！'); }
+          else if (newDiam >= 3.00 && state.tierNotified < 3) { state.tierNotified = 3; audio.tierUp(); showToast('怪獣クラス！スポーツカー＆ロケットも丸呑み！'); }
+          updateHud();
+        } else if (dist > 0.01) {
+          // Bounce gently off too-big object!
+          const nx = vx / dist, nz = vz / dist;
+          b.x = it.x + nx * (b.rad + it.type.r * 0.75);
+          b.z = it.z + nz * (b.rad + it.type.r * 0.75);
+          b.vx = nx * 4.5; b.vz = nz * 4.5;
+        }
+      }
+    }
+  }
+
+  // Camera orbit & virtual pad events
+  let orbiting = false, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    audio.init(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    orbiting = true; lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!orbiting) return;
+    state.camYaw -= (e.clientX - lx) * 0.007;
+    state.camPitch = Math.max(0.16, Math.min(0.88, state.camPitch + (e.clientY - ly) * 0.005));
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { orbiting = false; });
+
+  document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const dn = e => {
+      e.preventDefault(); audio.init(); keys[code] = true; syncPadUI(); btn.blur();
+      if (code === 'Space') doDashJump();
+    };
+    const up = e => { e.preventDefault(); keys[code] = false; syncPadUI(); };
+    btn.addEventListener('pointerdown', dn); btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+  });
+
+  document.getElementById('mode-endless').addEventListener('click', e => {
+    state.timedMode = false; e.currentTarget.classList.add('active');
+    document.getElementById('mode-timed').classList.remove('active'); e.currentTarget.blur();
+  });
+  document.getElementById('mode-timed').addEventListener('click', e => {
+    state.timedMode = true; e.currentTarget.classList.add('active');
+    document.getElementById('mode-endless').classList.remove('active'); e.currentTarget.blur();
+  });
+  document.getElementById('start-btn').addEventListener('click', e => {
+    audio.init(); state.started = true;
+    document.getElementById('intro-overlay').classList.add('hidden'); updateHud(); e.currentTarget.blur();
+  });
+  document.getElementById('btn-menu').addEventListener('click', e => {
+    renderShopAndDex(); document.getElementById('intro-overlay').classList.remove('hidden'); e.currentTarget.blur();
+  });
+  document.getElementById('btn-reset').addEventListener('click', e => { audio.init(); spawnWorld(); e.currentTarget.blur(); });
+  const sBtn = document.getElementById('btn-sound');
+  sBtn.addEventListener('click', e => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; e.currentTarget.blur(); });
+
+  function drawItemObj(type, x, y, z, qx, qy, qz, qw, scaleMul = 1.0) {
+    const m = S.meshes[type.mesh] || S.meshes.chamfer;
+    const opts = type.tex ? { tex: S.tex[type.tex] } : {};
+    S.drawQuat(m, x, y, z, qx, qy, qz, qw, type.sx*scaleMul, type.sy*scaleMul, type.sz*scaleMul, [...type.col, 1], [0.45, 0.25, type.id === 'shiba' ? 0.08 : 0, 0], opts);
+  }
+
+  let last = performance.now(), accum = 0;
+  function render(now) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now; state.time += dt; accum += dt;
+    while (accum >= 1/60) { stepFixed(1/60); accum -= 1/60; }
+
+    const b = state.ball, t = state.time;
+    // Dynamic zoom out as the sphere grows giant!
+    const targetDist = 3.4 + b.rad * 4.5;
+    state.camDist += (targetDist - state.camDist) * 0.08;
+    const sh = state.trauma * state.trauma;
+    const camPos = [
+      b.x + Math.sin(state.camYaw)*Math.cos(state.camPitch)*state.camDist + Math.sin(t*45)*sh*0.25,
+      b.y + 0.8 + Math.sin(state.camPitch)*state.camDist + Math.cos(t*51)*sh*0.2,
+      b.z + Math.cos(state.camYaw)*Math.cos(state.camPitch)*state.camDist,
+    ];
+
+    S.beginFrame();
+
+    // 1. Sunlit Grand Museum Sculpture Courtyard (Lawn + Marble Plaza + Perimeter Colonade)
+    S.draw(S.meshes.box, 0, -0.25, 0, 0,0,0, 96, 0.5, 96, [0.85, 0.92, 0.80, 1], [0.88, 0.02, 0, 0], { tex: S.tex.grass, uvScale: [24, 24], cast: false });
+    S.draw(S.meshes.chamfer, 0, 0.015, 0, 0,0,0, 34, 0.03, 34, [0.92, 0.90, 0.86, 1], [0.42, 0.14, 0, 0], { tex: S.tex.concrete, uvScale: [8, 8], cast: false });
+    // Center Golden Mosaic Sundial Ring
+    S.draw(S.meshes.torus, 0, 0.03, 0, Math.PI/2, 0, 0, 4.5, 4.5, 0.12, [0.86, 0.70, 0.32, 1], [0.22, 0.82, 0, 0], { cast: false });
+    // Courtyard Low Stone Walls
+    [[-32, 0, 1.0, 66], [32, 0, 1.0, 66], [0, -32, 66, 1.0], [0, 32, 66, 1.0]].forEach(([wx, wz, sx, sz]) => {
+      S.draw(S.meshes.chamfer, wx, 0.8, wz, 0,0,0, sx, 1.6, sz, [0.88, 0.85, 0.80, 1], [0.65, 0.06, 0, 0], { tex: S.tex.concrete });
+    });
+
+    // 2. World Props waiting to be absorbed (hide only if clipping directly into camera lens)
+    for (const it of state.items) {
+      if (it.taken) continue;
+      if (Math.hypot(it.x - camPos[0], it.y - camPos[1], it.z - camPos[2]) < 1.6 + it.type.r * 0.5) continue;
+      const dq = qYaw(it.yaw);
+      drawItemObj(it.type, it.x, it.y, it.z, dq[0], dq[1], dq[2], dq[3]);
+    }
+
+    // 3. The Sticky Gravity Sphere Core + ALL Absorbed 3D Objects Stuck On Its Rotating Surface!
+    S.drawQuat(S.meshes.sphere, b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.rad, b.rad, b.rad, [0.95, 0.76, 0.28, 1], [0.20, 0.85, 0.15, 0]);
+    for (const at of state.attached) {
+      const wp = qRotVec(b.q, at.lp);
+      const wq = qNorm(qMul(b.q, at.lq));
+      drawItemObj(at.type, b.x + wp[0], b.y + wp[1], b.z + wp[2], wq[0], wq[1], wq[2], wq[3], 0.88);
+    }
+
+    // Magnet Aura Ring when Shift held
+    if (keys['ShiftLeft'] || keys['ShiftRight']) {
+      S.draw(S.meshes.torus, b.x, 0.12, b.z, Math.PI/2, t*3, 0, b.rad + 1.4, b.rad + 1.4, 0.08, [0.35, 0.95, 0.72, 0.7], [0.2, 0.5, 1.2, 0], { cast: false });
+    }
+    for (const s of state.sparkles) {
+      S.draw(S.meshes.sphere, s.x, s.y, s.z, 0,0,0, 0.14, 0.14, 0.14, [1.0, 0.88, 0.35, Math.min(1, s.life*2)], [0.2, 0, 1.2, 0], { cast: false });
+    }
+
+    S.render(camPos, [b.x, b.y + b.rad * 0.25, b.z], 0.62, 0.2, 170, t, [b.x, 0, b.z]);
+  }
+
+  spawnWorld(); renderShopAndDex();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
