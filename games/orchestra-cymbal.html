@@ -315,6 +315,7 @@
   </div>
 </div>
 
+<script src="../assets/studio3d.js"></script>
 <script>
 (() => {
   'use strict';
@@ -433,71 +434,46 @@
   // 3. WEBGL2 3D CONCERT HALL ENGINE
   // =========================================================================
   const canvas = document.getElementById('gl-canvas');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
-  if (!gl) { document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>'; return; }
+  const S = new Studio3D(canvas, {
+    interior: true,
+    skyTop: [0.22, 0.14, 0.10],
+    skyHorizon: [0.36, 0.24, 0.16],
+    groundColor: [0.16, 0.10, 0.08],
+    sunDir: [0.35, 0.85, 0.45],
+    sunColor: [1.0, 0.90, 0.72],
+    fogColor: [0.18, 0.12, 0.09],
+    fogStart: 12,
+    fogEnd: 34,
+    shadowExtent: 11,
+  });
+  const gl = S.gl;
 
-  const M4 = {
-    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
-    multiply(o,a,b){for(let i=0;i<4;i++){const b0=b[i*4],b1=b[i*4+1],b2=b[i*4+2],b3=b[i*4+3];o[i*4]=b0*a[0]+b1*a[4]+b2*a[8]+b3*a[12];o[i*4+1]=b0*a[1]+b1*a[5]+b2*a[9]+b3*a[13];o[i*4+2]=b0*a[2]+b1*a[6]+b2*a[10]+b3*a[14];o[i*4+3]=b0*a[3]+b1*a[7]+b2*a[11]+b3*a[15];}return o;},
-    perspective(o,fovy,asp,n,f){const s=1/Math.tan(fovy/2),nf=1/(n-f);o.fill(0);o[0]=s/asp;o[5]=s;o[10]=(f+n)*nf;o[11]=-1;o[14]=2*f*n*nf;return o;},
-    lookAt(o,e,t,u){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;return o;},
-    compose(o,tx,ty,tz,rx,ry,rz,sx,sy,sz){const cx=Math.cos(rx),sxr=Math.sin(rx),cy=Math.cos(ry),syr=Math.sin(ry),cz=Math.cos(rz),szr=Math.sin(rz);o[0]=(cy*cz+syr*sxr*szr)*sx;o[1]=(cx*szr)*sx;o[2]=(-syr*cz+cy*sxr*szr)*sx;o[3]=0;o[4]=(-cy*szr+syr*sxr*cz)*sy;o[5]=(cx*cz)*sy;o[6]=(syr*szr+cy*sxr*cz)*sy;o[7]=0;o[8]=(syr*cx)*sz;o[9]=(-sxr)*sz;o[10]=(cy*cx)*sz;o[11]=0;o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;return o;}
-  };
-
-  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, `#version 300 es
-    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm;
-    uniform mat4 uVP, uModel;
-    out vec3 vWP, vN;
-    void main() { vec4 wp = uModel * vec4(aPos, 1.0); vWP = wp.xyz; vN = normalize(mat3(uModel) * aNorm); gl_Position = uVP * wp; }`));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float;
-    in vec3 vWP, vN;
-    uniform vec3 uCamPos, uLightPos;
-    uniform vec4 uColor, uMat; // x: rough, y: fresnel, z: emissive, w: pattern
-    out vec4 fragColor;
-    void main() {
-      vec3 N = normalize(vN), V = normalize(uCamPos - vWP), L = normalize(uLightPos - vWP), H = normalize(L + V);
-      vec3 base = uColor.rgb;
-      if (int(uMat.w + 0.5) == 1) {
-        float plank = sin(vWP.x * 10.0) * 0.04 + sin(vWP.z * 3.0) * 0.02;
-        base *= (0.94 + plank);
+  function mkCymbalMesh(pts, segs = 32) {
+    const p = [], n = [], u = [], i = [];
+    for (let k = 0; k < pts.length; k++) {
+      const [r, y] = pts[k], pv = pts[Math.max(0, k - 1)], nx = pts[Math.min(pts.length - 1, k + 1)];
+      let nr = nx[1] - pv[1], ny = -(nx[0] - pv[0]);
+      const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
+      for (let j = 0; j <= segs; j++) {
+        const a = (j / segs) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        p.push(r * ca, y, r * sa); n.push(nr * ca, ny, nr * sa); u.push(j / segs, k / (pts.length - 1));
       }
-      float ndl = max(dot(N, L), 0.0);
-      float spec = pow(max(dot(N, H), 0.0), mix(160.0, 14.0, uMat.x)) * mix(1.4, 0.1, uMat.x);
-      float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0) * uMat.y;
-      vec3 amb = mix(vec3(0.24, 0.18, 0.14), vec3(0.58, 0.48, 0.36), N.y * 0.5 + 0.5) * 0.65;
-      vec3 col = base * (amb + vec3(1.0, 0.90, 0.72) * ndl * 0.95) + vec3(1.0, 0.95, 0.82) * spec + vec3(1.0, 0.85, 0.5) * fres + base * uMat.z;
-      col = col / (col + vec3(0.8)) * 1.45;
-      fragColor = vec4(col, uColor.a);
-    }`));
-  gl.linkProgram(prog);
-  const loc = {
-    uVP: gl.getUniformLocation(prog, 'uVP'), uModel: gl.getUniformLocation(prog, 'uModel'),
-    uCamPos: gl.getUniformLocation(prog, 'uCamPos'), uLightPos: gl.getUniformLocation(prog, 'uLightPos'),
-    uColor: gl.getUniformLocation(prog, 'uColor'), uMat: gl.getUniformLocation(prog, 'uMat'),
-  };
-
-  function upload(p, n, i) {
+    }
+    for (let k = 0; k < pts.length - 1; k++) for (let j = 0; j < segs; j++) {
+      const a = k * (segs + 1) + j, b = a + segs + 1; i.push(a, b, a + 1, a + 1, b, b + 1);
+    }
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    [[0,p,3],[1,n,3]].forEach(([l,a,s])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0);});
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW);
-    gl.bindVertexArray(null); return { vao, count: i.length };
+    [[0, p, 3], [1, n, 3], [2, u, 2]].forEach(([l, arr, s]) => {
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 0, 0);
+    });
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: i.length };
   }
-  function mkBox() {
-    const h=0.5, f=[{n:[0,0,1],v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]]},{n:[0,0,-1],v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]]},{n:[0,1,0],v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]]},{n:[0,-1,0],v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]]},{n:[1,0,0],v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]]},{n:[-1,0,0],v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]]}];
-    const p=[],n=[],i=[]; f.forEach((fc,fi)=>{fc.v.forEach(pt=>{p.push(...pt);n.push(...fc.n);}); const o=fi*4; i.push(o,o+1,o+2,o,o+2,o+3);}); return upload(p,n,i);
-  }
-  function mkSphere(s=18,r=12){const p=[],n=[],i=[];for(let y=0;y<=r;y++){const ph=y/r*Math.PI;for(let x=0;x<=s;x++){const th=x/s*Math.PI*2,nx=Math.sin(ph)*Math.cos(th),ny=Math.cos(ph),nz=Math.sin(ph)*Math.sin(th);p.push(nx,ny,nz);n.push(nx,ny,nz);}}for(let y=0;y<r;y++)for(let x=0;x<s;x++){const a=y*(s+1)+x,b=a+s+1;i.push(a,a+1,b,b,a+1,b+1);}return upload(p,n,i);}
-  function mkLathe(pts,s=24){const p=[],n=[],i=[];for(let k=0;k<pts.length;k++){const[r,y]=pts[k],pv=pts[Math.max(0,k-1)],nx=pts[Math.min(pts.length-1,k+1)];let nr=nx[1]-pv[1],ny=-(nx[0]-pv[0]);const l=Math.hypot(nr,ny)||1;nr/=l;ny/=l;for(let j=0;j<=s;j++){const a=j/s*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);p.push(r*ca,y,r*sa);n.push(nr*ca,ny,nr*sa);}}for(let k=0;k<pts.length-1;k++)for(let j=0;j<s;j++){const a=k*(s+1)+j,b=a+s+1;i.push(a,b,a+1,a+1,b,b+1);}return upload(p,n,i);}
-
-  const MESH = {
-    box: mkBox(),
-    sphere: mkSphere(),
-    cyl: mkLathe([[0.001,-0.5],[1,-0.5],[1,0.5],[0.001,0.5]], 18),
-    cymbal: mkLathe([[0.001,0.14],[0.24,0.13],[0.32,0.04],[0.95,0.01],[1.0,0],[0.95,-0.02],[0.001,-0.01]], 28),
-  };
+  const CYMBAL_MESH = mkCymbalMesh([[0.001,0.14],[0.24,0.13],[0.32,0.04],[0.95,0.01],[1.0,0],[0.95,-0.02],[0.001,-0.01]], 32);
 
   // =========================================================================
   // 4. GAME STATE & BATTLE LOOP
@@ -812,21 +788,8 @@
   soundBtn.addEventListener('click', () => soundBtn.classList.toggle('active', audio.toggle()));
 
   // =========================================================================
-  // 6. 3D CONCERT HALL RENDERER
+  // 6. 3D CONCERT HALL RENDERER (Studio3D GRAND SYMPHONY)
   // =========================================================================
-  const vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create(), mMat = M4.create();
-  const draws = [];
-  function q(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat) {
-    draws.push({ mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat });
-  }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  }
-  window.addEventListener('resize', resize); resize();
-
   let last = performance.now();
   function render(now) {
     requestAnimationFrame(render);
@@ -838,72 +801,71 @@
     const t = state.time;
     const sx = (Math.random()-0.5)*state.shake, sy = (Math.random()-0.5)*state.shake;
     const camPos = [sx, 2.25 + sy, 6.2];
-    M4.perspective(projMat, 0.72, canvas.width / Math.max(1, canvas.height), 0.15, 60);
-    M4.lookAt(viewMat, camPos, [0, 1.55, -2.5], [0, 1, 0]);
-    M4.multiply(vpMat, projMat, viewMat);
 
-    draws.length = 0;
-    // Concert Hall Stage Floor & Warm Acoustic Wood Panels + Pipe Organ Pipes
-    q(MESH.box, 0, -0.15, -2, 0,0,0, 24, 0.3, 20, [0.46, 0.30, 0.19, 1], [0.5, 0.1, 0, 1]);
-    q(MESH.box, 0, 5.5, -9.5, 0,0,0, 24, 12, 0.4, [0.30, 0.18, 0.12, 1], [0.7, 0, 0, 0]);
+    S.beginFrame();
+
+    // 1. Concert Hall Stage (Oak Parquet), Acoustic Timber Panels, Balcony Tiers & Grand Pipe Organ
+    S.draw(S.meshes.box, 0, -0.15, -2, 0,0,0, 26, 0.3, 22, [0.58, 0.38, 0.22, 1], [0.38, 0.18, 0, 0], { tex: S.tex.parquet, uvScale: [7, 6], cast: false });
+    S.draw(S.meshes.box, 0, 5.5, -9.5, 0,0,0, 28, 12, 0.4, [0.32, 0.18, 0.12, 1], [0.65, 0.08, 0, 0], { tex: S.tex.wood, uvScale: [6, 3], cast: false });
+    // Crimson Velvet Acoustic Wing Curtains
+    [-8.5, 8.5].forEach(wx => {
+      S.draw(S.meshes.chamfer, wx, 4.5, -4.5, 0,0,0, 1.4, 10, 11, [0.46, 0.08, 0.11, 1], [0.82, 0.05, 0, 0], { tex: S.tex.velvet, uvScale: [2, 3], cast: false });
+      S.draw(S.meshes.chamfer, wx * 0.85, 3.8, -4.0, 0,0,0, 0.5, 0.25, 10, [0.84, 0.68, 0.32, 1], [0.22, 0.82, 0, 0], { cast: false });
+    });
+    // Organ Console & Graduated Brass Pipe Organ Ranks
+    S.draw(S.meshes.chamfer, 0, 1.2, -9.0, 0,0,0, 12.2, 2.4, 0.7, [0.26, 0.16, 0.10, 1], [0.48, 0.12, 0, 0], { tex: S.tex.wood, cast: false });
     for (let p = -6; p <= 6; p++) {
-      const h = 5.5 - Math.abs(p) * 0.35;
-      q(MESH.cyl, p * 0.85, 3.8, -9.0, 0,0,0, 0.22, h, 0.22, [0.85, 0.72, 0.40, 1], [0.2, 0.5, 0.05, 0]);
+      const h = 5.6 - Math.abs(p) * 0.36;
+      S.draw(S.meshes.cylinder, p * 0.85, 2.4 + h * 0.5, -8.9, 0,0,0, 0.22, h, 0.22, [0.88, 0.74, 0.38, 1], [0.16, 0.88, 0.06, 0], { cast: false });
+    }
+    // Warm Stage Footlights along front apron
+    for (let lx = -5; lx <= 5; lx += 2.5) {
+      S.draw(S.meshes.chamfer, lx, 0.04, 3.6, 0,0,0, 0.28, 0.08, 0.16, [0.16, 0.16, 0.18, 1], [0.3, 0.6, 0, 0], { cast: false });
+      S.draw(S.meshes.sphere, lx, 0.09, 3.55, 0,0,0, 0.06, 0.06, 0.06, [1.0, 0.88, 0.55, 1], [0.2, 0, 1.4, 0], { cast: false });
     }
 
-    // Orchestra Musicians
+    // 2. Orchestra Musicians with Music Stands & Instruments
     for (const m of state.musicians) {
       const y = m.jump * 0.45;
-      q(MESH.cyl, m.x, 0.7 + y, m.z, 0,0,0, 0.24, 1.1, 0.24, [0.11, 0.10, 0.12, 1], [0.7, 0, 0, 0]);
-      q(MESH.sphere, m.x, 1.48 + y, m.z, 0,0,0, 0.24, 0.25, 0.24, [0.94, 0.80, 0.68, 1], [0.6, 0, 0, 0]);
-      // Violin/Cello wood silhouette
-      q(MESH.box, m.x + 0.28, 1.05 + y, m.z + 0.25, 0, 0.3, Math.sin(t * 5 + m.phase) * 0.2, 0.18, 0.55, 0.08, [0.62, 0.30, 0.14, 1], [0.4, 0.2, 0, 0]);
+      S.draw(S.meshes.cylinder, m.x, 0.7 + y, m.z, 0,0,0, 0.22, 1.1, 0.20, [0.11, 0.10, 0.12, 1], [0.7, 0.05, 0, 0]);
+      S.draw(S.meshes.box, m.x, 1.02 + y, m.z + 0.16, 0,0,0, 0.14, 0.34, 0.06, [0.96, 0.95, 0.92, 1], [0.8, 0, 0, 0]);
+      S.draw(S.meshes.sphere, m.x, 1.48 + y, m.z, 0,0,0, 0.23, 0.25, 0.23, [0.94, 0.80, 0.68, 1], [0.6, 0, 0, 0]);
+      S.draw(S.meshes.sphere, m.x, 1.58 + y, m.z - 0.03, 0,0,0, 0.24, 0.18, 0.23, [0.16, 0.13, 0.12, 1], [0.5, 0.1, 0, 0]);
+      // Violin/Cello lacquer silhouette
+      S.draw(S.meshes.chamfer, m.x + 0.28, 1.05 + y, m.z + 0.25, 0, 0.3, Math.sin(t * 5 + m.phase) * 0.2, 0.20, 0.56, 0.09, [0.64, 0.28, 0.12, 1], [0.22, 0.3, 0, 0], { tex: S.tex.wood });
+      // Music stand
+      S.draw(S.meshes.cylinder, m.x - 0.16, 0.55, m.z + 0.55, 0,0,0, 0.025, 1.1, 0.025, [0.16, 0.16, 0.18, 1], [0.3, 0.6, 0, 0]);
+      S.draw(S.meshes.box, m.x - 0.16, 1.10, m.z + 0.55, -0.5, 0, 0, 0.42, 0.30, 0.03, [0.96, 0.94, 0.88, 1], [0.75, 0, 0.06, 0]);
     }
 
-    // Boss Conductor on Red Velvet Podium at z = -2.2
+    // 3. Boss Conductor on Crimson Velvet Podium at z = -2.2
     const bZ = -2.2 - state.bossFlinch * 0.45;
     const bShiver = state.bossHp < state.bossMaxHp * 0.35 ? Math.sin(t * 40) * 0.05 : 0;
-    q(MESH.box, 0, 0.25, -2.2, 0,0,0, 1.8, 0.5, 1.4, [0.55, 0.12, 0.14, 1], [0.75, 0, 0, 0]);
-    q(MESH.cyl, bShiver, 1.35, bZ, state.bossFlinch * 0.3, 0, 0, 0.36, 1.4, 0.32, [0.09, 0.09, 0.11, 1], [0.65, 0.1, 0, 0]);
-    q(MESH.sphere, bShiver, 2.38, bZ, 0, 0, 0, 0.34, 0.36, 0.34, [0.96, 0.80, 0.68, 1], [0.55, 0.1, 0, 0]);
-    // Wild conductor hair
-    q(MESH.sphere, bShiver, 2.55, bZ - 0.06, 0, 0, 0, 0.38, 0.26, 0.36, [0.85, 0.85, 0.86, 1], [0.6, 0.1, 0, 0]);
-    // Waving arms
+    S.draw(S.meshes.chamfer, 0, 0.25, -2.2, 0,0,0, 1.85, 0.5, 1.45, [0.58, 0.11, 0.14, 1], [0.76, 0.08, 0, 0], { tex: S.tex.velvet });
+    S.draw(S.meshes.chamfer, 0, 0.51, -2.2, 0,0,0, 1.90, 0.04, 1.50, [0.86, 0.70, 0.32, 1], [0.20, 0.82, 0, 0]);
+    S.draw(S.meshes.cylinder, bShiver, 1.35, bZ, state.bossFlinch * 0.3, 0, 0, 0.34, 1.35, 0.30, [0.09, 0.09, 0.11, 1], [0.65, 0.1, 0, 0]);
+    S.draw(S.meshes.box, bShiver, 1.55, bZ + 0.25, state.bossFlinch * 0.3, 0, 0, 0.20, 0.52, 0.06, [0.96, 0.95, 0.93, 1], [0.8, 0, 0, 0]);
+    S.draw(S.meshes.sphere, bShiver, 2.38, bZ, 0, 0, 0, 0.33, 0.35, 0.33, [0.96, 0.80, 0.68, 1], [0.55, 0.1, 0, 0]);
+    S.draw(S.meshes.sphere, bShiver, 2.55, bZ - 0.06, 0, 0, 0, 0.38, 0.26, 0.36, [0.86, 0.86, 0.88, 1], [0.6, 0.1, 0, 0]);
     const wave = Math.sin(t * 6.5) * 0.8;
-    q(MESH.cyl, -0.58 + bShiver, 1.85, bZ + 0.25, -1.2 + wave, 0, 0.4, 0.10, 0.85, 0.10, [0.1, 0.1, 0.12, 1], [0.6, 0, 0, 0]);
-    q(MESH.cyl,  0.58 + bShiver, 1.85, bZ + 0.25, -1.2 - wave, 0, -0.4, 0.10, 0.85, 0.10, [0.1, 0.1, 0.12, 1], [0.6, 0, 0, 0]);
+    S.draw(S.meshes.cylinder, -0.58 + bShiver, 1.85, bZ + 0.25, -1.2 + wave, 0, 0.4, 0.095, 0.85, 0.095, [0.1, 0.1, 0.12, 1], [0.6, 0, 0, 0]);
+    S.draw(S.meshes.cylinder,  0.58 + bShiver, 1.85, bZ + 0.25, -1.2 - wave, 0, -0.4, 0.095, 0.85, 0.095, [0.1, 0.1, 0.12, 1], [0.6, 0, 0, 0]);
+    S.draw(S.meshes.cylinder,  0.72 + bShiver, 2.08, bZ + 0.55, -0.8 - wave, 0, -0.4, 0.018, 0.58, 0.018, [0.98, 0.98, 0.96, 1], [0.2, 0.4, 0.3, 0], { cast: false });
 
-    // Flying Conductor Batons (glowing red when incoming, green when parried!)
+    // 4. Flying Conductor Batons (glowing red when incoming, green when parried!)
     for (const b of state.batons) {
       const col = b.reflected ? [0.42, 0.98, 0.65, 1] : [1.0, 0.26, 0.22, 1];
-      q(MESH.cyl, b.x, b.y, b.z, b.rot, 0.4, b.rot * 0.7, 0.055, 0.95, 0.055, col, [0.2, 0.5, 0.9, 0]);
+      S.draw(S.meshes.cylinder, b.x, b.y, b.z, b.rot, 0.4, b.rot * 0.7, 0.055, 0.95, 0.055, col, [0.18, 0.6, 1.1, 0], { cast: false });
     }
 
-    // Foreground Left & Right Brass Cymbals (Player's hands!)
+    // 5. Foreground Hammered Brass Cymbals (with leather straps & gleaming metallic IBL)
     const cScale = 0.78 + save.upg.power * 0.07;
     const sep = 1.05 - state.cymbalClap * 0.98;
-    const glow = state.tension >= 0.72 ? 0.25 : 0.04;
-    q(MESH.cymbal, -sep, 1.38, 4.45, 0.2, 0, -1.42 + state.cymbalClap * 0.14, cScale, cScale, cScale, [0.92, 0.74, 0.30, 1], [0.14, 0.7, glow, 0]);
-    q(MESH.cymbal,  sep, 1.38, 4.45, 0.2, 0,  1.42 - state.cymbalClap * 0.14, cScale, cScale, cScale, [0.92, 0.74, 0.30, 1], [0.14, 0.7, glow, 0]);
+    const glow = state.tension >= 0.72 ? 0.24 : 0.04;
+    S.draw(CYMBAL_MESH, -sep, 1.38, 4.45, 0.2, 0, -1.42 + state.cymbalClap * 0.14, cScale, cScale, cScale, [0.94, 0.76, 0.32, 1], [0.12, 0.90, glow, 0]);
+    S.draw(CYMBAL_MESH,  sep, 1.38, 4.45, 0.2, 0,  1.42 - state.cymbalClap * 0.14, cScale, cScale, cScale, [0.94, 0.76, 0.32, 1], [0.12, 0.90, glow, 0]);
 
-    // Draw
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.12, 0.09, 0.07, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(prog);
-    gl.uniformMatrix4fv(loc.uVP, false, vpMat);
-    gl.uniform3fv(loc.uCamPos, camPos);
-    gl.uniform3fv(loc.uLightPos, [3.0, 8.5, 4.0]);
-
-    for (const it of draws) {
-      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
-      gl.uniformMatrix4fv(loc.uModel, false, mMat);
-      gl.uniform4fv(loc.uColor, it.col);
-      gl.uniform4fv(loc.uMat, it.mat);
-      gl.bindVertexArray(it.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
+    S.render(camPos, [0, 1.55, -2.5], 0.72, 0.15, 60.0, state.time, [0, 1.0, -2.0]);
   }
 
   renderMenu();

@@ -604,6 +604,7 @@
   </div>
 </div>
 
+<script src="../assets/studio3d.js"></script>
 <script>
 (() => {
   'use strict';
@@ -825,471 +826,26 @@
   const audio = new SoundEngine();
 
   // =========================================================================
-  // 2. MATRIX & VECTOR MATH (COLUMN-MAJOR FOR WEBGL2)
-  // =========================================================================
-  const M4 = {
-    create() {
-      const m = new Float32Array(16);
-      m[0] = m[5] = m[10] = m[15] = 1;
-      return m;
-    },
-    identity(out) {
-      out.fill(0);
-      out[0] = out[5] = out[10] = out[15] = 1;
-      return out;
-    },
-    multiply(out, a, b) {
-      const a00=a[0],a01=a[1],a02=a[2],a03=a[3];
-      const a10=a[4],a11=a[5],a12=a[6],a13=a[7];
-      const a20=a[8],a21=a[9],a22=a[10],a23=a[11];
-      const a30=a[12],a31=a[13],a32=a[14],a33=a[15];
-      for (let i = 0; i < 4; i++) {
-        const b0 = b[i*4], b1 = b[i*4+1], b2 = b[i*4+2], b3 = b[i*4+3];
-        out[i*4]   = b0*a00 + b1*a10 + b2*a20 + b3*a30;
-        out[i*4+1] = b0*a01 + b1*a11 + b2*a21 + b3*a31;
-        out[i*4+2] = b0*a02 + b1*a12 + b2*a22 + b3*a32;
-        out[i*4+3] = b0*a03 + b1*a13 + b2*a23 + b3*a33;
-      }
-      return out;
-    },
-    perspective(out, fovy, aspect, near, far) {
-      const f = 1.0 / Math.tan(fovy / 2);
-      const nf = 1 / (near - far);
-      out.fill(0);
-      out[0] = f / aspect;
-      out[5] = f;
-      out[10] = (far + near) * nf;
-      out[11] = -1;
-      out[14] = 2 * far * near * nf;
-      return out;
-    },
-    ortho(out, left, right, bottom, top, near, far) {
-      const lr = 1 / (left - right);
-      const bt = 1 / (bottom - top);
-      const nf = 1 / (near - far);
-      out.fill(0);
-      out[0] = -2 * lr;
-      out[5] = -2 * bt;
-      out[10] = 2 * nf;
-      out[12] = (left + right) * lr;
-      out[13] = (top + bottom) * bt;
-      out[14] = (far + near) * nf;
-      out[15] = 1;
-      return out;
-    },
-    lookAt(out, eye, target, up) {
-      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
-      let len = Math.hypot(zx, zy, zz) || 1;
-      zx /= len; zy /= len; zz /= len;
-      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
-      len = Math.hypot(xx, xy, xz) || 1;
-      xx /= len; xy /= len; xz /= len;
-      const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
-      out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
-      out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
-      out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
-      out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
-      out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
-      out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
-      out[15]=1;
-      return out;
-    },
-    compose(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
-      const cx = Math.cos(rx), sxr = Math.sin(rx);
-      const cy = Math.cos(ry), syr = Math.sin(ry);
-      const cz = Math.cos(rz), szr = Math.sin(rz);
-      // Order: Ry * Rx * Rz * Scale
-      const r00 = cy*cz + syr*sxr*szr;
-      const r01 = cx*szr;
-      const r02 = -syr*cz + cy*sxr*szr;
-      const r10 = -cy*szr + syr*sxr*cz;
-      const r11 = cx*cz;
-      const r12 = syr*szr + cy*sxr*cz;
-      const r20 = syr*cx;
-      const r21 = -sxr;
-      const r22 = cy*cx;
-      out[0]=r00*sx; out[1]=r01*sx; out[2]=r02*sx; out[3]=0;
-      out[4]=r10*sy; out[5]=r11*sy; out[6]=r12*sy; out[7]=0;
-      out[8]=r20*sz; out[9]=r21*sz; out[10]=r22*sz; out[11]=0;
-      out[12]=tx;    out[13]=ty;    out[14]=tz;    out[15]=1;
-      return out;
-    },
-    composeQuat(out, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz) {
-      const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
-      const xx = qx * x2, xy = qx * y2, xz = qx * z2;
-      const yy = qy * y2, yz = qy * z2, zz = qz * z2;
-      const wx = qw * x2, wy = qw * y2, wz = qw * z2;
-      out[0] = (1 - (yy + zz)) * sx;
-      out[1] = (xy + wz) * sx;
-      out[2] = (xz - wy) * sx;
-      out[3] = 0;
-      out[4] = (xy - wz) * sy;
-      out[5] = (1 - (xx + zz)) * sy;
-      out[6] = (yz + wx) * sy;
-      out[7] = 0;
-      out[8] = (xz + wy) * sz;
-      out[9] = (yz - wx) * sz;
-      out[10] = (1 - (xx + yy)) * sz;
-      out[11] = 0;
-      out[12] = tx;
-      out[13] = ty;
-      out[14] = tz;
-      out[15] = 1;
-      return out;
-    },
-    invert(out, a) {
-      const a00=a[0],a01=a[1],a02=a[2],a03=a[3];
-      const a10=a[4],a11=a[5],a12=a[6],a13=a[7];
-      const a20=a[8],a21=a[9],a22=a[10],a23=a[11];
-      const a30=a[12],a31=a[13],a32=a[14],a33=a[15];
-      const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10;
-      const b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12;
-      const b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30;
-      const b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
-      let det = b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06;
-      if (!det) return null;
-      det = 1.0 / det;
-      out[0]  = (a11*b11 - a12*b10 + a13*b09) * det;
-      out[1]  = (a02*b10 - a01*b11 - a03*b09) * det;
-      out[2]  = (a31*b05 - a32*b04 + a33*b03) * det;
-      out[3]  = (a22*b04 - a21*b05 - a23*b03) * det;
-      out[4]  = (a12*b08 - a10*b11 - a13*b07) * det;
-      out[5]  = (a00*b11 - a02*b08 + a03*b07) * det;
-      out[6]  = (a32*b02 - a30*b05 - a33*b01) * det;
-      out[7]  = (a20*b05 - a22*b02 + a23*b01) * det;
-      out[8]  = (a10*b10 - a11*b08 + a13*b06) * det;
-      out[9]  = (a01*b08 - a00*b10 - a03*b06) * det;
-      out[10] = (a30*b04 - a31*b02 + a33*b00) * det;
-      out[11] = (a21*b02 - a20*b04 - a23*b00) * det;
-      out[12] = (a11*b07 - a10*b09 - a12*b06) * det;
-      out[13] = (a00*b09 - a01*b07 + a02*b06) * det;
-      out[14] = (a31*b01 - a30*b03 - a32*b00) * det;
-      out[15] = (a20*b03 - a21*b01 + a22*b00) * det;
-      return out;
-    }
-  };
-
-  // =========================================================================
-  // 3. WEBGL2 ENGINE WITH REAL-TIME PCF SOFT SHADOWS & CRYSTAL SHADER
+  // 2. STUDIO3D PBR ENGINE & CRYSTAL LATHE MESHES
   // =========================================================================
   const canvas = document.getElementById('gl-canvas');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-  if (!gl) {
-    document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>';
-    return;
-  }
-
-  function compileShader(type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.error('Shader error:', gl.getShaderInfoLog(s));
-      throw new Error(gl.getShaderInfoLog(s));
-    }
-    return s;
-  }
-
-  function createProgram(vsSrc, fsSrc) {
-    const p = gl.createProgram();
-    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
-    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      console.error('Program link error:', gl.getProgramInfoLog(p));
-      throw new Error(gl.getProgramInfoLog(p));
-    }
-    return p;
-  }
-
-  // Shadow pass shaders
-  const shadowVS = `#version 300 es
-  layout(location=0) in vec3 aPos;
-  uniform mat4 uLightVP;
-  uniform mat4 uModel;
-  void main() {
-    gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
-  }`;
-
-  const shadowFS = `#version 300 es
-  precision highp float;
-  void main() {}`;
-
-  // Main scene shaders (museum architectural lighting + Fresnel crystal + procedural textures)
-  const mainVS = `#version 300 es
-  layout(location=0) in vec3 aPos;
-  layout(location=1) in vec3 aNorm;
-  layout(location=2) in vec2 aUV;
-
-  uniform mat4 uVP;
-  uniform mat4 uLightVP;
-  uniform mat4 uModel;
-
-  out vec3 vWorldPos;
-  out vec3 vNorm;
-  out vec2 vUV;
-  out vec4 vLightPos;
-
-  void main() {
-    vec4 wp = uModel * vec4(aPos, 1.0);
-    vWorldPos = wp.xyz;
-    vNorm = normalize(mat3(uModel) * aNorm);
-    vUV = aUV;
-    vLightPos = uLightVP * wp;
-    gl_Position = uVP * wp;
-  }`;
-
-  const mainFS = `#version 300 es
-  precision highp float;
-
-  in vec3 vWorldPos;
-  in vec3 vNorm;
-  in vec2 vUV;
-  in vec4 vLightPos;
-
-  uniform sampler2D uShadowMap;
-  uniform vec3 uCamPos;
-  uniform vec3 uLightPos;
-  uniform vec4 uColor;
-  uniform vec4 uMat; // x: roughness, y: fresnel, z: emissive, w: patternId
-  uniform float uTime;
-
-  out vec4 fragColor;
-
-  float calcShadow(vec4 lightPos, vec3 N, vec3 L) {
-    vec3 proj = lightPos.xyz / lightPos.w;
-    proj = proj * 0.5 + 0.5;
-    if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 0.0;
-    float bias = max(0.0022 * (1.0 - dot(N, L)), 0.0008);
-    float shadow = 0.0;
-    vec2 texel = 1.0 / vec2(1024.0);
-    for (int x = -1; x <= 1; x++) {
-      for (int y = -1; y <= 1; y++) {
-        float d = texture(uShadowMap, proj.xy + vec2(x, y) * texel * 1.4).r;
-        shadow += (proj.z - bias > d) ? 1.0 : 0.0;
-      }
-    }
-    return shadow / 9.0;
-  }
-
-  void main() {
-    vec3 N = normalize(vNorm);
-    vec3 V = normalize(uCamPos - vWorldPos);
-    vec3 L = normalize(uLightPos - vWorldPos);
-    vec3 H = normalize(L + V);
-
-    vec3 baseCol = uColor.rgb;
-    float alpha = uColor.a;
-    float rough = uMat.x;
-    float fresnelStr = uMat.y;
-    float emissive = uMat.z;
-    int pat = int(uMat.w + 0.5);
-
-    // Procedural architectural textures
-    if (pat == 1) {
-      // Warm museum oak parquet floor
-      vec2 p = vWorldPos.xz * 1.65;
-      float row = floor(p.y);
-      float xOff = mod(row, 2.0) * 0.5;
-      vec2 cell = fract(vec2(p.x + xOff, p.y));
-      float seam = smoothstep(0.015, 0.03, cell.x) * smoothstep(0.015, 0.03, cell.y);
-      float grain = sin(vWorldPos.x * 18.0 + sin(vWorldPos.z * 6.0) * 2.0) * 0.03;
-      float tone = fract(sin(dot(floor(vec2(p.x + xOff, p.y)), vec2(12.9898, 78.233))) * 43758.5453);
-      baseCol *= (0.90 + tone * 0.14 + grain) * (0.86 + 0.14 * seam);
-    } else if (pat == 2) {
-      // Crimson velvet banquet tablecloth with fine sheen & fold hint
-      float weave = sin(vWorldPos.x * 55.0) * sin(vWorldPos.z * 55.0) * 0.02;
-      float sheen = pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.16;
-      baseCol += vec3(0.14, 0.03, 0.04) * sheen + weave;
-    } else if (pat == 3) {
-      // Gallery plaster wall with subtle museum warmth
-      float plaster = sin(vWorldPos.x * 8.0 + vWorldPos.y * 5.0) * 0.012;
-      float grad = clamp((vWorldPos.y + 1.5) * 0.11, 0.0, 1.0);
-      baseCol = mix(baseCol * 0.88, baseCol * 1.03, grad) + plaster;
-    } else if (pat == 4) {
-      // Champagne sparkling golden liquid
-      float fizz = sin(vWorldPos.x * 40.0 + uTime * 6.0) * sin(vWorldPos.z * 40.0 - uTime * 5.0);
-      baseCol += vec3(0.14, 0.11, 0.04) * max(0.0, fizz);
-    } else if (pat == 5) {
-      // Abstract museum painting on back wall
-      vec2 uv = vUV;
-      vec3 bg = vec3(0.93, 0.90, 0.84);
-      float c1 = smoothstep(0.28, 0.27, length(uv - vec2(0.38, 0.56)));
-      float c2 = smoothstep(0.19, 0.18, length(uv - vec2(0.65, 0.42)));
-      float bar = step(0.18, uv.x) * step(uv.x, 0.82) * step(0.24, uv.y) * step(uv.y, 0.28);
-      baseCol = mix(bg, vec3(0.76, 0.24, 0.22), c1);
-      baseCol = mix(baseCol, vec3(0.16, 0.24, 0.34), c2);
-      baseCol = mix(baseCol, vec3(0.76, 0.60, 0.26), bar);
-    }
-
-    // Spotlight cone falloff (gallery spotlight focused on table)
-    vec3 spotDir = normalize(vec3(0.0, 0.8, 0.0) - uLightPos);
-    float spotCos = dot(normalize(vWorldPos - uLightPos), spotDir);
-    float spotFactor = smoothstep(0.42, 0.88, spotCos);
-    float lightPower = mix(0.48, 1.18, spotFactor);
-
-    // Diffuse & hemisphere ambient
-    float ndl = max(dot(N, L), 0.0);
-    float shadow = calcShadow(vLightPos, N, L);
-    float lit = (1.0 - shadow * 0.58) * lightPower;
-
-    vec3 skyCol = vec3(0.98, 0.96, 0.92);
-    vec3 groundCol = vec3(0.58, 0.50, 0.42);
-    vec3 ambient = mix(groundCol, skyCol, N.y * 0.5 + 0.5) * 0.48;
-
-    // Specular (Blinn-Phong)
-    float shininess = mix(180.0, 14.0, rough);
-    float spec = pow(max(dot(N, H), 0.0), shininess) * mix(1.35, 0.12, rough) * lit;
-
-    // Secondary museum fill light (cool gallery window from left)
-    vec3 L2 = normalize(vec3(-5.0, 4.0, 4.0));
-    float fill = max(dot(N, L2), 0.0) * 0.24;
-
-    // Fresnel rim for crystal glass & glossy porcelain
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0) * fresnelStr;
-
-    vec3 col = baseCol * (ambient + vec3(1.0, 0.96, 0.88) * ndl * 0.82 * lit + vec3(0.88, 0.92, 1.0) * fill);
-    col += vec3(1.0, 0.98, 0.94) * spec;
-    col += vec3(0.98, 0.96, 0.92) * fresnel * 0.85;
-    col += baseCol * emissive;
-
-    // Crystal alpha boost on silhouette edges for ultra-crisp transparent glassware look
-    if (alpha < 0.99) {
-      alpha = clamp(alpha + fresnel * 0.56 + spec * 0.65, 0.12, 0.92);
-    }
-
-    // Subtle gallery atmospheric perspective
-    float dist = length(uCamPos - vWorldPos);
-    float fog = clamp((dist - 12.0) / 22.0, 0.0, 0.42);
-    col = mix(col, vec3(0.87, 0.84, 0.79), fog);
-
-    // Gentle filmic tone-mapping
-    col = col / (col + vec3(0.82)) * 1.48;
-    fragColor = vec4(col, alpha);
-  }`;
-
-  const shadowProg = createProgram(shadowVS, shadowFS);
-  const mainProg = createProgram(mainVS, mainFS);
-
-  // Shadow framebuffer (1024x1024 depth texture)
-  const SHADOW_SIZE = 1024;
-  const shadowTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-  const shadowFBO = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
-  gl.drawBuffers([gl.NONE]);
-  gl.readBuffer(gl.NONE);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  // Uniform locations
-  const sLoc = {
-    uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'),
-    uModel: gl.getUniformLocation(shadowProg, 'uModel'),
-  };
-  const mLoc = {
-    uVP: gl.getUniformLocation(mainProg, 'uVP'),
-    uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
-    uModel: gl.getUniformLocation(mainProg, 'uModel'),
-    uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
-    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
-    uLightPos: gl.getUniformLocation(mainProg, 'uLightPos'),
-    uColor: gl.getUniformLocation(mainProg, 'uColor'),
-    uMat: gl.getUniformLocation(mainProg, 'uMat'),
-    uTime: gl.getUniformLocation(mainProg, 'uTime'),
-  };
-
-  // =========================================================================
-  // 4. PROCEDURAL 3D MESH BUILDERS
-  // =========================================================================
-  function uploadMesh(positions, normals, uvs, indices) {
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-
-    const posBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-    const normBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-
-    const uvBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-
-    const idxBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
-
-    gl.bindVertexArray(null);
-    return { vao, count: indices.length };
-  }
-
-  function createBoxMesh(w = 1, h = 1, d = 1) {
-    const hw = w/2, hh = h/2, hd = d/2;
-    const faces = [
-      { n:[0,0,1],  v:[[-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]] },
-      { n:[0,0,-1], v:[[hw,-hh,-hd],[-hw,-hh,-hd],[-hw,hh,-hd],[hw,hh,-hd]] },
-      { n:[0,1,0],  v:[[-hw,hh,hd],[hw,hh,hd],[hw,hh,-hd],[-hw,hh,-hd]] },
-      { n:[0,-1,0], v:[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd]] },
-      { n:[1,0,0],  v:[[hw,-hh,hd],[hw,-hh,-hd],[hw,hh,-hd],[hw,hh,hd]] },
-      { n:[-1,0,0], v:[[-hw,-hh,-hd],[-hw,-hh,hd],[-hw,hh,hd],[-hw,hh,-hd]] },
-    ];
-    const pos=[], norm=[], uv=[], idx=[];
-    faces.forEach((f, fi) => {
-      f.v.forEach((p, pi) => {
-        pos.push(p[0], p[1], p[2]);
-        norm.push(f.n[0], f.n[1], f.n[2]);
-        uv.push(pi===1||pi===2 ? 1 : 0, pi>=2 ? 1 : 0);
-      });
-      const o = fi * 4;
-      idx.push(o, o+1, o+2, o, o+2, o+3);
-    });
-    return uploadMesh(pos, norm, uv, idx);
-  }
-
-  function createSphereMesh(r = 1, segs = 24, rings = 16) {
-    const pos=[], norm=[], uv=[], idx=[];
-    for (let y = 0; y <= rings; y++) {
-      const v = y / rings;
-      const phi = v * Math.PI;
-      for (let x = 0; x <= segs; x++) {
-        const u = x / segs;
-        const theta = u * Math.PI * 2;
-        const nx = Math.sin(phi) * Math.cos(theta);
-        const ny = Math.cos(phi);
-        const nz = Math.sin(phi) * Math.sin(theta);
-        pos.push(nx*r, ny*r, nz*r);
-        norm.push(nx, ny, nz);
-        uv.push(u, v);
-      }
-    }
-    for (let y = 0; y < rings; y++) {
-      for (let x = 0; x < segs; x++) {
-        const a = y * (segs + 1) + x;
-        const b = a + segs + 1;
-        idx.push(a, a+1, b, b, a+1, b+1);
-      }
-    }
-    return uploadMesh(pos, norm, uv, idx);
-  }
+  const S = new Studio3D(canvas, {
+    interior: true,
+    skyTop: [0.90, 0.87, 0.81],
+    skyHorizon: [0.96, 0.93, 0.88],
+    groundColor: [0.58, 0.48, 0.36],
+    sunDir: [0.42, 0.85, 0.56],
+    sunColor: [1.0, 0.96, 0.88],
+    fogColor: [0.90, 0.87, 0.81],
+    fogStart: 14,
+    fogEnd: 34,
+    shadowExtent: 7.5,
+  });
+  const M4 = window.M4;
+  const gl = S.gl;
 
   function createLatheMesh(points, segs = 24) {
-    // points: array of [radius, y]
-    const pos=[], norm=[], uv=[], idx=[];
+    const pos = [], norm = [], uv = [], idx = [];
     const nPts = points.length;
     for (let i = 0; i < nPts; i++) {
       const [r, y] = points[i];
@@ -1300,7 +856,6 @@
       let nr = dy, ny = -dr;
       const len = Math.hypot(nr, ny) || 1;
       nr /= len; ny /= len;
-
       for (let s = 0; s <= segs; s++) {
         const u = s / segs;
         const a = u * Math.PI * 2;
@@ -1317,75 +872,52 @@
         idx.push(a, b, a + 1, a + 1, b, b + 1);
       }
     }
-    return uploadMesh(pos, norm, uv, idx);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    [[0, pos, 3], [1, norm, 3], [2, uv, 2]].forEach(([loc, arr, sz]) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 0, 0);
+    });
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { vao, count: idx.length };
   }
 
-  function createTorusMesh(R = 1, r = 0.08, segs = 32, tubeSegs = 12) {
-    const pos=[], norm=[], uv=[], idx=[];
-    for (let i = 0; i <= segs; i++) {
-      const u = i / segs;
-      const a = u * Math.PI * 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      for (let j = 0; j <= tubeSegs; j++) {
-        const v = j / tubeSegs;
-        const b = v * Math.PI * 2;
-        const cb = Math.cos(b), sb = Math.sin(b);
-        const rr = R + r * cb;
-        pos.push(rr * ca, r * sb, rr * sa);
-        norm.push(cb * ca, sb, cb * sa);
-        uv.push(u, v);
-      }
-    }
-    for (let i = 0; i < segs; i++) {
-      for (let j = 0; j < tubeSegs; j++) {
-        const a = i * (tubeSegs + 1) + j;
-        const b = a + tubeSegs + 1;
-        idx.push(a, b, a+1, a+1, b, b+1);
-      }
-    }
-    return uploadMesh(pos, norm, uv, idx);
-  }
-
-  // Build our library of 3D meshes
-  const MESH = {
-    box: createBoxMesh(1, 1, 1),
-    sphere: createSphereMesh(1, 22, 16),
-    cylinder: createLatheMesh([[0.001, -0.5], [1, -0.5], [1, 0.5], [0.001, 0.5]], 20),
-    torus: createTorusMesh(1, 0.09, 32, 12),
-    // Authentic Champagne Coupe Glass (total height = 0.72, origin at bottom base y=0)
-    glass: createLatheMesh([
-      [0.001, 0.00],
-      [0.21,  0.00],
-      [0.21,  0.025],
-      [0.07,  0.05],
-      [0.032, 0.09],
-      [0.028, 0.34],
-      [0.055, 0.39],
-      [0.19,  0.45],
-      [0.275, 0.55],
-      [0.295, 0.70],
-      [0.280, 0.715],
-      [0.265, 0.695],
-      [0.245, 0.56],
-      [0.15,  0.465],
-      [0.001, 0.43],
-    ], 24),
-    // Champagne liquid disk inside the coupe bowl
-    liquid: createLatheMesh([
-      [0.001, 0.44],
-      [0.15,  0.47],
-      [0.245, 0.57],
-      [0.258, 0.64],
-      [0.001, 0.64],
-    ], 20),
-    // Crystal shard (faceted diamond)
-    shard: createLatheMesh([
-      [0.001, -0.14],
-      [0.09,  -0.02],
-      [0.06,   0.08],
-      [0.001,  0.15],
-    ], 4),
-  };
+  const GLASS_MESH = createLatheMesh([
+    [0.001, 0.00],
+    [0.21,  0.00],
+    [0.21,  0.025],
+    [0.07,  0.05],
+    [0.032, 0.09],
+    [0.028, 0.34],
+    [0.055, 0.39],
+    [0.19,  0.45],
+    [0.275, 0.55],
+    [0.295, 0.70],
+    [0.280, 0.715],
+    [0.265, 0.695],
+    [0.245, 0.56],
+    [0.15,  0.465],
+    [0.001, 0.43],
+  ], 24);
+  const LIQUID_MESH = createLatheMesh([
+    [0.001, 0.44],
+    [0.15,  0.47],
+    [0.245, 0.57],
+    [0.258, 0.64],
+    [0.001, 0.64],
+  ], 20);
+  const SHARD_MESH = createLatheMesh([
+    [0.001, -0.14],
+    [0.09,  -0.02],
+    [0.06,   0.08],
+    [0.001,  0.15],
+  ], 4);
 
   // =========================================================================
   // 5. GAME DESIGN: TOOLS, FORMATIONS, SOMMELIER PERSONALITY
@@ -2334,16 +1866,12 @@
   // 10. RAYCASTING & INTERACTIVE CONTROLS
   // =========================================================================
   const invVP = M4.create();
-  const vpMat = M4.create();
-  const projMat = M4.create();
-  const viewMat = M4.create();
-  const lightVP = M4.create();
 
   function getRay(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
-    M4.invert(invVP, vpMat);
+    M4.invert(invVP, S.vpMat);
 
     function unproj(z) {
       const x = nx, y = ny;
@@ -2678,64 +2206,46 @@
   });
 
   // =========================================================================
-  // 12. 3D SCENE RENDERER (OPAQUE + CRYSTAL TRANSPARENT PASS)
+  // 12. 3D SCENE RENDERER (Studio3D CRYSTAL GALLERY + SOMMELIER)
   // =========================================================================
-  const modelMat = M4.create();
-  let drawQueueOpaque = [];
-  let drawQueueTrans = [];
-
-  function queueDraw(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, color, mat, castShadow = true) {
-    const item = { mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, color, mat, castShadow, isQuat: false };
-    if (color[3] < 0.99) drawQueueTrans.push(item);
-    else drawQueueOpaque.push(item);
-  }
-
-  function queueDrawQuat(mesh, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz, color, mat, castShadow = true) {
-    const item = { mesh, tx, ty, tz, qx, qy, qz, qw, sx, sy, sz, color, mat, castShadow, isQuat: true };
-    if (color[3] < 0.99) drawQueueTrans.push(item);
-    else drawQueueOpaque.push(item);
-  }
-
-  function composeItem(item) {
-    if (item.isQuat) {
-      M4.composeQuat(modelMat, item.tx, item.ty, item.tz, item.qx, item.qy, item.qz, item.qw, item.sx, item.sy, item.sz);
-    } else {
-      M4.compose(modelMat, item.tx, item.ty, item.tz, item.rx, item.ry, item.rz, item.sx, item.sy, item.sz);
-    }
-  }
-
   function buildSceneDrawList() {
-    drawQueueOpaque.length = 0;
-    drawQueueTrans.length = 0;
+    S.beginFrame();
     const t = state.time;
 
-    // 1. Museum Architectural Room (Oak Parquet Floor, Ivory Gallery Walls, Framed Art)
-    queueDraw(MESH.box, 0, FLOOR_Y - 0.15, 0, 0, 0, 0, 26, 0.3, 22, [0.76, 0.65, 0.50, 1], [0.55, 0.08, 0, 1], false);
-    // Back gallery wall
-    queueDraw(MESH.box, 0, 3.8, -4.4, 0, 0, 0, 24, 12, 0.4, [0.92, 0.90, 0.85, 1], [0.85, 0.0, 0, 3], false);
-    // Baseboard trim
-    queueDraw(MESH.box, 0, FLOOR_Y + 0.14, -4.16, 0, 0, 0, 24, 0.28, 0.12, [0.35, 0.28, 0.22, 1], [0.6, 0, 0, 0], false);
-    // Side walls
-    queueDraw(MESH.box, -8.5, 3.8, 0, 0, 0, 0, 0.4, 12, 22, [0.90, 0.88, 0.83, 1], [0.88, 0.0, 0, 3], false);
-    queueDraw(MESH.box,  8.5, 3.8, 0, 0, 0, 0, 0.4, 12, 22, [0.90, 0.88, 0.83, 1], [0.88, 0.0, 0, 3], false);
+    // 1. Museum Architectural Hall (Oak Parquet Floor, Warm Cream Walls, Marble Columns, Art)
+    S.draw(S.meshes.box, 0, FLOOR_Y - 0.15, 0, 0, 0, 0, 28, 0.3, 24, [0.92, 0.84, 0.72, 1], [0.42, 0.16, 0, 0], { tex: S.tex.parquet, uvScale: [7, 6], cast: false });
+    S.draw(S.meshes.box, 0, 3.8, -4.4, 0, 0, 0, 24, 12, 0.4, [0.94, 0.92, 0.88, 1], [0.85, 0.02, 0, 0], { tex: S.tex.concrete, uvScale: [4, 2], cast: false });
+    S.draw(S.meshes.box, 0, FLOOR_Y + 0.14, -4.16, 0, 0, 0, 24, 0.28, 0.12, [0.30, 0.22, 0.16, 1], [0.45, 0.1, 0, 0], { tex: S.tex.wood, uvScale: [8, 1], cast: false });
+    S.draw(S.meshes.box, -8.5, 3.8, 0, 0, 0, 0, 0.4, 12, 22, [0.92, 0.90, 0.86, 1], [0.85, 0.02, 0, 0], { tex: S.tex.concrete, uvScale: [4, 2], cast: false });
+    S.draw(S.meshes.box,  8.5, 3.8, 0, 0, 0, 0, 0.4, 12, 22, [0.92, 0.90, 0.86, 1], [0.85, 0.02, 0, 0], { tex: S.tex.concrete, uvScale: [4, 2], cast: false });
+
+    // Classical Marble Gallery Pillars
+    [-5.8, 5.8].forEach(px => {
+      S.draw(S.meshes.chamfer, px, FLOOR_Y + 0.25, -3.5, 0, 0, 0, 0.72, 0.5, 0.72, [0.93, 0.91, 0.87, 1], [0.35, 0.15, 0, 0], { tex: S.tex.concrete });
+      S.draw(S.meshes.cylinder, px, FLOOR_Y + 3.4, -3.5, 0, 0, 0, 0.26, 6.0, 0.26, [0.95, 0.93, 0.89, 1], [0.32, 0.18, 0, 0], { tex: S.tex.concrete });
+      S.draw(S.meshes.chamfer, px, FLOOR_Y + 6.5, -3.5, 0, 0, 0, 0.74, 0.35, 0.74, [0.86, 0.70, 0.35, 1], [0.22, 0.78, 0, 0]);
+    });
 
     // Framed Modern Art on back wall (left & right of Sommelier)
-    [-3.6, 3.6].forEach(fx => {
-      queueDraw(MESH.box, fx, 2.75, -4.16, 0, 0, 0, 2.15, 2.55, 0.12, [0.22, 0.18, 0.14, 1], [0.45, 0.1, 0, 0], false);
-      queueDraw(MESH.box, fx, 2.75, -4.09, 0, 0, 0, 1.92, 2.32, 0.04, [1, 1, 1, 1], [0.75, 0.0, 0, 5], false);
+    [-3.6, 3.6].forEach((fx, idx) => {
+      S.draw(S.meshes.chamfer, fx, 2.75, -4.16, 0, 0, 0, 2.15, 2.55, 0.12, [0.22, 0.17, 0.13, 1], [0.42, 0.12, 0, 0], { tex: S.tex.wood, cast: false });
+      S.draw(S.meshes.box, fx, 2.75, -4.10, 0, 0, 0, 1.98, 2.38, 0.05, [0.84, 0.68, 0.35, 1], [0.24, 0.75, 0, 0], { cast: false });
+      S.draw(S.meshes.box, fx, 2.75, -4.06, 0, 0, 0, 1.84, 2.24, 0.03, idx ? [0.98, 0.95, 0.92, 1] : [0.90, 0.95, 0.99, 1], [0.70, 0.05, 0.04, 0], { tex: S.tex.painting, cast: false });
     });
 
-    // Brass Museum Stanchions
+    // Brass Museum Stanchions + Velvet Barrier Rope
     [-2.95, 2.95].forEach(sx => {
-      queueDraw(MESH.cylinder, sx, FLOOR_Y + 0.03, 1.9, 0, 0, 0, 0.24, 0.06, 0.24, [0.82, 0.66, 0.30, 1], [0.22, 0.4, 0, 0]);
-      queueDraw(MESH.cylinder, sx, FLOOR_Y + 0.65, 1.9, 0, 0, 0, 0.045, 1.24, 0.045, [0.84, 0.68, 0.32, 1], [0.2, 0.45, 0, 0]);
-      queueDraw(MESH.sphere,   sx, FLOOR_Y + 1.30, 1.9, 0, 0, 0, 0.08, 0.08, 0.08, [0.88, 0.72, 0.34, 1], [0.18, 0.5, 0, 0]);
+      S.draw(S.meshes.cylinder, sx, FLOOR_Y + 0.03, 1.9, 0, 0, 0, 0.24, 0.06, 0.24, [0.84, 0.68, 0.32, 1], [0.20, 0.82, 0, 0]);
+      S.draw(S.meshes.cylinder, sx, FLOOR_Y + 0.65, 1.9, 0, 0, 0, 0.045, 1.24, 0.045, [0.86, 0.70, 0.34, 1], [0.18, 0.85, 0, 0]);
+      S.draw(S.meshes.sphere,   sx, FLOOR_Y + 1.30, 1.9, 0, 0, 0, 0.08, 0.08, 0.08, [0.90, 0.74, 0.36, 1], [0.18, 0.85, 0, 0]);
     });
+    S.draw(S.meshes.cylinder, 0, FLOOR_Y + 1.05, 1.9, 0, 0, Math.PI/2, 0.032, 5.85, 0.032, [0.62, 0.10, 0.14, 1], [0.80, 0.05, 0, 0], { tex: S.tex.velvet });
 
-    // 2. Crimson Velvet Banquet Table
-    queueDraw(MESH.box, 0, -0.07, 0, 0, 0, 0, TABLE_W, 0.14, TABLE_D, [0.56, 0.11, 0.15, 1], [0.78, 0.18, 0, 2], true);
-    queueDraw(MESH.box, 0, -0.78, 0, 0, 0, 0, TABLE_W - 0.12, 1.32, TABLE_D - 0.12, [0.48, 0.09, 0.12, 1], [0.82, 0.15, 0, 2], true);
-    queueDraw(MESH.box, 0, -0.15, 0, 0, 0, 0, TABLE_W + 0.02, 0.035, TABLE_D + 0.02, [0.82, 0.66, 0.30, 1], [0.25, 0.4, 0, 0], false);
+    // 2. Crimson Velvet Banquet Table + Gold Bullion Trim + Crisp White Runner
+    S.draw(S.meshes.chamfer, 0, -0.07, 0, 0, 0, 0, TABLE_W, 0.14, TABLE_D, [0.68, 0.14, 0.18, 1], [0.76, 0.08, 0, 0], { tex: S.tex.velvet, uvScale: [3, 2] });
+    S.draw(S.meshes.box, 0, -0.78, 0, 0, 0, 0, TABLE_W - 0.12, 1.32, TABLE_D - 0.12, [0.56, 0.10, 0.14, 1], [0.82, 0.06, 0, 0], { tex: S.tex.velvet, uvScale: [3, 2] });
+    S.draw(S.meshes.chamfer, 0, -0.15, 0, 0, 0, 0, TABLE_W + 0.03, 0.04, TABLE_D + 0.03, [0.86, 0.70, 0.32, 1], [0.22, 0.80, 0, 0], { cast: false });
+    S.draw(S.meshes.box, 0, 0.002, 0, 0, 0, 0, TABLE_W * 0.76, 0.006, TABLE_D * 0.76, [0.97, 0.96, 0.93, 1], [0.65, 0.05, 0, 0], { cast: false });
 
     // 3. Expressive 3D Tuxedo Sommelier
     drawSommelier(t);
@@ -2745,23 +2255,23 @@
       const pend = state.pendulum;
       const bx = Math.sin(pend.angle) * pend.length;
       const by = pend.pivotY - Math.cos(pend.angle) * pend.length;
-      queueDraw(MESH.cylinder, bx * 0.5, (pend.pivotY + by) * 0.5, 0, 0, 0, pend.angle, 0.035, pend.length, 0.035, [0.32, 0.28, 0.24, 1], [0.35, 0.3, 0, 0]);
-      queueDraw(MESH.sphere, bx, by, 0, 0, 0, 0, 0.66, 0.66, 0.66, [0.84, 0.65, 0.26, 1], [0.16, 0.55, 0.04, 0]);
+      S.draw(S.meshes.cylinder, bx * 0.5, (pend.pivotY + by) * 0.5, 0, 0, 0, pend.angle, 0.035, pend.length, 0.035, [0.32, 0.28, 0.24, 1], [0.30, 0.75, 0, 0]);
+      S.draw(S.meshes.sphere, bx, by, 0, 0, 0, 0, 0.66, 0.66, 0.66, [0.88, 0.68, 0.28, 1], [0.15, 0.86, 0.05, 0]);
     }
 
     // 5. Projectiles
     for (const p of state.projectiles) {
       const rough = p.type === 'bowling' ? 0.12 : 0.48;
-      const fres = p.type === 'bowling' ? 0.45 : 0.12;
-      queueDraw(MESH.sphere, p.x, p.y, p.z, p.rx, 0, p.rz, p.r, p.r, p.r, [...p.color, 1], [rough, fres, 0, 0]);
+      const metal = p.type === 'bowling' ? 0.55 : 0.12;
+      S.draw(S.meshes.sphere, p.x, p.y, p.z, p.rx, 0, p.rz, p.r, p.r, p.r, [...p.color, 1], [rough, metal, 0, 0]);
     }
 
     // 6. Acoustic Shockwaves
     for (const sw of state.shockwaves) {
-      queueDraw(MESH.torus, sw.x, sw.y, sw.z, Math.PI * 0.5, 0, 0, sw.radius, sw.radius, sw.radius, [0.95, 0.80, 0.42, sw.alpha * 0.72], [0.2, 0.6, 0.4, 0], false);
+      S.draw(S.meshes.torus, sw.x, sw.y, sw.z, Math.PI * 0.5, 0, 0, sw.radius, sw.radius, sw.radius, [0.95, 0.80, 0.42, sw.alpha * 0.72], [0.2, 0.6, 0.4, 0], { cast: false });
     }
 
-    // 7. Crystal Champagne Glasses + Liquid (Quaternion-oriented, base offset by -COM_Y along local Y)
+    // 7. Crystal Champagne Glasses + Fizzy Champagne Liquid (Quaternion-oriented)
     for (const g of state.glasses) {
       if (g.broken || g.appearDelay > 0) continue;
       const sc = g.appearScale;
@@ -2773,21 +2283,21 @@
 
       if (g.hasLiquid) {
         const liqCol = g.gold ? [0.99, 0.76, 0.22, 0.90] : [0.97, 0.83, 0.42, 0.82];
-        queueDrawQuat(MESH.liquid, bx, by, bz, g.qx, g.qy, g.qz, g.qw, sc, sc, sc, liqCol, [0.16, 0.35, 0.08, 4], false);
+        S.drawQuat(LIQUID_MESH, bx, by, bz, g.qx, g.qy, g.qz, g.qw, sc, sc, sc, liqCol, [0.14, 0.38, 0.08, 4], { cast: false });
       }
 
-      const glassCol = g.gold ? [0.99, 0.88, 0.54, 0.24] : [0.90, 0.96, 1.0, 0.15];
-      queueDrawQuat(MESH.glass, bx, by, bz, g.qx, g.qy, g.qz, g.qw, sc, sc, sc, glassCol, [0.04, 0.95, 0.03, 0], true);
+      const glassCol = g.gold ? [0.99, 0.88, 0.54, 0.26] : [0.90, 0.96, 1.0, 0.16];
+      S.drawQuat(GLASS_MESH, bx, by, bz, g.qx, g.qy, g.qz, g.qw, sc, sc, sc, glassCol, [0.04, 0.95, 0.04, 0]);
     }
 
     // 8. Shards & Champagne Droplets
     for (const s of state.shards) {
       const fade = Math.min(1, s.life * 1.4);
       if (s.isLiquid) {
-        queueDraw(MESH.sphere, s.x, s.y, s.z, 0, 0, 0, s.scale, s.scale, s.scale, [0.96, 0.82, 0.40, 0.85 * fade], [0.15, 0.3, 0.05, 0], false);
+        S.draw(S.meshes.sphere, s.x, s.y, s.z, 0, 0, 0, s.scale, s.scale, s.scale, [0.96, 0.82, 0.40, 0.85 * fade], [0.15, 0.3, 0.05, 0], { cast: false });
       } else {
         const col = s.gold ? [0.98, 0.88, 0.56, 0.72 * fade] : [0.92, 0.97, 1.0, 0.68 * fade];
-        queueDraw(MESH.shard, s.x, s.y, s.z, s.rx, s.ry, s.rz, s.scale, s.scale, s.scale, col, [0.05, 0.95, 0.12, 0], false);
+        S.draw(SHARD_MESH, s.x, s.y, s.z, s.rx, s.ry, s.rz, s.scale, s.scale, s.scale, col, [0.05, 0.95, 0.12, 0], { cast: false });
       }
     }
   }
@@ -2804,26 +2314,31 @@
     const bowTilt = sm.bow * 0.24;
     const shiver = panic ? Math.sin(t * 36) * 0.025 : 0;
 
-    queueDraw(MESH.cylinder, -0.18, baseY + 0.65, baseZ, 0, 0, 0, 0.12, 1.3, 0.12, [0.11, 0.11, 0.13, 1], [0.7, 0.05, 0, 0]);
-    queueDraw(MESH.cylinder,  0.18, baseY + 0.65, baseZ, 0, 0, 0, 0.12, 1.3, 0.12, [0.11, 0.11, 0.13, 1], [0.7, 0.05, 0, 0]);
+    // Shoes & Trousers
+    S.draw(S.meshes.chamfer, -0.18, baseY + 0.06, baseZ + 0.06, 0,0,0, 0.16, 0.10, 0.28, [0.06, 0.06, 0.07, 1], [0.2, 0.5, 0, 0]);
+    S.draw(S.meshes.chamfer,  0.18, baseY + 0.06, baseZ + 0.06, 0,0,0, 0.16, 0.10, 0.28, [0.06, 0.06, 0.07, 1], [0.2, 0.5, 0, 0]);
+    S.draw(S.meshes.cylinder, -0.18, baseY + 0.65, baseZ, 0, 0, 0, 0.11, 1.24, 0.11, [0.10, 0.10, 0.12, 1], [0.7, 0.05, 0, 0]);
+    S.draw(S.meshes.cylinder,  0.18, baseY + 0.65, baseZ, 0, 0, 0, 0.11, 1.24, 0.11, [0.10, 0.10, 0.12, 1], [0.7, 0.05, 0, 0]);
 
+    // Tailored Tuxedo Torso, White Shirt Front & Crimson Bowtie
     const torsoY = baseY + 1.82;
-    queueDraw(MESH.box, shiver, torsoY, baseZ, bowTilt, 0, 0, 0.76, 1.08, 0.40, [0.10, 0.10, 0.12, 1], [0.65, 0.08, 0, 0]);
-    queueDraw(MESH.box, shiver, torsoY + 0.14, baseZ + 0.19, bowTilt, 0, 0, 0.26, 0.64, 0.06, [0.96, 0.95, 0.92, 1], [0.75, 0.05, 0, 0]);
-    queueDraw(MESH.box, shiver, torsoY + 0.44, baseZ + 0.23, bowTilt, 0, 0, 0.20, 0.09, 0.06, [0.68, 0.12, 0.16, 1], [0.55, 0.15, 0, 0]);
+    S.draw(S.meshes.chamfer, shiver, torsoY, baseZ, bowTilt, 0, 0, 0.76, 1.08, 0.40, [0.10, 0.10, 0.12, 1], [0.65, 0.08, 0, 0]);
+    S.draw(S.meshes.box, shiver, torsoY + 0.14, baseZ + 0.19, bowTilt, 0, 0, 0.26, 0.64, 0.06, [0.97, 0.96, 0.93, 1], [0.75, 0.05, 0, 0]);
+    S.draw(S.meshes.chamfer, shiver, torsoY + 0.44, baseZ + 0.23, bowTilt, 0, 0, 0.20, 0.09, 0.06, [0.70, 0.12, 0.16, 1], [0.5, 0.15, 0, 0]);
 
     const headY = torsoY + 0.86 + Math.sin(t * 2.2) * 0.015;
     const headZ = baseZ + bowTilt * 0.45;
     const headYaw = Math.sin(t * (panic ? 6 : 0.9)) * (panic ? 0.18 : 0.08);
-    queueDraw(MESH.sphere, shiver, headY, headZ, bowTilt * 0.5, headYaw, 0, 0.30, 0.33, 0.29, [0.95, 0.81, 0.70, 1], [0.62, 0.08, 0, 0]);
-    queueDraw(MESH.sphere, shiver, headY + 0.10, headZ - 0.04, 0, headYaw, 0, 0.31, 0.24, 0.30, [0.14, 0.12, 0.11, 1], [0.42, 0.18, 0, 0]);
+    S.draw(S.meshes.cylinder, shiver, headY - 0.30, headZ, 0, 0, 0, 0.10, 0.22, 0.10, [0.93, 0.79, 0.68, 1], [0.62, 0.05, 0, 0]);
+    S.draw(S.meshes.sphere, shiver, headY, headZ, bowTilt * 0.5, headYaw, 0, 0.29, 0.32, 0.28, [0.95, 0.81, 0.70, 1], [0.62, 0.08, 0, 0]);
+    S.draw(S.meshes.sphere, shiver, headY + 0.10, headZ - 0.04, 0, headYaw, 0, 0.30, 0.23, 0.29, [0.14, 0.12, 0.11, 1], [0.42, 0.18, 0, 0]);
     const eyeScale = (sm.flinch > 0.2 || panic) ? 0.052 : 0.036;
-    queueDraw(MESH.sphere, shiver - 0.10, headY + 0.03, headZ + 0.26, 0, 0, 0, eyeScale, eyeScale, 0.03, [0.08, 0.07, 0.07, 1], [0.15, 0.4, 0, 0], false);
-    queueDraw(MESH.sphere, shiver + 0.10, headY + 0.03, headZ + 0.26, 0, 0, 0, eyeScale, eyeScale, 0.03, [0.08, 0.07, 0.07, 1], [0.15, 0.4, 0, 0], false);
+    S.draw(S.meshes.sphere, shiver - 0.10, headY + 0.03, headZ + 0.26, 0, 0, 0, eyeScale, eyeScale, 0.03, [0.08, 0.07, 0.07, 1], [0.15, 0.4, 0, 0], { cast: false });
+    S.draw(S.meshes.sphere, shiver + 0.10, headY + 0.03, headZ + 0.26, 0, 0, 0, eyeScale, eyeScale, 0.03, [0.08, 0.07, 0.07, 1], [0.15, 0.4, 0, 0], { cast: false });
     const browAngle = mood === 0 ? 0.05 : (mood >= 2 && !enlightened ? 0.38 : -0.15);
-    queueDraw(MESH.box, shiver - 0.10, headY + 0.11, headZ + 0.27, 0, 0,  browAngle, 0.09, 0.022, 0.02, [0.14, 0.11, 0.09, 1], [0.7, 0, 0, 0], false);
-    queueDraw(MESH.box, shiver + 0.10, headY + 0.11, headZ + 0.27, 0, 0, -browAngle, 0.09, 0.022, 0.02, [0.14, 0.11, 0.09, 1], [0.7, 0, 0, 0], false);
-    queueDraw(MESH.box, shiver, headY - 0.07, headZ + 0.28, 0, 0, 0, 0.16, 0.035, 0.03, [0.14, 0.11, 0.09, 1], [0.6, 0, 0, 0], false);
+    S.draw(S.meshes.box, shiver - 0.10, headY + 0.11, headZ + 0.27, 0, 0,  browAngle, 0.09, 0.022, 0.02, [0.14, 0.11, 0.09, 1], [0.7, 0, 0, 0], { cast: false });
+    S.draw(S.meshes.box, shiver + 0.10, headY + 0.11, headZ + 0.27, 0, 0, -browAngle, 0.09, 0.022, 0.02, [0.14, 0.11, 0.09, 1], [0.7, 0, 0, 0], { cast: false });
+    S.draw(S.meshes.box, shiver, headY - 0.07, headZ + 0.28, 0, 0, 0, 0.16, 0.035, 0.03, [0.14, 0.11, 0.09, 1], [0.6, 0, 0, 0], { cast: false });
 
     const handsUp = sm.flinch > 0.15 || mood === 2 || mood === 3;
     const armPitch = enlightened ? -0.45 : (handsUp ? -2.35 : -0.65);
@@ -2832,44 +2347,27 @@
       const ax = shiver + side * (0.48 + armSpread * 0.2);
       const ay = torsoY + (handsUp ? 0.45 : 0.08);
       const az = baseZ + (handsUp ? 0.18 : 0.28);
-      queueDraw(MESH.cylinder, ax, ay, az, armPitch, 0, side * armSpread, 0.095, 0.72, 0.095, [0.10, 0.10, 0.12, 1], [0.65, 0.08, 0, 0]);
-      queueDraw(MESH.sphere, ax + side * 0.06, ay + (handsUp ? 0.34 : -0.15), az + (handsUp ? 0.08 : 0.25), 0, 0, 0, 0.09, 0.09, 0.09, [0.96, 0.95, 0.92, 1], [0.55, 0.08, 0, 0]);
+      S.draw(S.meshes.cylinder, ax, ay, az, armPitch, 0, side * armSpread, 0.095, 0.72, 0.095, [0.10, 0.10, 0.12, 1], [0.65, 0.08, 0, 0]);
+      S.draw(S.meshes.sphere, ax + side * 0.06, ay + (handsUp ? 0.34 : -0.15), az + (handsUp ? 0.08 : 0.25), 0, 0, 0, 0.09, 0.09, 0.09, [0.96, 0.95, 0.92, 1], [0.55, 0.08, 0, 0]);
     });
 
     if (!handsUp && !enlightened) {
-      queueDraw(MESH.cylinder, shiver + 0.52, torsoY - 0.04, baseZ + 0.56, 0, 0, 0, 0.36, 0.03, 0.36, [0.85, 0.87, 0.90, 1], [0.15, 0.65, 0, 0]);
+      S.draw(S.meshes.cylinder, shiver + 0.52, torsoY - 0.04, baseZ + 0.56, 0, 0, 0, 0.36, 0.03, 0.36, [0.88, 0.90, 0.93, 1], [0.12, 0.85, 0, 0]);
     }
 
     if (mood >= 1 && mood <= 3) {
       const dropY = headY + 0.22 - ((t * 1.4) % 0.45);
-      queueDraw(MESH.sphere, shiver + 0.34, dropY, headZ + 0.14, 0, 0, 0, 0.045, 0.075, 0.045, [0.42, 0.78, 0.98, 0.88], [0.1, 0.6, 0.1, 0], false);
+      S.draw(S.meshes.sphere, shiver + 0.34, dropY, headZ + 0.14, 0, 0, 0, 0.045, 0.075, 0.045, [0.42, 0.78, 0.98, 0.88], [0.1, 0.6, 0.1, 0], { cast: false });
     }
 
     if (enlightened) {
-      queueDraw(MESH.torus, 0, headY + 0.52, headZ, Math.PI * 0.5 + Math.sin(t * 2) * 0.1, t * 1.2, 0, 0.42, 0.42, 0.42, [0.98, 0.80, 0.32, 0.95], [0.15, 0.6, 0.45, 0], false);
+      S.draw(S.meshes.torus, 0, headY + 0.52, headZ, Math.PI * 0.5 + Math.sin(t * 2) * 0.1, t * 1.2, 0, 0.42, 0.42, 0.42, [0.98, 0.80, 0.32, 0.95], [0.15, 0.6, 0.45, 0], { cast: false });
     }
   }
 
   // =========================================================================
   // 13. MAIN RENDER LOOP
   // =========================================================================
-  const LIGHT_POS = [2.4, 8.8, 4.2];
-  const lightProj = M4.ortho(M4.create(), -5.5, 5.5, -4.5, 5.5, 1.0, 22.0);
-  const lightView = M4.lookAt(M4.create(), LIGHT_POS, [0, 0.6, -0.4], [0, 1, 0]);
-  M4.multiply(lightVP, lightProj, lightView);
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.floor(window.innerWidth * dpr);
-    const h = Math.floor(window.innerHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
   let lastFrame = performance.now();
 
   function render(now) {
@@ -2900,80 +2398,8 @@
     state.camPos[1] = state.camTarget[1] + Math.sin(state.camPitch) * state.camDist + shakeY;
     state.camPos[2] = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
 
-    const aspect = canvas.width / Math.max(1, canvas.height);
-    M4.perspective(projMat, 0.66, aspect, 0.2, 48.0);
-    M4.lookAt(viewMat, state.camPos, state.camTarget, [0, 1, 0]);
-    M4.multiply(vpMat, projMat, viewMat);
-
     buildSceneDrawList();
-
-    // --- PASS 1: Shadow Depth Map ---
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
-    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    gl.useProgram(shadowProg);
-    gl.uniformMatrix4fv(sLoc.uLightVP, false, lightVP);
-
-    const allShadowCasters = drawQueueOpaque.concat(drawQueueTrans);
-    for (const item of allShadowCasters) {
-      if (!item.castShadow) continue;
-      composeItem(item);
-      gl.uniformMatrix4fv(sLoc.uModel, false, modelMat);
-      gl.bindVertexArray(item.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
-
-    // --- PASS 2: Main Gallery Scene ---
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.87, 0.84, 0.79, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    gl.useProgram(mainProg);
-    gl.uniformMatrix4fv(mLoc.uVP, false, vpMat);
-    gl.uniformMatrix4fv(mLoc.uLightVP, false, lightVP);
-    gl.uniform3fv(mLoc.uCamPos, state.camPos);
-    gl.uniform3fv(mLoc.uLightPos, LIGHT_POS);
-    gl.uniform1f(mLoc.uTime, state.time);
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
-    gl.uniform1i(mLoc.uShadowMap, 0);
-
-    // 2a. Opaque objects
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    for (const item of drawQueueOpaque) {
-      composeItem(item);
-      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
-      gl.uniform4fv(mLoc.uColor, item.color);
-      gl.uniform4fv(mLoc.uMat, item.mat);
-      gl.bindVertexArray(item.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
-
-    // 2b. Transparent Crystal Glasses & Shards (back-to-front sorted)
-    drawQueueTrans.sort((a, b) => {
-      const da = (a.tx - state.camPos[0])**2 + (a.ty - state.camPos[1])**2 + (a.tz - state.camPos[2])**2;
-      const db = (b.tx - state.camPos[0])**2 + (b.ty - state.camPos[1])**2 + (b.tz - state.camPos[2])**2;
-      return db - da;
-    });
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    for (const item of drawQueueTrans) {
-      composeItem(item);
-      gl.uniformMatrix4fv(mLoc.uModel, false, modelMat);
-      gl.uniform4fv(mLoc.uColor, item.color);
-      gl.uniform4fv(mLoc.uMat, item.mat);
-      gl.bindVertexArray(item.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, item.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
-    gl.depthMask(true);
+    S.render(state.camPos, state.camTarget, 0.66, 0.2, 48.0, state.time, [0, 0.8, -0.2]);
   }
 
   // Boot the exhibition!

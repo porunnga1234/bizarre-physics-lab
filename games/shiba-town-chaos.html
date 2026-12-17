@@ -7,12 +7,11 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23291b14'/%3E%3Ccircle cx='16' cy='17' r='9' fill='%23d88c44'/%3E%3Cpolygon points='8,12 11,4 14,11' fill='%23c47430'/%3E%3Cpolygon points='24,12 21,4 18,11' fill='%23c47430'/%3E%3C/svg%3E" />
 <style>
   :root {
-    --panel: rgba(30, 21, 17, 0.84);
+    --panel: rgba(24, 16, 13, 0.84);
     --border: rgba(255, 214, 160, 0.24);
     --ivory: #faf4e8;
     --muted: rgba(250, 244, 232, 0.68);
     --sunset: #f2994a;
-    --crimson: #e0483e;
     --mint: #5ce09e;
   }
 
@@ -35,14 +34,18 @@
   .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
 
   .plaque {
-    pointer-events: auto; background: var(--panel); backdrop-filter: blur(12px);
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(14px);
     border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px;
-    max-width: 280px; box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+    max-width: 280px; box-shadow: 0 12px 28px rgba(0,0,0,0.34);
+  }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600;
+    letter-spacing: 0.06em; color: var(--ivory); text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 3px; padding: 2px 7px; margin-bottom: 5px; opacity: 0.86;
   }
   .plaque-meta { font-size: 10px; letter-spacing: 0.16em; color: var(--sunset); font-weight: 700; margin-bottom: 3px; }
   .plaque-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 14.5px; font-weight: 600; margin: 0 0 8px; }
 
-  /* Mischief Checklist */
   .missions { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
   .m-row { display: flex; align-items: center; gap: 6px; color: var(--muted); transition: color 0.2s; }
   .m-row.done { color: var(--mint); text-decoration: line-through; opacity: 0.85; }
@@ -51,7 +54,7 @@
   .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
   .stats-row { display: flex; gap: 8px; }
   .stat-card {
-    background: var(--panel); backdrop-filter: blur(12px);
+    background: var(--panel); backdrop-filter: blur(14px);
     border: 1px solid var(--border); border-radius: 6px;
     padding: 6px 12px; text-align: right; min-width: 86px;
   }
@@ -73,7 +76,7 @@
     z-index: 14; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
   }
   .toast {
-    background: rgba(26, 18, 14, 0.9); border: 1px solid var(--sunset); color: #fff5e6;
+    background: rgba(26, 18, 14, 0.92); border: 1px solid var(--sunset); color: #fff5e6;
     padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
     opacity: 0; transform: translateY(-8px); transition: all 0.28s ease; white-space: nowrap;
   }
@@ -82,7 +85,7 @@
   .hud-bottom { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .action-bar {
     pointer-events: auto; display: flex; gap: 8px; align-items: center;
-    background: var(--panel); backdrop-filter: blur(12px);
+    background: var(--panel); backdrop-filter: blur(14px);
     border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px;
     font-size: 11.5px; color: var(--ivory);
   }
@@ -92,10 +95,9 @@
     border-radius: 4px; padding: 2px 6px; margin-right: 4px; color: #ffd79e;
   }
 
-  /* Intro Overlay */
   .overlay {
     position: fixed; inset: 0; z-index: 30;
-    background: rgba(26, 17, 15, 0.86); backdrop-filter: blur(16px);
+    background: rgba(26, 17, 15, 0.84); backdrop-filter: blur(16px);
     display: flex; align-items: center; justify-content: center; padding: 20px;
     transition: opacity 0.4s ease, visibility 0.4s ease;
   }
@@ -130,10 +132,10 @@
     <div class="intro-tag">CASE 06 — FREE-ROAM 3D SANDBOX</div>
     <h1 class="intro-title">柴犬・夕暮れの商店街大暴走</h1>
     <p class="intro-desc">
-      夕焼けに染まるレトロな商店街を、柴犬になって自由に駆け回ろう！<br>
-      自販機に体当たりして缶をぶちまけたり、広場の巨大ドミノを崩したり、<br>
-      屋根の上に飛び乗ったり、ワンッと吠えて住民を驚かせたり。<br>
-      左上の「いたずらリスト」全達成を目指しても、ただ走り回ってもOK！
+      夕焼けと提灯が灯るレトロ商店街を、柴犬になって自由に駆け回ろう！<br>
+      自販機に体当たりして缶をぶちまけたり、広場の24連ドミノを崩したり、<br>
+      屋台や屋根に飛び乗ったり、ワンッと吠えて住民を驚かせたり。<br>
+      左上の「いたずらリスト」全達成を目指しても、ただ散歩してもOK！
     </p>
     <button class="play-btn" id="start-btn">商店街へ飛び出す</button>
   </div>
@@ -146,7 +148,7 @@
 <div class="hud">
   <div class="hud-top">
     <div class="plaque">
-      <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;letter-spacing:0.06em;color:#faf4e8;text-decoration:none;border:1px solid rgba(255,255,255,0.24);border-radius:3px;padding:2px 7px;margin-bottom:5px;opacity:0.86;">← 一覧へ</a>
+      <a class="back-link" href="../index.html">← 一覧へ</a>
       <div class="plaque-meta">CASE 06 • いたずらリスト</div>
       <h2 class="plaque-title">夕暮れの商店街大暴走</h2>
       <div class="missions" id="missions-list"></div>
@@ -185,13 +187,11 @@
   </div>
 </div>
 
+<script src="../assets/studio3d.js"></script>
 <script>
 (() => {
   'use strict';
 
-  // =========================================================================
-  // 1. PERSISTENT SAVE & MISCHIEF MISSIONS
-  // =========================================================================
   const SAVE_KEY = 'shiba_town_chaos_v1';
   function loadSave() {
     try { const r = localStorage.getItem(SAVE_KEY); if (r) return JSON.parse(r); } catch (_) {}
@@ -209,9 +209,6 @@
     { id: 'score',  text: 'いたずらスコア 5,000pt 達成', target: 5000, cur: 0 },
   ];
 
-  // =========================================================================
-  // 2. PROCEDURAL WEB AUDIO (BARK, CAN CLINK, WOOD CRATE, FOOTSTEP, DASH)
-  // =========================================================================
   class TownAudio {
     constructor() { this.ctx = null; this.enabled = true; this.master = null; this.lastHit = 0; }
     init() {
@@ -225,13 +222,9 @@
       if (!this.enabled || !this.ctx) return;
       const now = this.ctx.currentTime;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(340, now);
-      o.frequency.exponentialRampToValueAtTime(580, now + 0.04);
-      o.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(340, now); o.frequency.exponentialRampToValueAtTime(590, now + 0.04); o.frequency.exponentialRampToValueAtTime(210, now + 0.16);
       f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 2.2;
-      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.45, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.45, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       o.connect(f); f.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.2);
     }
     jump() {
@@ -268,144 +261,19 @@
   }
   const audio = new TownAudio();
 
-  // =========================================================================
-  // 3. WEBGL2 SUNSET JAPANESE TOWN RENDERER WITH PCF SHADOWS
-  // =========================================================================
   const canvas = document.getElementById('gl-canvas');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-  if (!gl) { document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>'; return; }
+  const S = new Studio3D(canvas, {
+    skyTop: [0.22, 0.24, 0.46],
+    skyHorizon: [0.95, 0.56, 0.36],
+    groundColor: [0.28, 0.22, 0.20],
+    sunDir: [0.55, 0.32, -0.75],
+    sunColor: [1.0, 0.78, 0.46],
+    fogColor: [0.86, 0.52, 0.38],
+    fogStart: 28,
+    fogEnd: 78,
+    shadowExtent: 20,
+  });
 
-  const M4 = {
-    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
-    multiply(o,a,b){for(let i=0;i<4;i++){const b0=b[i*4],b1=b[i*4+1],b2=b[i*4+2],b3=b[i*4+3];o[i*4]=b0*a[0]+b1*a[4]+b2*a[8]+b3*a[12];o[i*4+1]=b0*a[1]+b1*a[5]+b2*a[9]+b3*a[13];o[i*4+2]=b0*a[2]+b1*a[6]+b2*a[10]+b3*a[14];o[i*4+3]=b0*a[3]+b1*a[7]+b2*a[11]+b3*a[15];}return o;},
-    perspective(o,fovy,asp,n,f){const s=1/Math.tan(fovy/2),nf=1/(n-f);o.fill(0);o[0]=s/asp;o[5]=s;o[10]=(f+n)*nf;o[11]=-1;o[14]=2*f*n*nf;return o;},
-    ortho(o,l,r,b,t,n,f){const lr=1/(l-r),bt=1/(b-t),nf=1/(n-f);o.fill(0);o[0]=-2*lr;o[5]=-2*bt;o[10]=2*nf;o[12]=(l+r)*lr;o[13]=(t+b)*bt;o[14]=(f+n)*nf;o[15]=1;return o;},
-    lookAt(o,e,t,u){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;return o;},
-    compose(o,tx,ty,tz,rx,ry,rz,sx,sy,sz){const cx=Math.cos(rx),sxr=Math.sin(rx),cy=Math.cos(ry),syr=Math.sin(ry),cz=Math.cos(rz),szr=Math.sin(rz);o[0]=(cy*cz+syr*sxr*szr)*sx;o[1]=(cx*szr)*sx;o[2]=(-syr*cz+cy*sxr*szr)*sx;o[3]=0;o[4]=(-cy*szr+syr*sxr*cz)*sy;o[5]=(cx*cz)*sy;o[6]=(syr*szr+cy*sxr*cz)*sy;o[7]=0;o[8]=(syr*cx)*sz;o[9]=(-sxr)*sz;o[10]=(cy*cx)*sz;o[11]=0;o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;return o;}
-  };
-
-  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
-  function mkProg(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; }
-
-  const shadowProg = mkProg(
-    `#version 300 es
-    layout(location=0) in vec3 aPos; uniform mat4 uLightVP, uModel;
-    void main() { gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }`,
-    `#version 300 es
-    precision highp float; void main() {}`
-  );
-
-  const mainProg = mkProg(
-    `#version 300 es
-    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm; layout(location=2) in vec2 aUV;
-    uniform mat4 uVP, uLightVP, uModel;
-    out vec3 vWP, vN; out vec2 vUV; out vec4 vLP;
-    void main() {
-      vec4 wp = uModel * vec4(aPos, 1.0);
-      vWP = wp.xyz; vN = normalize(mat3(uModel) * aNorm); vUV = aUV; vLP = uLightVP * wp;
-      gl_Position = uVP * wp;
-    }`,
-    `#version 300 es
-    precision highp float;
-    in vec3 vWP, vN; in vec2 vUV; in vec4 vLP;
-    uniform sampler2D uShadowMap;
-    uniform vec3 uCamPos, uLightPos;
-    uniform vec4 uColor, uMat; // x: rough, y: spec, z: emis, w: pat
-    out vec4 fragColor;
-
-    float calcShadow(vec4 lp, vec3 N, vec3 L) {
-      vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
-      if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 0.0;
-      float bias = max(0.0024 * (1.0 - dot(N, L)), 0.0008);
-      float sh = 0.0; vec2 t = 1.0 / vec2(1024.0);
-      for (int x=-1; x<=1; x++) for (int y=-1; y<=1; y++)
-        sh += (p.z - bias > texture(uShadowMap, p.xy + vec2(x,y)*t*1.4).r) ? 1.0 : 0.0;
-      return sh / 9.0;
-    }
-
-    void main() {
-      vec3 N = normalize(vN), V = normalize(uCamPos - vWP), L = normalize(uLightPos - vWP), H = normalize(L + V);
-      vec3 base = uColor.rgb;
-      int pat = int(uMat.w + 0.5);
-
-      if (pat == 1) {
-        // Japanese shopping street asphalt + sidewalks + crosswalk stripes!
-        float inRoad = step(abs(vWP.x), 5.2);
-        vec3 road = vec3(0.28, 0.27, 0.29) * (0.95 + 0.05 * sin(vWP.x * 16.0) * sin(vWP.z * 16.0));
-        // Dashed center line
-        float centerLine = step(abs(vWP.x), 0.14) * step(0.45, fract(vWP.z * 0.22));
-        // Crosswalk around z = 0
-        float crossWalk = step(abs(vWP.z), 2.1) * step(abs(vWP.x), 4.6) * step(0.48, fract(vWP.x * 0.85));
-        road = mix(road, vec3(0.92, 0.88, 0.78), max(centerLine * 0.8, crossWalk * 0.85));
-        // Sidewalk stone tiles
-        vec2 tile = fract(vWP.xz * 0.75);
-        float seam = smoothstep(0.02, 0.04, tile.x) * smoothstep(0.02, 0.04, tile.y);
-        vec3 walk = vec3(0.68, 0.63, 0.58) * (0.88 + 0.12 * seam);
-        base = mix(walk, road, inRoad);
-      } else if (pat == 2) {
-        // Storefront wooden siding + warm lit window band
-        float win = step(0.2, vUV.x) * step(vUV.x, 0.8) * step(0.25, vUV.y) * step(vUV.y, 0.55);
-        base = mix(base, vec3(1.0, 0.82, 0.48), win * 0.85);
-      }
-
-      float ndl = max(dot(N, L), 0.0);
-      float sh = calcShadow(vLP, N, L);
-      float lit = 1.0 - sh * 0.52;
-      // Golden-hour warm sunset lighting + twilight indigo sky fill!
-      vec3 hemi = mix(vec3(0.32, 0.24, 0.26), vec3(0.88, 0.58, 0.48), N.y * 0.5 + 0.5) * 0.62;
-      float spec = pow(max(dot(N, H), 0.0), mix(120.0, 12.0, uMat.x)) * uMat.y * lit;
-      vec3 col = base * (hemi + vec3(1.0, 0.72, 0.44) * ndl * 1.05 * lit) + vec3(1.0, 0.86, 0.65) * spec + base * uMat.z;
-
-      // Sunset horizon atmospheric fog
-      float dist = length(uCamPos - vWP);
-      vec3 sunsetFog = vec3(0.84, 0.52, 0.40);
-      col = mix(col, sunsetFog, clamp((dist - 22.0) / 56.0, 0.0, 0.72));
-      col = col / (col + vec3(0.82)) * 1.46;
-      fragColor = vec4(col, uColor.a);
-    }`
-  );
-
-  // Shadow FBO
-  const SHADOW_SIZE = 1024;
-  const shadowTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const shadowFBO = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
-  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  const sLoc = { uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'), uModel: gl.getUniformLocation(shadowProg, 'uModel') };
-  const mLoc = {
-    uVP: gl.getUniformLocation(mainProg, 'uVP'), uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
-    uModel: gl.getUniformLocation(mainProg, 'uModel'), uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
-    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'), uLightPos: gl.getUniformLocation(mainProg, 'uLightPos'),
-    uColor: gl.getUniformLocation(mainProg, 'uColor'), uMat: gl.getUniformLocation(mainProg, 'uMat'),
-  };
-
-  function upload(p, n, u, i) {
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    [[0,p,3],[1,n,3],[2,u,2]].forEach(([l,a,s])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0);});
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW);
-    gl.bindVertexArray(null); return { vao, count: i.length };
-  }
-  function mkBox() {
-    const h=0.5, f=[{n:[0,0,1],v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]]},{n:[0,0,-1],v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]]},{n:[0,1,0],v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]]},{n:[0,-1,0],v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]]},{n:[1,0,0],v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]]},{n:[-1,0,0],v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]]}];
-    const p=[],n=[],u=[],i=[]; f.forEach((fc,fi)=>{fc.v.forEach((pt,pi)=>{p.push(...pt);n.push(...fc.n);u.push(pi===1||pi===2?1:0,pi>=2?1:0);}); const o=fi*4; i.push(o,o+1,o+2,o,o+2,o+3);}); return upload(p,n,u,i);
-  }
-  function mkSphere(s=16,r=12){const p=[],n=[],u=[],i=[];for(let y=0;y<=r;y++){const ph=y/r*Math.PI;for(let x=0;x<=s;x++){const th=x/s*Math.PI*2,nx=Math.sin(ph)*Math.cos(th),ny=Math.cos(ph),nz=Math.sin(ph)*Math.sin(th);p.push(nx,ny,nz);n.push(nx,ny,nz);u.push(x/s,y/r);}}for(let y=0;y<r;y++)for(let x=0;x<s;x++){const a=y*(s+1)+x,b=a+s+1;i.push(a,a+1,b,b,a+1,b+1);}return upload(p,n,u,i);}
-  function mkCone(s=16){const p=[0,0.5,0],n=[0,1,0],u=[0.5,1],i=[];for(let k=0;k<=s;k++){const a=k/s*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);p.push(ca*0.5,-0.5,sa*0.5);n.push(ca*0.85,0.5,sa*0.85);u.push(k/s,0);}for(let k=1;k<=s;k++)i.push(0,k,k+1);return upload(p,n,u,i);}
-  function mkTorus(R=1,r=0.06,s=28,ts=10){const p=[],n=[],u=[],i=[];for(let j=0;j<=s;j++){const a=j/s*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);for(let k=0;k<=ts;k++){const b=k/ts*Math.PI*2,cb=Math.cos(b),sb=Math.sin(b),rr=R+r*cb;p.push(rr*ca,r*sb,rr*sa);n.push(cb*ca,sb,cb*sa);u.push(j/s,k/ts);}}for(let j=0;j<s;j++)for(let k=0;k<ts;k++){const a=j*(ts+1)+k,b=a+ts+1;i.push(a,b,a+1,a+1,b,b+1);}return upload(p,n,u,i);}
-
-  const MESH = { box: mkBox(), sphere: mkSphere(), cone: mkCone(), torus: mkTorus() };
-
-  // =========================================================================
-  // 4. WORLD, SHIBA PLAYER (GAME FEEL!), PROPS & STEERING NPCS
-  // =========================================================================
   const keys = {};
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
@@ -421,53 +289,45 @@
     score: 0,
     combo: 1.0,
     comboTimer: 0,
-    hitStop: 0,     // Game feel: brief impact freeze!
-    trauma: 0,      // Game feel: trauma^2 smooth shake!
-    jumpBuffer: 0,  // Game feel: 0.12s jump input buffer!
-    coyoteTimer: 0, // Game feel: 0.12s coyote time!
-
-    // Shiba Inu player state
-    dog: {
-      x: 0, y: 0.45, z: 6.0,
-      vx: 0, vy: 0, vz: 0,
-      yaw: Math.PI,
-      grounded: true,
-      dashTimer: 0,
-      dashCD: 0,
-      squashY: 1.0, // Squash & stretch!
-      runCycle: 0,
-    },
-
+    hitStop: 0,
+    trauma: 0,
+    jumpBuffer: 0,
+    coyoteTimer: 0,
+    dog: { x: 0, y: 0.45, z: 7.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, grounded: true, dashTimer: 0, dashCD: 0, squashY: 1.0, runCycle: 0 },
     camYaw: 0,
-    camPitch: 0.34,
-    camDist: 8.5,
-
-    buildings: [], // Static AABBs you can collide with or jump onto!
-    vendings: [],  // Vending machines that spew cans!
-    props: [],     // Dynamic physics props (crates, cones, dominoes, cans)
-    npcs: [],      // Steering-behavior townsfolk!
+    camPitch: 0.32,
+    camDist: 8.2,
+    buildings: [],
+    vendings: [],
+    props: [],
+    npcs: [],
     barkRings: [],
     sparks: [],
+    petals: [],
+    sakuras: [
+      { x: -6.8, z: 0.4 }, { x: 6.8, z: -9.8 }, { x: -7.2, z: -14.5 }, { x: 7.2, z: 12.8 }
+    ],
   };
+
+  for (let i = 0; i < 45; i++) {
+    state.petals.push({
+      x: (Math.random()-0.5)*22, y: 1 + Math.random()*7, z: (Math.random()-0.5)*28,
+      ph: Math.random()*6, spd: 0.6 + Math.random()*0.7
+    });
+  }
 
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
   function showToast(txt) {
-    toastEl.textContent = txt;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    toastEl.textContent = txt; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
   }
 
   function addScore(pts, missionKey = null, inc = 1) {
     state.combo = Math.min(8.0, state.combo + 0.25);
     state.comboTimer = 3.2;
-    const total = Math.round(pts * state.combo);
-    state.score += total;
-    if (state.score > save.bestScore) {
-      save.bestScore = state.score;
-      persist();
-    }
+    state.score += Math.round(pts * state.combo);
+    if (state.score > save.bestScore) { save.bestScore = state.score; persist(); }
     if (missionKey) progressMission(missionKey, inc);
     progressMission('score', 0, state.score);
     updateHud();
@@ -478,18 +338,13 @@
     if (!m || save.done[id]) return;
     m.cur = setVal !== null ? setVal : m.cur + inc;
     if (m.cur >= m.target) {
-      m.cur = m.target;
-      save.done[id] = true;
-      persist();
-      audio.missionClear();
-      showToast(`いたずら達成！：${m.text}`);
-      renderMissions();
+      m.cur = m.target; save.done[id] = true; persist();
+      audio.missionClear(); showToast(`いたずら達成！：${m.text}`); renderMissions();
     }
   }
 
   function renderMissions() {
-    const el = document.getElementById('missions-list');
-    el.innerHTML = '';
+    const el = document.getElementById('missions-list'); el.innerHTML = '';
     MISSIONS.forEach(m => {
       const done = !!save.done[m.id];
       const row = document.createElement('div');
@@ -506,168 +361,125 @@
   }
 
   function buildTown() {
-    state.buildings = [];
-    state.vendings = [];
-    state.props = [];
-    state.npcs = [];
-    state.barkRings = [];
-    state.sparks = [];
+    state.buildings = [
+      { x: -10.5, z: -12, w: 6.5, h: 5.2, d: 6.5, col: [0.92, 0.85, 0.76], roofCol: [0.24, 0.24, 0.28] },
+      { x: -10.5, z:  -2, w: 6.5, h: 4.5, d: 6.5, col: [0.80, 0.86, 0.82], roofCol: [0.22, 0.28, 0.30] },
+      { x: -10.5, z:   8, w: 6.5, h: 5.5, d: 6.5, col: [0.94, 0.82, 0.74], roofCol: [0.28, 0.22, 0.22] },
+      { x:  10.5, z: -12, w: 6.5, h: 4.8, d: 6.5, col: [0.90, 0.86, 0.78], roofCol: [0.24, 0.24, 0.28] },
+      { x:  10.5, z:  -2, w: 6.5, h: 5.4, d: 6.5, col: [0.86, 0.78, 0.72], roofCol: [0.26, 0.22, 0.24] },
+      { x:  10.5, z:   8, w: 6.5, h: 4.3, d: 6.5, col: [0.92, 0.84, 0.74], roofCol: [0.22, 0.24, 0.28] },
+      { x: -6.4, z: 3.2, w: 2.3, h: 1.15, d: 1.4, col: [0.78, 0.54, 0.30], isClimbable: true },
+      { x:  6.4, z: 3.5, w: 2.3, h: 1.15, d: 1.4, col: [0.78, 0.54, 0.30], isClimbable: true },
+    ];
+    state.vendings = [
+      { x: -6.5, z: -6.2, w: 1.3, h: 2.15, d: 1.0, col: [0.86, 0.22, 0.18], cd: 0, shake: 0 },
+      { x: -6.5, z: -4.6, w: 1.3, h: 2.15, d: 1.0, col: [0.94, 0.94, 0.92], cd: 0, shake: 0 },
+      { x:  6.5, z: -6.0, w: 1.3, h: 2.15, d: 1.0, col: [0.18, 0.48, 0.82], cd: 0, shake: 0 },
+      { x:  6.5, z:  9.0, w: 1.3, h: 2.15, d: 1.0, col: [0.86, 0.22, 0.18], cd: 0, shake: 0 },
+    ];
+    state.props = []; state.npcs = []; state.barkRings = []; state.sparks = [];
     state.score = 0; state.combo = 1.0;
-
-    // Reset Shiba
     state.dog = { x: 0, y: 0.45, z: 7.5, vx: 0, vy: 0, vz: 0, yaw: Math.PI, grounded: true, dashTimer: 0, dashCD: 0, squashY: 1.0, runCycle: 0 };
 
-    // Japanese Retro Storefronts lining both sides of the street
-    const shops = [
-      { x: -10.5, z: -12, w: 6.5, h: 5.2, d: 6.5, col: [0.64, 0.48, 0.36] },
-      { x: -10.5, z:  -2, w: 6.5, h: 4.4, d: 6.5, col: [0.56, 0.62, 0.58] },
-      { x: -10.5, z:   8, w: 6.5, h: 5.6, d: 6.5, col: [0.72, 0.56, 0.44] },
-      { x:  10.5, z: -12, w: 6.5, h: 4.8, d: 6.5, col: [0.66, 0.58, 0.50] },
-      { x:  10.5, z:  -2, w: 6.5, h: 5.4, d: 6.5, col: [0.58, 0.44, 0.38] },
-      { x:  10.5, z:   8, w: 6.5, h: 4.2, d: 6.5, col: [0.68, 0.52, 0.42] },
-      // Jumpable low wooden stall (屋台) & park bench!
-      { x: -6.4, z: 3.2, w: 2.2, h: 1.15, d: 1.3, col: [0.74, 0.46, 0.24], isClimbable: true },
-      { x:  6.4, z: 3.5, w: 2.2, h: 1.15, d: 1.3, col: [0.74, 0.46, 0.24], isClimbable: true },
-    ];
-    state.buildings = shops;
-
-    // 4 Colorful Japanese Vending Machines (hit them to spew rolling cans!)
-    const vends = [
-      { x: -6.5, z: -6.2, w: 1.3, h: 2.1, d: 1.0, col: [0.84, 0.22, 0.20], cd: 0, shake: 0 },
-      { x: -6.5, z: -4.6, w: 1.3, h: 2.1, d: 1.0, col: [0.94, 0.93, 0.90], cd: 0, shake: 0 },
-      { x:  6.5, z: -6.0, w: 1.3, h: 2.1, d: 1.0, col: [0.22, 0.48, 0.78], cd: 0, shake: 0 },
-      { x:  6.5, z:  9.0, w: 1.3, h: 2.1, d: 1.0, col: [0.84, 0.22, 0.20], cd: 0, shake: 0 },
-    ];
-    state.vendings = vends;
-
-    // Giant 24-piece Winding Domino Snake in the center street plaza!
     for (let i = 0; i < 24; i++) {
       const t = i / 23;
-      const x = Math.sin(t * Math.PI * 2.2) * 2.6;
-      const z = -11.5 + t * 13.5;
+      const x = Math.sin(t * Math.PI * 2.2) * 2.6, z = -11.5 + t * 13.5;
       state.props.push({
-        kind: 'domino', mesh: MESH.box,
-        x, y: 0.65, z, vx: 0, vy: 0, vz: 0,
-        rx: 0, ry: Math.cos(t * Math.PI * 2.2) * 0.45, rz: 0, avx: 0, avz: 0,
-        sx: 0.58, sy: 1.3, sz: 0.16, r: 0.42,
-        col: i % 2 === 0 ? [0.96, 0.92, 0.82] : [0.90, 0.36, 0.26],
-        hit: false,
+        kind: 'domino', mesh: S.meshes.chamfer,
+        x, y: 0.65, z, vx: 0, vy: 0, vz: 0, rx: 0, ry: Math.cos(t*Math.PI*2.2)*0.45, rz: 0, avx: 0, avz: 0,
+        sx: 0.58, sy: 1.3, sz: 0.18, r: 0.42,
+        col: i % 2 === 0 ? [0.96, 0.92, 0.84] : [0.88, 0.34, 0.26], hit: false,
       });
     }
-
-    // Stacked Vegetable Crates & Traffic Cones along sidewalks
     for (let i = 0; i < 10; i++) {
-      const side = i % 2 === 0 ? -5.8 : 5.8;
-      const z = -10 + Math.floor(i / 2) * 4.5;
+      const side = i % 2 === 0 ? -5.8 : 5.8, z = -10 + Math.floor(i / 2) * 4.5;
       state.props.push({
-        kind: 'cone', mesh: MESH.cone,
+        kind: 'cone', mesh: S.meshes.cone,
         x: side, y: 0.42, z, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, avx: 0, avz: 0,
-        sx: 0.56, sy: 0.84, sz: 0.56, r: 0.36,
-        col: [0.96, 0.42, 0.12], hit: false,
+        sx: 0.58, sy: 0.84, sz: 0.58, r: 0.36, col: [0.98, 0.44, 0.12], hit: false,
       });
     }
-    // Stacks of wooden crates
     [[-6.2, 6.2], [6.2, -2.5], [6.2, 6.2]].forEach(([cx, cz]) => {
-      for (let layer = 0; layer < 2; layer++) {
+      for (let l = 0; l < 2; l++) {
         state.props.push({
-          kind: 'crate', mesh: MESH.box,
-          x: cx + (Math.random()-0.5)*0.2, y: 0.42 + layer * 0.82, z: cz,
+          kind: 'crate', mesh: S.meshes.chamfer, tex: S.tex.wood,
+          x: cx + (Math.random()-0.5)*0.2, y: 0.42 + l*0.82, z: cz,
           vx: 0, vy: 0, vz: 0, rx: 0, ry: 0.1, rz: 0, avx: 0, avz: 0,
-          sx: 0.82, sy: 0.82, sz: 0.82, r: 0.5,
-          col: [0.76, 0.54, 0.32], hit: false,
+          sx: 0.82, sy: 0.82, sz: 0.82, r: 0.5, col: [0.95, 0.88, 0.78], hit: false,
         });
       }
     });
-
-    // 7 Steering-Behavior Townsfolk NPCs!
-    const shirtCols = [[0.22,0.34,0.52],[0.68,0.28,0.26],[0.26,0.48,0.36],[0.45,0.36,0.54]];
+    const shirtCols = [[0.22,0.34,0.54],[0.70,0.28,0.26],[0.24,0.48,0.36],[0.45,0.36,0.56]];
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
       state.npcs.push({
-        x: Math.cos(a) * 4.2, z: -2 + Math.sin(a) * 8.5,
-        vx: 0, vz: 0, yaw: 0,
-        goalX: (Math.random()-0.5)*10, goalZ: -10 + Math.random()*18,
-        panicTimer: 0, jump: 0, col: shirtCols[i % shirtCols.length],
-        scaredCounted: false,
+        x: Math.cos(a)*4.2, z: -2 + Math.sin(a)*8.5, vx: 0, vz: 0, yaw: 0,
+        goalX: (Math.random()-0.5)*9, goalZ: -10 + Math.random()*18,
+        panicTimer: 0, jump: 0, col: shirtCols[i % shirtCols.length], scaredCounted: false,
       });
     }
-
-    renderMissions();
-    updateHud();
+    renderMissions(); updateHud();
   }
 
   function spawnCanFromVending(v) {
     const side = v.x < 0 ? 1 : -1;
-    const cols = [[0.88,0.22,0.20],[0.20,0.55,0.88],[0.26,0.72,0.42],[0.95,0.75,0.20]];
+    const cols = [[0.90,0.20,0.18],[0.18,0.54,0.90],[0.22,0.74,0.44],[0.96,0.76,0.18]];
     for (let k = 0; k < 2; k++) {
       state.props.push({
-        kind: 'can', mesh: MESH.box,
-        x: v.x + side * 0.9, y: 0.9 + k * 0.3, z: v.z + (Math.random()-0.5)*0.5,
-        vx: side * (3.5 + Math.random()*3.0), vy: 2.8 + Math.random()*2.0, vz: (Math.random()-0.5)*3.0,
+        kind: 'can', mesh: S.meshes.cylinder,
+        x: v.x + side*0.9, y: 0.9 + k*0.3, z: v.z + (Math.random()-0.5)*0.5,
+        vx: side*(3.5 + Math.random()*3), vy: 2.8 + Math.random()*2, vz: (Math.random()-0.5)*3,
         rx: Math.random()*3, ry: 0, rz: Math.random()*3, avx: 8, avz: 8,
-        sx: 0.22, sy: 0.38, sz: 0.22, r: 0.2,
+        sx: 0.13, sy: 0.36, sz: 0.13, r: 0.2,
         col: cols[Math.floor(Math.random()*cols.length)], hit: true,
       });
     }
-    audio.hit('can');
-    addScore(180, 'cans', 2);
+    audio.hit('can'); addScore(180, 'cans', 2);
   }
 
   function doDash() {
     if (!state.started || state.dog.dashCD > 0) return;
     const d = state.dog;
-    d.dashTimer = 0.22;
-    d.dashCD = 0.55;
-    d.vx = Math.sin(d.yaw) * 16.5;
-    d.vz = Math.cos(d.yaw) * 16.5;
-    d.squashY = 0.72; // Stretch horizontally / squash vertically on turbo dash!
-    audio.jump();
+    d.dashTimer = 0.22; d.dashCD = 0.55;
+    d.vx = Math.sin(d.yaw) * 16.5; d.vz = Math.cos(d.yaw) * 16.5;
+    d.squashY = 0.72; audio.jump();
   }
 
   function doBark() {
     if (!state.started) return;
-    audio.init();
-    audio.bark();
-    const d = state.dog;
-    d.squashY = 1.28;
+    audio.init(); audio.bark();
+    const d = state.dog; d.squashY = 1.28;
     state.trauma = Math.min(1, state.trauma + 0.28);
     state.barkRings.push({ x: d.x, y: d.y + 0.35, z: d.z, r: 0.4, a: 1.0 });
-
-    // Launch nearby props & startle NPCs!
     for (const p of state.props) {
-      const dx = p.x - d.x, dz = p.z - d.z;
-      const dist = Math.hypot(dx, dz);
+      const dx = p.x - d.x, dz = p.z - d.z, dist = Math.hypot(dx, dz);
       if (dist < 4.6 && dist > 0.01) {
         const k = (1 - dist / 4.6) * 11.0;
-        p.vx += (dx / dist) * k; p.vy += 3.5 + k * 0.35; p.vz += (dz / dist) * k;
+        p.vx += (dx/dist)*k; p.vy += 3.5 + k*0.35; p.vz += (dz/dist)*k;
         p.avx += (Math.random()-0.5)*14; p.avz += (Math.random()-0.5)*14;
-        if (!p.hit) {
-          p.hit = true;
-          audio.hit(p.kind);
-          addScore(p.kind === 'domino' ? 120 : 150, p.kind === 'domino' ? 'domino' : (p.kind === 'cone' ? 'cones' : null), 1);
-        }
+        if (!p.hit) { p.hit = true; audio.hit(p.kind); addScore(140, p.kind==='domino'?'domino':(p.kind==='cone'?'cones':null), 1); }
       }
     }
     for (const n of state.npcs) {
-      const dist = Math.hypot(n.x - d.x, n.z - d.z);
-      if (dist < 6.0) {
+      if (Math.hypot(n.x - d.x, n.z - d.z) < 6.0) {
         n.panicTimer = 3.5; n.jump = 1.0;
-        if (!n.scaredCounted) { n.scaredCounted = true; addScore(350, 'bark', 1); }
-        else addScore(120);
+        if (!n.scaredCounted) { n.scaredCounted = true; addScore(350, 'bark', 1); } else addScore(120);
       }
     }
   }
 
   function spawnSparks(x, y, z, n = 6) {
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      state.sparks.push({ x, y, z, vx: Math.cos(a)*4.5, vy: 2.5 + Math.random()*3, vz: Math.sin(a)*4.5, life: 0.45 });
+      const a = Math.random()*Math.PI*2;
+      state.sparks.push({ x, y, z, vx: Math.cos(a)*4.5, vy: 2.5+Math.random()*3, vz: Math.sin(a)*4.5, life: 0.45 });
     }
   }
 
-  // Fixed 60Hz Physics Step (from gamedev-cheatsheet.com!)
   function stepFixed(dt) {
-    // Sparks & bark rings keep moving during Hit Stop!
+    for (const pt of state.petals) {
+      pt.y -= dt * pt.spd; pt.x += Math.sin(state.time*2 + pt.ph) * dt * 0.45;
+      if (pt.y < 0.05) { pt.y = 7.5; pt.x = (Math.random()-0.5)*22; }
+    }
     for (let i = state.barkRings.length - 1; i >= 0; i--) {
       state.barkRings[i].r += dt * 13; state.barkRings[i].a -= dt * 2.6;
       if (state.barkRings[i].a <= 0) state.barkRings.splice(i, 1);
@@ -677,7 +489,6 @@
       s.x += s.vx*dt; s.y += s.vy*dt; s.z += s.vz*dt;
       if (s.life <= 0) state.sparks.splice(i, 1);
     }
-
     if (state.hitStop > 0) { state.hitStop -= dt; return; }
 
     const d = state.dog;
@@ -687,194 +498,121 @@
     if (d.dashCD > 0) d.dashCD -= dt;
     if (d.dashTimer > 0) d.dashTimer -= dt;
 
-    // 1. Movement with Acceleration, Friction & 2x Reverse Braking (gamedev-cheatsheet.com!)
     let ix = 0, iz = 0;
     if (keys['KeyW'] || keys['ArrowUp'])    iz -= 1;
     if (keys['KeyS'] || keys['ArrowDown'])  iz += 1;
     if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-    const ilen = Math.hypot(ix, iz);
-    if (ilen > 0) { ix /= ilen; iz /= ilen; }
-
-    // Camera-relative movement direction
+    const ilen = Math.hypot(ix, iz); if (ilen > 0) { ix /= ilen; iz /= ilen; }
     const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
-    const wx = ix * cy + iz * sy;
-    const wz = -ix * sy + iz * cy;
+    const wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;
 
     if (d.dashTimer <= 0) {
-      const maxSpd = 9.2;
-      const tvx = wx * maxSpd, tvz = wz * maxSpd;
-      const airMul = d.grounded ? 1.0 : 0.5;
-      const reversing = (d.vx * tvx + d.vz * tvz) < -1.0;
-      const accel = (ilen > 0 ? (reversing ? 120 : 62) : 85) * airMul;
-      const dvx = tvx - d.vx, dvz = tvz - d.vz;
-      const dLen = Math.hypot(dvx, dvz);
-      const step = accel * dt;
-      if (dLen <= step) { d.vx = tvx; d.vz = tvz; }
-      else { d.vx += (dvx / dLen) * step; d.vz += (dvz / dLen) * step; }
+      const maxSpd = 9.2, tvx = wx * maxSpd, tvz = wz * maxSpd;
+      const airMul = d.grounded ? 1.0 : 0.5, rev = (d.vx * tvx + d.vz * tvz) < -1.0;
+      const accel = (ilen > 0 ? (rev ? 120 : 62) : 85) * airMul;
+      const dvx = tvx - d.vx, dvz = tvz - d.vz, dLen = Math.hypot(dvx, dvz), step = accel * dt;
+      if (dLen <= step) { d.vx = tvx; d.vz = tvz; } else { d.vx += (dvx/dLen)*step; d.vz += (dvz/dLen)*step; }
     }
 
     const hSpd = Math.hypot(d.vx, d.vz);
     if (hSpd > 0.4) {
-      const targetYaw = Math.atan2(d.vx, d.vz);
-      let diff = targetYaw - d.yaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
+      const tYaw = Math.atan2(d.vx, d.vz);
+      let diff = tYaw - d.yaw;
+      while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
       d.yaw += diff * (1 - Math.exp(-14 * dt));
       if (d.grounded) d.runCycle += dt * hSpd * 2.2;
     }
 
-    // Coyote Time + Jump Input Buffer!
-    if (d.grounded) state.coyoteTimer = 0.12;
-    else state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
-
+    if (d.grounded) state.coyoteTimer = 0.12; else state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
     if (state.jumpBuffer > 0 && state.coyoteTimer > 0) {
-      d.vy = 10.6;
-      d.grounded = false;
-      state.jumpBuffer = 0;
-      state.coyoteTimer = 0;
-      d.squashY = 1.32; // Stretch on jump!
-      audio.jump();
+      d.vy = 10.6; d.grounded = false; state.jumpBuffer = 0; state.coyoteTimer = 0;
+      d.squashY = 1.32; audio.jump();
     }
 
-    // Gravity & Integrate
-    d.vy -= 26.0 * dt;
-    d.x += d.vx * dt;
-    d.y += d.vy * dt;
-    d.z += d.vz * dt;
+    d.vy -= 26.0 * dt; d.x += d.vx*dt; d.y += d.vy*dt; d.z += d.vz*dt;
+    d.x = Math.max(-13.5, Math.min(13.5, d.x)); d.z = Math.max(-15.5, Math.min(15.5, d.z));
 
-    // World boundaries
-    d.x = Math.max(-13.5, Math.min(13.5, d.x));
-    d.z = Math.max(-15.5, Math.min(15.5, d.z));
+    const wasG = d.grounded; d.grounded = false;
+    if (d.y <= 0.45) { d.y = 0.45; if (!wasG && d.vy < -4.0) d.squashY = 0.72; d.vy = 0; d.grounded = true; }
 
-    const wasGrounded = d.grounded;
-    d.grounded = false;
-    if (d.y <= 0.45) {
-      d.y = 0.45;
-      if (!wasGrounded && d.vy < -4.0) d.squashY = 0.72; // Squash on landing!
-      d.vy = 0; d.grounded = true;
-    }
-
-    // Buildings & Vending Machines AABB Collision (you can climb onto low stalls & vending machines!)
-    const solidBoxes = [...state.buildings, ...state.vendings];
-    for (const b of solidBoxes) {
+    for (const b of [...state.buildings, ...state.vendings]) {
       if (b.cd > 0) b.cd -= dt;
-      if (b.shake > 0) b.shake = Math.max(0, b.shake - dt * 5);
-      const hw = b.w * 0.5 + 0.42, hd = b.d * 0.5 + 0.42;
+      if (b.shake > 0) b.shake = Math.max(0, b.shake - dt*5);
+      const hw = b.w*0.5 + 0.42, hd = b.d*0.5 + 0.42;
       if (Math.abs(d.x - b.x) < hw && Math.abs(d.z - b.z) < hd) {
-        // Landing on top of stall or vending machine!
         if (d.y - 0.45 >= b.h - 0.48 && d.vy <= 0) {
-          d.y = b.h + 0.45;
-          if (!wasGrounded && d.vy < -3) d.squashY = 0.74;
-          d.vy = 0; d.grounded = true;
+          d.y = b.h + 0.45; if (!wasG && d.vy < -3) d.squashY = 0.74; d.vy = 0; d.grounded = true;
           if (b.isClimbable || b.cd !== undefined) progressMission('roof', 1);
         } else if (d.y - 0.45 < b.h - 0.15) {
-          // Side push out
           const ox = hw - Math.abs(d.x - b.x), oz = hd - Math.abs(d.z - b.z);
-          if (ox < oz) { d.x += (d.x > b.x ? ox : -ox); }
-          else { d.z += (d.z > b.z ? oz : -oz); }
-          // If it's a vending machine and dog hit it fast -> SPEW CANS + HIT STOP!
+          if (ox < oz) d.x += (d.x > b.x ? ox : -ox); else d.z += (d.z > b.z ? oz : -oz);
           if (b.cd !== undefined && b.cd <= 0 && hSpd > 5.0) {
-            b.cd = 0.45; b.shake = 1.0;
-            state.hitStop = 0.055;
-            state.trauma = Math.min(1, state.trauma + 0.42);
-            spawnSparks(b.x, 1.0, b.z, 8);
-            spawnCanFromVending(b);
+            b.cd = 0.45; b.shake = 1.0; state.hitStop = 0.055; state.trauma = Math.min(1, state.trauma + 0.42);
+            spawnSparks(b.x, 1.0, b.z, 8); spawnCanFromVending(b);
           }
         }
       }
     }
-
-    // Smooth Squash & Stretch recovery
     d.squashY += (1.0 - d.squashY) * (1 - Math.exp(-16 * dt));
 
-    // 2. Dynamic Props Physics (Domino chain reaction + Dog collisions!)
     for (let i = 0; i < state.props.length; i++) {
       const p = state.props[i];
-      p.vy -= 20.0 * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      p.rx += p.avx * dt; p.rz += p.avz * dt;
-      p.avx *= 0.94; p.avz *= 0.94;
-
+      p.vy -= 20.0 * dt; p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt;
+      p.rx += p.avx*dt; p.rz += p.avz*dt; p.avx *= 0.94; p.avz *= 0.94;
       const minY = p.sy * 0.5;
-      if (p.y < minY) {
-        p.y = minY;
-        if (p.vy < -2.0) p.vy = -p.vy * 0.35; else p.vy = 0;
-        p.vx *= 0.84; p.vz *= 0.84;
-      }
+      if (p.y < minY) { p.y = minY; if (p.vy < -2.0) p.vy = -p.vy*0.35; else p.vy = 0; p.vx *= 0.84; p.vz *= 0.84; }
 
-      // Dog colliding with prop
-      const dx = p.x - d.x, dy = p.y - d.y, dz = p.z - d.z;
-      const dist = Math.hypot(dx, dy, dz);
+      const dx = p.x - d.x, dy = p.y - d.y, dz = p.z - d.z, dist = Math.hypot(dx, dy, dz);
       if (dist < p.r + 0.58 && dist > 0.001) {
-        const push = Math.max(4.5, hSpd * 1.15);
-        p.vx += (dx / dist) * push; p.vy += 2.2 + (d.dashTimer > 0 ? 3.0 : 0); p.vz += (dz / dist) * push;
-        p.avx += (dz / dist) * push * 1.5; p.avz -= (dx / dist) * push * 1.5;
+        const push = Math.max(4.5, hSpd*1.15);
+        p.vx += (dx/dist)*push; p.vy += 2.2 + (d.dashTimer > 0 ? 3.0 : 0); p.vz += (dz/dist)*push;
+        p.avx += (dz/dist)*push*1.5; p.avz -= (dx/dist)*push*1.5;
         if (d.dashTimer > 0) { state.hitStop = 0.045; state.trauma = Math.min(1, state.trauma + 0.3); spawnSparks(p.x, p.y, p.z, 5); }
-        if (!p.hit) {
-          p.hit = true;
-          audio.hit(p.kind);
-          addScore(p.kind === 'domino' ? 120 : 160, p.kind === 'domino' ? 'domino' : (p.kind === 'cone' ? 'cones' : null), 1);
-        }
+        if (!p.hit) { p.hit = true; audio.hit(p.kind); addScore(140, p.kind==='domino'?'domino':(p.kind==='cone'?'cones':null), 1); }
       }
-
-      // Prop-to-Prop chain reaction (especially Dominoes!)
       for (let j = i + 1; j < state.props.length; j++) {
         const o = state.props[j];
-        const px = o.x - p.x, py = o.y - p.y, pz = o.z - p.z;
-        const rSum = p.r + o.r;
-        const d2 = px*px + py*py + pz*pz;
-        if (d2 < rSum * rSum && d2 > 0.0001) {
-          const pd = Math.sqrt(d2), nx = px/pd, nz = pz/pd;
-          const rvx = o.vx - p.vx, rvz = o.vz - p.vz;
-          const vn = rvx*nx + rvz*nz;
+        const px = o.x - p.x, py = o.y - p.y, pz = o.z - p.z, rSum = p.r + o.r, d2 = px*px+py*py+pz*pz;
+        if (d2 < rSum*rSum && d2 > 0.0001) {
+          const pd = Math.sqrt(d2), nx = px/pd, nz = pz/pd, vn = (o.vx-p.vx)*nx + (o.vz-p.vz)*nz;
           if (vn < 0) {
             const imp = -vn * 0.88;
             p.vx -= nx*imp; p.vz -= nz*imp; o.vx += nx*imp; o.vz += nz*imp;
             o.avx += nz*imp*2.5; o.avz -= nx*imp*2.5;
-            if (!o.hit && imp > 0.6) {
-              o.hit = true; audio.hit(o.kind);
-              addScore(120, o.kind === 'domino' ? 'domino' : (o.kind === 'cone' ? 'cones' : null), 1);
-            }
+            if (!o.hit && imp > 0.6) { o.hit = true; audio.hit(o.kind); addScore(120, o.kind==='domino'?'domino':(o.kind==='cone'?'cones':null), 1); }
           }
         }
       }
     }
 
-    // 3. Steering-Behavior Townsfolk NPCs (Arrive + Separation + Flee!)
     for (const n of state.npcs) {
       if (n.jump > 0) n.jump = Math.max(0, n.jump - dt * 3.5);
       let desX = 0, desZ = 0;
       if (n.panicTimer > 0) {
-        n.panicTimer -= dt;
-        const fx = n.x - d.x, fz = n.z - d.z, fl = Math.hypot(fx, fz) || 1;
-        desX = (fx / fl) * 6.5; desZ = (fz / fl) * 6.5;
+        n.panicTimer -= dt; const fx = n.x - d.x, fz = n.z - d.z, fl = Math.hypot(fx, fz) || 1;
+        desX = (fx/fl)*6.5; desZ = (fz/fl)*6.5;
       } else {
         const gx = n.goalX - n.x, gz = n.goalZ - n.z, gl = Math.hypot(gx, gz);
         if (gl < 1.2) { n.goalX = (Math.random()-0.5)*9; n.goalZ = -11 + Math.random()*20; }
-        else { const spd = Math.min(2.4, gl * 1.2); desX = (gx / gl) * spd; desZ = (gz / gl) * spd; }
+        else { const spd = Math.min(2.4, gl*1.2); desX = (gx/gl)*spd; desZ = (gz/gl)*spd; }
       }
-      // Separation from other NPCs
       for (const o of state.npcs) {
         if (o === n) continue;
         const sx = n.x - o.x, sz = n.z - o.z, sl = Math.hypot(sx, sz);
         if (sl < 1.8 && sl > 0.01) { desX += (sx/sl)*2.5; desZ += (sz/sl)*2.5; }
       }
-      n.vx += (desX - n.vx) * Math.min(1, dt * 4.5);
-      n.vz += (desZ - n.vz) * Math.min(1, dt * 4.5);
-      n.x = Math.max(-5.2, Math.min(5.2, n.x + n.vx * dt));
-      n.z = Math.max(-13.5, Math.min(13.5, n.z + n.vz * dt));
+      n.vx += (desX - n.vx) * Math.min(1, dt*4.5); n.vz += (desZ - n.vz) * Math.min(1, dt*4.5);
+      n.x = Math.max(-5.2, Math.min(5.2, n.x + n.vx*dt)); n.z = Math.max(-13.5, Math.min(13.5, n.z + n.vz*dt));
       if (Math.hypot(n.vx, n.vz) > 0.2) n.yaw = Math.atan2(n.vx, n.vz);
     }
   }
 
-  // Camera orbit & controls
   let orbiting = false, lx = 0, ly = 0;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
     audio.init();
-    if (e.button === 2 || e.shiftKey) { orbiting = true; lx = e.clientX; ly = e.clientY; }
-    else doBark();
+    if (e.button === 2 || e.shiftKey) { orbiting = true; lx = e.clientX; ly = e.clientY; } else doBark();
   });
   canvas.addEventListener('pointermove', e => {
     if (!orbiting) return;
@@ -883,174 +621,128 @@
     lx = e.clientX; ly = e.clientY;
   });
   window.addEventListener('pointerup', () => { orbiting = false; });
-
-  document.getElementById('start-btn').addEventListener('click', () => {
-    audio.init(); state.started = true;
-    document.getElementById('intro-overlay').classList.add('hidden');
-  });
+  document.getElementById('start-btn').addEventListener('click', () => { audio.init(); state.started = true; document.getElementById('intro-overlay').classList.add('hidden'); });
   document.getElementById('btn-reset').addEventListener('click', () => { audio.init(); buildTown(); });
   const sBtn = document.getElementById('btn-sound');
   sBtn.addEventListener('click', () => { const on = audio.toggle(); sBtn.classList.toggle('active', on); sBtn.textContent = on ? '音 ON' : '音 OFF'; });
 
-  // =========================================================================
-  // 5. MAIN LOOP (FIXED 60HZ TIMESTEP + TRAUMA^2 SMOOTH SHAKE + SHADOW PASS)
-  // =========================================================================
-  const LIGHT_POS = [16, 18, -14];
-  const lightVP = M4.multiply(M4.create(), M4.ortho(M4.create(), -20, 20, -20, 20, 2, 65), M4.lookAt(M4.create(), LIGHT_POS, [0, 0, 0], [0, 1, 0]));
-  const vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create(), mMat = M4.create();
-  const drawOp = [], drawTr = [];
+  // Detailed Shiba Inu Sculpt
+  function drawShiba(d, t) {
+    const syS = d.squashY, sXZ = 1 / Math.sqrt(syS);
+    const bob = d.grounded ? Math.abs(Math.sin(d.runCycle)) * 0.09 : 0;
+    const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
+    const rx = Math.cos(d.yaw), rz = -Math.sin(d.yaw);
+    const fur = [0.85, 0.50, 0.20, 1], cream = [0.98, 0.94, 0.86, 1];
 
-  function q(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat, cast = true) {
-    const it = { mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat, cast };
-    (col[3] < 0.99 ? drawTr : drawOp).push(it);
-  }
+    // Torso & Urajiro Cream Chest/Belly
+    S.draw(S.meshes.chamfer, d.x, d.y + 0.04 + bob, d.z, 0, d.yaw, 0, 0.48*sXZ, 0.40*syS, 0.88*sXZ, fur, [0.72, 0.08, 0, 0]);
+    S.draw(S.meshes.chamfer, d.x + fx*0.1, d.y - 0.12 + bob, d.z + fz*0.1, 0, d.yaw, 0, 0.40*sXZ, 0.18*syS, 0.76*sXZ, cream, [0.78, 0.04, 0, 0], { cast: false });
+    // Red Collar + Golden Bell
+    S.draw(S.meshes.chamfer, d.x + fx*0.34, d.y + 0.18 + bob, d.z + fz*0.34, 0.2, d.yaw, 0, 0.38*sXZ, 0.10, 0.22, [0.86, 0.18, 0.16, 1], [0.5, 0.2, 0, 0]);
+    S.draw(S.meshes.sphere, d.x + fx*0.44, d.y + 0.06 + bob, d.z + fz*0.44, 0,0,0, 0.065, 0.065, 0.065, [0.96, 0.78, 0.24, 1], [0.15, 0.85, 0.1, 0]);
 
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    // 4 Animated Legs with White Paws
+    const stride = d.grounded ? Math.sin(d.runCycle) * 0.38 : 0.4;
+    [[-0.17, 0.28, 1], [0.17, 0.28, -1], [-0.17, -0.28, -1], [0.17, -0.28, 1]].forEach(([lx, lz, ph]) => {
+      const ang = stride * ph;
+      const px = d.x + rx*lx + fx*(lz + Math.sin(ang)*0.12);
+      const pz = d.z + rz*lx + fz*(lz + Math.sin(ang)*0.12);
+      S.draw(S.meshes.cylinder, px, d.y - 0.22 + bob*0.5, pz, ang, d.yaw, 0, 0.075, 0.36, 0.075, fur, [0.75, 0.05, 0, 0]);
+      S.draw(S.meshes.sphere, px, d.y - 0.38, pz, 0,0,0, 0.08, 0.055, 0.09, cream, [0.75, 0.05, 0, 0], { cast: false });
+    });
+
+    // Head, Cheeks, Snout, Nose, Eyes & Pointy Triangular Ears!
+    const hx = d.x + fx*0.46, hy = d.y + 0.36*syS + bob, hz = d.z + fz*0.46;
+    S.draw(S.meshes.sphere, hx, hy, hz, 0, d.yaw, 0, 0.27*sXZ, 0.25*syS, 0.27*sXZ, fur, [0.68, 0.1, 0, 0]);
+    S.draw(S.meshes.sphere, hx + fx*0.18, hy - 0.05, hz + fz*0.18, 0, d.yaw, 0, 0.13, 0.10, 0.16, cream, [0.75, 0.05, 0, 0], { cast: false });
+    S.draw(S.meshes.sphere, hx + fx*0.32, hy - 0.02, hz + fz*0.32, 0,0,0, 0.045, 0.038, 0.045, [0.1, 0.09, 0.09, 1], [0.2, 0.4, 0, 0], { cast: false });
+    [-0.10, 0.10].forEach(ex => {
+      S.draw(S.meshes.sphere, hx + fx*0.21 + rx*ex, hy + 0.06, hz + fz*0.21 + rz*ex, 0,0,0, 0.036, 0.042, 0.03, [0.08, 0.07, 0.07, 1], [0.1, 0.6, 0, 0], { cast: false });
+      S.draw(S.meshes.cone, hx + rx*(ex*1.3) - fx*0.02, hy + 0.25*syS, hz + rz*(ex*1.3) - fz*0.02, 0, d.yaw, ex*1.4, 0.13, 0.22, 0.10, fur, [0.7, 0.1, 0, 0]);
+    });
+    // Curled Fluffy Tail
+    const wag = Math.sin(t * 16) * 0.45;
+    S.draw(S.meshes.torus, d.x - fx*0.46 + rx*wag*0.14, d.y + 0.30 + bob, d.z - fz*0.46 + rz*wag*0.14, 0, d.yaw + Math.PI*0.5, 0, 0.13, 0.13, 0.13, fur, [0.72, 0.08, 0, 0]);
   }
-  window.addEventListener('resize', resize); resize();
 
   let last = performance.now(), accum = 0;
-  const FIXED_DT = 1 / 60;
-
   function render(now) {
     requestAnimationFrame(render);
     const rawDt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    state.time += rawDt;
-
+    last = now; state.time += rawDt;
     accum += rawDt;
-    while (accum >= FIXED_DT) {
-      stepFixed(FIXED_DT);
-      accum -= FIXED_DT;
-    }
+    while (accum >= 1/60) { stepFixed(1/60); accum -= 1/60; }
 
     const d = state.dog, t = state.time;
-    // Trauma^2 smooth sinusoidal noise screen shake (gamedev-cheatsheet.com!)
     const sh = state.trauma * state.trauma;
-    const shX = Math.sin(t * 47.0) * Math.cos(t * 23.0) * sh * 0.55;
-    const shY = Math.cos(t * 53.0) * Math.sin(t * 19.0) * sh * 0.45;
-
+    const shX = Math.sin(t*47)*Math.cos(t*23)*sh*0.55, shY = Math.cos(t*53)*Math.sin(t*19)*sh*0.45;
     const camPos = [
-      d.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist + shX,
-      d.y + 1.2 + Math.sin(state.camPitch) * state.camDist + shY,
-      d.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist
+      d.x + Math.sin(state.camYaw)*Math.cos(state.camPitch)*state.camDist + shX,
+      d.y + 1.2 + Math.sin(state.camPitch)*state.camDist + shY,
+      d.z + Math.cos(state.camYaw)*Math.cos(state.camPitch)*state.camDist
     ];
-    M4.perspective(projMat, 0.65, canvas.width / Math.max(1, canvas.height), 0.15, 110);
-    M4.lookAt(viewMat, camPos, [d.x, d.y + 0.8, d.z], [0, 1, 0]);
-    M4.multiply(vpMat, projMat, viewMat);
 
-    drawOp.length = 0; drawTr.length = 0;
+    S.beginFrame();
 
-    // Ground Street & Sidewalks
-    q(MESH.box, 0, -0.25, 0, 0,0,0, 44, 0.5, 48, [0.5, 0.5, 0.5, 1], [0.85, 0.1, 0, 1], false);
+    // Ground Street & Textured Asphalt/Sidewalks
+    S.draw(S.meshes.box, 0, -0.25, 0, 0,0,0, 48, 0.5, 48, [1, 1, 1, 1], [0.85, 0.08, 0, 1], { tex: S.tex.asphalt, uvScale: [12, 12], cast: false });
 
-    // Buildings & Stalls
+    // Detailed Japanese Storefronts with Textured Shop Facades & Pitched Kawara Roofs
     for (const b of state.buildings) {
-      q(MESH.box, b.x, b.h * 0.5, b.z, 0,0,0, b.w, b.h, b.d, [...b.col, 1], [0.75, 0.1, 0, b.isClimbable ? 0 : 2], true);
       if (!b.isClimbable) {
-        // Sloped tiled Japanese roof eaves
-        q(MESH.box, b.x, b.h + 0.25, b.z, 0,0,0, b.w + 0.8, 0.45, b.d + 0.8, [0.22, 0.21, 0.24, 1], [0.6, 0.15, 0, 0], true);
+        S.draw(S.meshes.box, b.x, b.h*0.5, b.z, 0, b.x < 0 ? Math.PI*0.5 : -Math.PI*0.5, 0, b.d, b.h, b.w, [...b.col, 1], [0.75, 0.08, 0, 0], { tex: S.tex.shopfront, uvScale: [1, 1] });
+        S.draw(S.meshes.roof, b.x, b.h + 0.65, b.z, 0, b.x < 0 ? Math.PI*0.5 : -Math.PI*0.5, 0, b.d + 0.8, 1.35, b.w + 0.7, [...b.roofCol, 1], [0.55, 0.15, 0, 0]);
+        // Hanging glowing red paper lantern (提灯) in front of every shop!
+        const lx = b.x < 0 ? b.x + b.w*0.5 + 0.45 : b.x - b.w*0.5 - 0.45;
+        S.draw(S.meshes.sphere, lx, 2.75 + Math.sin(t*2 + b.z)*0.03, b.z, 0,0,0, 0.28, 0.38, 0.28, [1.0, 0.36, 0.22, 1], [0.4, 0.1, 0.85, 0], { cast: false });
       } else {
-        // Red & white festival stall awning
-        q(MESH.box, b.x, b.h + 0.08, b.z, 0,0,0, b.w + 0.2, 0.12, b.d + 0.2, [0.86, 0.24, 0.20, 1], [0.7, 0.1, 0, 0], true);
+        // Wooden festival stall with striped awning
+        S.draw(S.meshes.chamfer, b.x, b.h*0.5, b.z, 0,0,0, b.w, b.h, b.d, [...b.col, 1], [0.65, 0.08, 0, 0], { tex: S.tex.wood });
+        S.draw(S.meshes.chamfer, b.x, b.h + 0.08, b.z, 0,0,0, b.w + 0.25, 0.14, b.d + 0.25, [0.88, 0.22, 0.18, 1], [0.6, 0.1, 0, 0]);
       }
     }
 
-    // Glowing Japanese Street Lanterns (街灯)
+    // Sakura Cherry Blossom Trees & Falling Petals
+    for (const sk of state.sakuras) {
+      S.draw(S.meshes.cylinder, sk.x, 1.4, sk.z, 0,0,0, 0.22, 2.8, 0.22, [0.34, 0.22, 0.16, 1], [0.85, 0.04, 0, 0]);
+      S.draw(S.meshes.sphere, sk.x, 3.2, sk.z, 0,0,0, 1.6, 1.25, 1.6, [0.98, 0.70, 0.78, 1], [0.8, 0.05, 0.08, 0]);
+      S.draw(S.meshes.sphere, sk.x + 0.7, 2.9, sk.z + 0.4, 0,0,0, 1.0, 0.9, 1.0, [0.99, 0.78, 0.84, 1], [0.8, 0.05, 0.08, 0]);
+    }
+    for (const pt of state.petals) {
+      S.draw(S.meshes.box, pt.x, pt.y, pt.z, t*2 + pt.ph, t*3, 0, 0.10, 0.02, 0.07, [1.0, 0.78, 0.86, 0.9], [0.5, 0, 0.2, 0], { cast: false });
+    }
+
+    // Retro Streetlamps & Utility Poles
     [-5.3, 5.3].forEach(lx => [-9, 0, 9].forEach(lz => {
-      q(MESH.box, lx, 1.9, lz, 0,0,0, 0.14, 3.8, 0.14, [0.20, 0.19, 0.18, 1], [0.5, 0.2, 0, 0], true);
-      q(MESH.sphere, lx, 3.9, lz, 0,0,0, 0.34, 0.34, 0.34, [1.0, 0.86, 0.54, 1], [0.2, 0.2, 0.9, 0], false);
+      S.draw(S.meshes.cylinder, lx, 1.9, lz, 0,0,0, 0.08, 3.8, 0.08, [0.22, 0.20, 0.18, 1], [0.4, 0.5, 0, 0]);
+      S.draw(S.meshes.sphere, lx, 3.9, lz, 0,0,0, 0.30, 0.30, 0.30, [1.0, 0.86, 0.54, 1], [0.2, 0.2, 1.1, 0], { cast: false });
     }));
 
     // Vending Machines
     for (const v of state.vendings) {
-      const sv = v.shake > 0 ? Math.sin(t * 60) * 0.08 * v.shake : 0;
-      q(MESH.box, v.x + sv, v.h * 0.5, v.z, 0,0,0, v.w, v.h, v.d, [...v.col, 1], [0.3, 0.5, 0.05, 0], true);
-      // Glowing drink display window
+      const sv = v.shake > 0 ? Math.sin(t*60)*0.08*v.shake : 0;
+      S.draw(S.meshes.chamfer, v.x + sv, v.h*0.5, v.z, 0,0,0, v.w, v.h, v.d, [...v.col, 1], [0.25, 0.55, 0.04, 0]);
       const side = v.x < 0 ? 1 : -1;
-      q(MESH.box, v.x + sv + side * (v.w * 0.5 + 0.02), v.h * 0.62, v.z, 0,0,0, 0.04, 0.85, 0.78, [0.98, 0.95, 0.82, 1], [0.2, 0.3, 0.75, 0], false);
+      S.draw(S.meshes.box, v.x + sv + side*(v.w*0.5 + 0.015), v.h*0.62, v.z, 0,0,0, 0.03, 0.88, 0.80, [0.98, 0.95, 0.82, 1], [0.15, 0.2, 0.85, 0], { cast: false });
     }
 
-    // Dynamic Props
     for (const p of state.props) {
-      q(p.mesh, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.sx, p.sy, p.sz, [...p.col, 1], [0.45, 0.3, 0, 0], true);
+      S.draw(p.mesh, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.sx, p.sy, p.sz, [...p.col, 1], [0.42, 0.25, 0, 0], { tex: p.tex || S.tex.white });
     }
 
-    // Steering Townsfolk NPCs
     for (const n of state.npcs) {
       const ny = n.jump * 0.55;
-      q(MESH.box, n.x, 0.75 + ny, n.z, 0, n.yaw, 0, 0.55, 1.1, 0.36, [...n.col, 1], [0.7, 0.1, 0, 0], true);
-      q(MESH.sphere, n.x, 1.52 + ny, n.z, 0, n.yaw, 0, 0.26, 0.28, 0.26, [0.96, 0.82, 0.70, 1], [0.6, 0.1, 0, 0], true);
+      S.draw(S.meshes.chamfer, n.x, 0.72 + ny, n.z, 0, n.yaw, 0, 0.52, 1.05, 0.34, [...n.col, 1], [0.7, 0.08, 0, 0]);
+      S.draw(S.meshes.sphere, n.x, 1.48 + ny, n.z, 0, n.yaw, 0, 0.24, 0.26, 0.24, [0.96, 0.82, 0.70, 1], [0.6, 0.08, 0, 0]);
+      S.draw(S.meshes.sphere, n.x, 1.62 + ny, n.z - 0.02, 0, n.yaw, 0, 0.24, 0.16, 0.24, [0.16, 0.14, 0.13, 1], [0.45, 0.15, 0, 0]);
     }
 
-    // 3D SHIBA INU PLAYER (with Squash & Stretch + Wagging Tail!)
-    const syS = d.squashY, sXZ = 1 / Math.sqrt(syS); // Volume-preserving squash & stretch!
-    const bob = d.grounded ? Math.abs(Math.sin(d.runCycle)) * 0.10 : 0;
-    const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
-    // Body
-    q(MESH.box, d.x, d.y + bob, d.z, 0, d.yaw, 0, 0.52 * sXZ, 0.44 * syS, 0.92 * sXZ, [0.86, 0.54, 0.24, 1], [0.68, 0.12, 0, 0], true);
-    // White belly
-    q(MESH.box, d.x, d.y - 0.14 + bob, d.z, 0, d.yaw, 0, 0.44 * sXZ, 0.20 * syS, 0.82 * sXZ, [0.97, 0.94, 0.88, 1], [0.75, 0.05, 0, 0], false);
-    // Head + Snout + Pointy Ears
-    const hx = d.x + fx * 0.48, hy = d.y + 0.36 * syS + bob, hz = d.z + fz * 0.48;
-    q(MESH.sphere, hx, hy, hz, 0, d.yaw, 0, 0.30 * sXZ, 0.28 * syS, 0.30 * sXZ, [0.88, 0.56, 0.26, 1], [0.65, 0.12, 0, 0], true);
-    q(MESH.box, hx + fx*0.24, hy - 0.05, hz + fz*0.24, 0, d.yaw, 0, 0.18, 0.14, 0.20, [0.97, 0.94, 0.88, 1], [0.7, 0.1, 0, 0], false);
-    // Curly Wagging Shiba Tail!
-    const wag = Math.sin(t * 16) * 0.45;
-    q(MESH.sphere, d.x - fx*0.52 + Math.cos(d.yaw)*wag*0.18, d.y + 0.32 + bob, d.z - fz*0.52 - Math.sin(d.yaw)*wag*0.18, 0,0,0, 0.16, 0.18, 0.16, [0.88, 0.56, 0.26, 1], [0.7, 0.1, 0, 0], true);
+    drawShiba(d, t);
 
-    // Bark Shockwaves & Sparks
-    for (const r of state.barkRings) {
-      q(MESH.torus, r.x, r.y, r.z, Math.PI*0.5, 0, 0, r.r, r.r, r.r, [1.0, 0.82, 0.42, r.a * 0.78], [0.2, 0.5, 0.9, 0], false);
-    }
-    for (const s of state.sparks) {
-      q(MESH.sphere, s.x, s.y, s.z, 0,0,0, 0.09, 0.09, 0.09, [1.0, 0.88, 0.42, s.life * 2], [0.2, 0.5, 1.2, 0], false);
-    }
+    for (const r of state.barkRings) S.draw(S.meshes.torus, r.x, r.y, r.z, Math.PI*0.5, 0, 0, r.r, r.r, r.r, [1.0, 0.82, 0.42, r.a*0.78], [0.2, 0.5, 1.1, 0], { cast: false });
+    for (const s of state.sparks) S.draw(S.meshes.sphere, s.x, s.y, s.z, 0,0,0, 0.09, 0.09, 0.09, [1.0, 0.88, 0.42, s.life*2], [0.2, 0.5, 1.3, 0], { cast: false });
 
-    // Pass 1: Shadow Map
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
-    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
-    gl.useProgram(shadowProg); gl.uniformMatrix4fv(sLoc.uLightVP, false, lightVP);
-    for (const it of drawOp) {
-      if (!it.cast) continue;
-      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
-      gl.uniformMatrix4fv(sLoc.uModel, false, mMat);
-      gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
-
-    // Pass 2: Main Sunset Town
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.84, 0.52, 0.40, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(mainProg);
-    gl.uniformMatrix4fv(mLoc.uVP, false, vpMat);
-    gl.uniformMatrix4fv(mLoc.uLightVP, false, lightVP);
-    gl.uniform3fv(mLoc.uCamPos, camPos);
-    gl.uniform3fv(mLoc.uLightPos, LIGHT_POS);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
-    gl.uniform1i(mLoc.uShadowMap, 0);
-
-    for (const it of drawOp) {
-      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
-      gl.uniformMatrix4fv(mLoc.uModel, false, mMat);
-      gl.uniform4fv(mLoc.uColor, it.col); gl.uniform4fv(mLoc.uMat, it.mat);
-      gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
-
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    for (const it of drawTr) {
-      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
-      gl.uniformMatrix4fv(mLoc.uModel, false, mMat);
-      gl.uniform4fv(mLoc.uColor, it.col); gl.uniform4fv(mLoc.uMat, it.mat);
-      gl.bindVertexArray(it.mesh.vao); gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
-    gl.depthMask(true);
+    S.render(camPos, [d.x, d.y + 0.8, d.z], 0.65, 0.2, 130, t, [d.x, 0, d.z]);
   }
 
   buildTown();

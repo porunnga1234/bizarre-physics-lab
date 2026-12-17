@@ -83,10 +83,15 @@
     letter-spacing: 0.08em;
   }
 
-  /* Hero */
+  /* Hero Showcase with Live Studio3D Diorama */
   .hero {
-    padding: 76px 0 56px;
+    position: relative;
+    padding: 54px 0 48px;
     border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 36px;
+    align-items: center;
   }
 
   .hero-kicker {
@@ -95,24 +100,70 @@
     letter-spacing: 0.26em;
     color: var(--gold);
     text-transform: uppercase;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
 
   .hero h1 {
     font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
-    font-size: clamp(28px, 4.6vw, 48px);
+    font-size: clamp(28px, 4.2vw, 44px);
     font-weight: 600;
     line-height: 1.35;
     letter-spacing: 0.05em;
-    margin: 0 0 20px;
-    max-width: 780px;
+    margin: 0 0 18px;
   }
 
   .hero p {
-    font-size: 15px;
+    font-size: 14.5px;
     color: var(--ink-soft);
-    max-width: 620px;
-    margin: 0;
+    max-width: 560px;
+    margin: 0 0 22px;
+  }
+
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hero-stat {
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(24, 23, 21, 0.06);
+    border: 1px solid rgba(24, 23, 21, 0.12);
+    color: var(--ink);
+  }
+
+  .hero-stage {
+    position: relative;
+    height: 320px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(24, 23, 21, 0.16);
+    box-shadow: 0 24px 60px rgba(24, 21, 16, 0.16);
+    background: #1c1915;
+  }
+
+  #hero-3d {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .hero-stage-caption {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    background: rgba(20, 18, 15, 0.72);
+    backdrop-filter: blur(8px);
+    color: #f4efe4;
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    pointer-events: none;
   }
 
   /* Exhibit Grid */
@@ -266,7 +317,8 @@
 
   @media (max-width: 900px) {
     .cards { grid-template-columns: 1fr; }
-    .hero { padding: 48px 0 36px; }
+    .hero { grid-template-columns: 1fr; padding: 36px 0 32px; gap: 24px; }
+    .hero-stage { height: 240px; }
   }
 </style>
 </head>
@@ -278,18 +330,29 @@
       <span class="brand-en">Bizarre Physics Lab</span>
       <span class="brand-jp">奇妙な3D物理実験室</span>
     </a>
-    <div class="header-meta">WEBGL2 / ZERO-DEPENDENCY / 7 CASES</div>
+    <div class="header-meta">STUDIO3D PBR / ZERO-DEPENDENCY / 7 CASES</div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <div class="hero-kicker">Interactive 3D Physics Anthology</div>
-    <h1>くだらなくて、精巧で、<br>なぜかやめられない。</h1>
-    <p>
-      自由に走り回れる夕暮れ商店街サンドボックス＆湾岸フリーローム・ドリフトから、クォータニオン剛体シャンパンタワー、14層檜ジェンガ、ロケット発射管制室まで。
-      すべて独自のWebGL2リアルタイム影レンダリング・ゲームフィール物理・Web Audio音響で動く全7作品の3Dブラウザゲーム集です。
-    </p>
+    <div>
+      <div class="hero-kicker">Interactive 3D Physics Anthology</div>
+      <h1>くだらなくて、精巧で、<br>なぜかやめられない。</h1>
+      <p>
+        自由に駆け回る夕暮れ商店街・湾岸フリーロームから、クォータニオン剛体シャンパンタワー、14層檜ジェンガ、ロケット発射管制室まで。
+        全7作品を新開発Studio3D PBRエンジン（512pxテクスチャ・大気散乱スカイ・1536pxソフト影・ACESトーンマップ）で統一。
+      </p>
+      <div class="hero-stats">
+        <span class="hero-stat">WebGL2 Studio3D PBR</span>
+        <span class="hero-stat">1536px PCF Soft Shadows</span>
+        <span class="hero-stat">Procedural Web Audio</span>
+      </div>
+    </div>
+    <div class="hero-stage">
+      <canvas id="hero-3d"></canvas>
+      <div class="hero-stage-caption">LIVE WEBGL2 MUSEUM DIORAMA — MOVE CURSOR TO ORBIT</div>
+    </div>
   </section>
 
   <section class="grid-section">
@@ -509,10 +572,93 @@
   </section>
 
   <footer>
-    <span>Bizarre Physics Lab — 100% Pure WebGL2 + Procedural Web Audio</span>
+    <span>Bizarre Physics Lab — Studio3D PBR WebGL2 + Procedural Web Audio</span>
     <span>PC / Smartphone Browser Ready</span>
   </footer>
 </main>
 
+<script src="./assets/studio3d.js"></script>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('hero-3d');
+  if (!canvas || !window.Studio3D) return;
+  const S = new Studio3D(canvas, {
+    interior: true,
+    skyTop: [0.16, 0.14, 0.12],
+    skyHorizon: [0.34, 0.27, 0.21],
+    groundColor: [0.18, 0.14, 0.11],
+    sunDir: [0.5, 0.85, 0.55],
+    sunColor: [1.0, 0.93, 0.80],
+    fogColor: [0.18, 0.15, 0.12],
+    fogStart: 12,
+    fogEnd: 32,
+    shadowExtent: 7.0,
+  });
+
+  let mx = 0, my = 0, tx = 0, ty = 0;
+  canvas.addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+  });
+
+  let t = 0, last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    t += dt;
+    mx += (tx - mx) * 0.08;
+    my += (ty - my) * 0.08;
+
+    S.beginFrame();
+
+    // Museum Parquet Floor & Central Marble Plinth
+    S.draw(S.meshes.box, 0, -1.2, 0, 0,0,0, 18, 0.3, 18, [0.76, 0.64, 0.48, 1], [0.42, 0.20, 0, 0], { tex: S.tex.parquet, uvScale: [6, 6], cast: false });
+    S.draw(S.meshes.chamfer, 0, -0.55, 0, 0,0,0, 3.0, 1.0, 3.0, [0.91, 0.89, 0.84, 1], [0.35, 0.15, 0, 0], { tex: S.tex.concrete });
+    S.draw(S.meshes.chamfer, 0, -0.02, 0, 0,0,0, 3.08, 0.06, 3.08, [0.84, 0.68, 0.32, 1], [0.22, 0.82, 0, 0]);
+
+    // Central Hinoki Jenga Stack + Crimson Rocket + Golden Ring
+    for (let lv = 0; lv < 6; lv++) {
+      const y = 0.13 + lv * 0.24;
+      const rot = (lv % 2) ? Math.PI / 2 : 0;
+      for (let i = -1; i <= 1; i++) {
+        const ox = rot ? 0 : i * 0.36;
+        const oz = rot ? i * 0.36 : 0;
+        S.draw(S.meshes.chamfer, ox - 0.65, y, oz + 0.15, 0, rot, 0, 0.34, 0.23, 1.06, [0.93, 0.82, 0.62, 1], [0.55, 0.08, 0, 0], { tex: S.tex.wood });
+      }
+    }
+
+    // Centerpiece Rocket beside Jenga
+    S.draw(S.meshes.cylinder, 0.72, 0.92, -0.25, 0, 0, 0, 0.28, 1.8, 0.28, [0.96, 0.95, 0.93, 1], [0.24, 0.45, 0, 0]);
+    S.draw(S.meshes.cone, 0.72, 2.12, -0.25, 0, 0, 0, 0.29, 0.65, 0.29, [0.88, 0.22, 0.16, 1], [0.22, 0.45, 0, 0]);
+
+    // Orbiting Exhibit Miniatures (Shiba Inu, GT Coupe, Sushi, Champagne Coupe, Brass Cymbal)
+    const ang = t * 0.42;
+    // 1. GT Car on Ring Track
+    const cAng = ang;
+    const cx = Math.cos(cAng) * 2.55, cz = Math.sin(cAng) * 2.55;
+    S.draw(S.meshes.carBody, cx, -0.78, cz, 0, -cAng, 0, 0.85, 0.45, 1.25, [0.90, 0.18, 0.16, 1], [0.16, 0.75, 0, 0]);
+    // 2. Shiba Inu
+    const sAng = ang + 2.1;
+    const sx = Math.cos(sAng) * 2.55, sz = Math.sin(sAng) * 2.55;
+    S.draw(S.meshes.chamfer, sx, -0.78 + Math.abs(Math.sin(t * 4)) * 0.18, sz, 0, -sAng, 0, 0.46, 0.36, 0.68, [0.88, 0.52, 0.20, 1], [0.68, 0.04, 0, 0]);
+    S.draw(S.meshes.sphere, sx, -0.50 + Math.abs(Math.sin(t * 4)) * 0.18, sz + 0.22, 0, 0, 0, 0.22, 0.21, 0.22, [0.90, 0.54, 0.22, 1], [0.68, 0.04, 0, 0]);
+    // 3. Sushi Nigiri
+    const nAng = ang + 4.2;
+    const nx = Math.cos(nAng) * 2.55, nz = Math.sin(nAng) * 2.55;
+    S.draw(S.meshes.chamfer, nx, -0.86, nz, 0, -nAng, 0, 0.72, 0.18, 0.42, [0.98, 0.97, 0.93, 1], [0.78, 0.04, 0, 0]);
+    S.draw(S.meshes.chamfer, nx, -0.72, nz, 0, -nAng, 0, 0.84, 0.13, 0.46, [0.86, 0.22, 0.20, 1], [0.18, 0.25, 0, 0]);
+    // Floating Golden Stunt Ring
+    S.draw(S.meshes.torus, 0, 1.55 + Math.sin(t * 1.8) * 0.14, 0, 0.2, t * 0.7, 0, 1.85, 1.85, 0.12, [0.98, 0.80, 0.24, 1], [0.14, 0.92, 0.24, 0]);
+
+    const camAng = t * 0.22 + mx * 0.65;
+    const camPos = [Math.sin(camAng) * 6.2, 2.5 + my * 1.1, Math.cos(camAng) * 6.2];
+    S.render(camPos, [0, 0.55, 0], 0.58, 0.2, 40.0, t, [0, 0.3, 0]);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>

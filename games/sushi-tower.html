@@ -252,6 +252,7 @@
   </div>
 </div>
 
+<script src="../assets/studio3d.js"></script>
 <script>
 (() => {
   'use strict';
@@ -322,66 +323,21 @@
   const audio = new SushiAudio();
 
   // =========================================================================
-  // 3. WEBGL2 ENGINE
+  // 3. STUDIO3D ENGINE
   // =========================================================================
   const canvas = document.getElementById('gl-canvas');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
-  if (!gl) { document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>'; return; }
-
-  const M4 = {
-    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
-    multiply(o,a,b){for(let i=0;i<4;i++){const b0=b[i*4],b1=b[i*4+1],b2=b[i*4+2],b3=b[i*4+3];o[i*4]=b0*a[0]+b1*a[4]+b2*a[8]+b3*a[12];o[i*4+1]=b0*a[1]+b1*a[5]+b2*a[9]+b3*a[13];o[i*4+2]=b0*a[2]+b1*a[6]+b2*a[10]+b3*a[14];o[i*4+3]=b0*a[3]+b1*a[7]+b2*a[11]+b3*a[15];}return o;},
-    perspective(o,fovy,asp,n,f){const s=1/Math.tan(fovy/2),nf=1/(n-f);o.fill(0);o[0]=s/asp;o[5]=s;o[10]=(f+n)*nf;o[11]=-1;o[14]=2*f*n*nf;return o;},
-    lookAt(o,e,t,u){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;return o;},
-    compose(o,tx,ty,tz,rx,ry,rz,sx,sy,sz){const cx=Math.cos(rx),sxr=Math.sin(rx),cy=Math.cos(ry),syr=Math.sin(ry),cz=Math.cos(rz),szr=Math.sin(rz);o[0]=(cy*cz+syr*sxr*szr)*sx;o[1]=(cx*szr)*sx;o[2]=(-syr*cz+cy*sxr*szr)*sx;o[3]=0;o[4]=(-cy*szr+syr*sxr*cz)*sy;o[5]=(cx*cz)*sy;o[6]=(syr*szr+cy*sxr*cz)*sy;o[7]=0;o[8]=(syr*cx)*sz;o[9]=(-sxr)*sz;o[10]=(cy*cx)*sz;o[11]=0;o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;return o;}
-  };
-
-  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, `#version 300 es
-    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm;
-    uniform mat4 uVP, uModel; out vec3 vWP, vN;
-    void main() { vec4 wp = uModel * vec4(aPos, 1.0); vWP = wp.xyz; vN = normalize(mat3(uModel) * aNorm); gl_Position = uVP * wp; }`));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float; in vec3 vWP, vN;
-    uniform vec3 uCamPos, uLightPos; uniform vec4 uColor, uMat;
-    out vec4 fragColor;
-    void main() {
-      vec3 N = normalize(vN), V = normalize(uCamPos - vWP), L = normalize(uLightPos - vWP), H = normalize(L + V);
-      vec3 base = uColor.rgb;
-      if (int(uMat.w + 0.5) == 1) {
-        // Hinoki counter wood grain
-        base *= (0.94 + sin(vWP.x * 12.0 + sin(vWP.z * 5.0) * 1.5) * 0.05);
-      } else if (int(uMat.w + 0.5) == 2) {
-        // Sashimi marbling sheen
-        base += vec3(0.08, 0.06, 0.05) * smoothstep(0.3, 0.9, sin(vWP.x * 26.0 + vWP.z * 14.0));
-      }
-      float ndl = max(dot(N, L), 0.0);
-      float spec = pow(max(dot(N, H), 0.0), mix(140.0, 14.0, uMat.x)) * mix(1.2, 0.1, uMat.x);
-      vec3 amb = mix(vec3(0.35, 0.26, 0.20), vec3(0.92, 0.84, 0.72), N.y * 0.5 + 0.5) * 0.58;
-      vec3 col = base * (amb + vec3(1.0, 0.95, 0.85) * ndl * 0.88) + vec3(1.0, 0.97, 0.92) * spec + base * uMat.z;
-      col = col / (col + vec3(0.82)) * 1.46;
-      fragColor = vec4(col, uColor.a);
-    }`));
-  gl.linkProgram(prog);
-  const loc = {
-    uVP: gl.getUniformLocation(prog, 'uVP'), uModel: gl.getUniformLocation(prog, 'uModel'),
-    uCamPos: gl.getUniformLocation(prog, 'uCamPos'), uLightPos: gl.getUniformLocation(prog, 'uLightPos'),
-    uColor: gl.getUniformLocation(prog, 'uColor'), uMat: gl.getUniformLocation(prog, 'uMat'),
-  };
-
-  function upload(p, n, i) {
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    [[0,p,3],[1,n,3]].forEach(([l,a,s])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0);});
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW);
-    gl.bindVertexArray(null); return { vao, count: i.length };
-  }
-  function mkBox() {
-    const h=0.5, f=[{n:[0,0,1],v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]]},{n:[0,0,-1],v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]]},{n:[0,1,0],v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]]},{n:[0,-1,0],v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]]},{n:[1,0,0],v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]]},{n:[-1,0,0],v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]]}];
-    const p=[],n=[],i=[]; f.forEach((fc,fi)=>{fc.v.forEach(pt=>{p.push(...pt);n.push(...fc.n);}); const o=fi*4; i.push(o,o+1,o+2,o,o+2,o+3);}); return upload(p,n,i);
-  }
-  function mkSphere(s=18,r=12){const p=[],n=[],i=[];for(let y=0;y<=r;y++){const ph=y/r*Math.PI;for(let x=0;x<=s;x++){const th=x/s*Math.PI*2,nx=Math.sin(ph)*Math.cos(th),ny=Math.cos(ph),nz=Math.sin(ph)*Math.sin(th);p.push(nx,ny,nz);n.push(nx,ny,nz);}}for(let y=0;y<r;y++)for(let x=0;x<s;x++){const a=y*(s+1)+x,b=a+s+1;i.push(a,a+1,b,b,a+1,b+1);}return upload(p,n,i);}
-  const MESH = { box: mkBox(), sphere: mkSphere() };
+  const S = new Studio3D(canvas, {
+    interior: true,
+    skyTop: [0.18, 0.13, 0.10],
+    skyHorizon: [0.34, 0.24, 0.18],
+    groundColor: [0.22, 0.15, 0.10],
+    sunDir: [0.42, 0.85, 0.60],
+    sunColor: [1.0, 0.94, 0.82],
+    fogColor: [0.22, 0.16, 0.13],
+    fogStart: 14,
+    fogEnd: 40,
+    shadowExtent: 9.0,
+  });
 
   // =========================================================================
   // 4. SUSHI STACKING PHYSICS & GAMEPLAY STATE
@@ -660,31 +616,26 @@
   soundBtn.addEventListener('click', () => soundBtn.classList.toggle('active', audio.toggle()));
 
   // =========================================================================
-  // 6. 3D SUSHI COUNTER RENDERER
+  // 6. 3D SUSHI COUNTER RENDERER (Studio3D EDO-MAE SUSHI)
   // =========================================================================
-  const vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create(), mMat = M4.create();
-  const draws = [];
-  function q(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat) {
-    draws.push({ mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat });
-  }
-
   function drawSushiPiece(x, y, z, rx, ry, rz, neta) {
-    // Snowy white shari rice pillow
-    q(MESH.box, x, y - 0.10, z, rx, ry, rz, 1.38, 0.30, 0.72, [0.97, 0.96, 0.92, 1], [0.85, 0, 0, 0]);
-    // Glossy sashimi topping
-    q(MESH.box, x, y + 0.12, z, rx, ry, rz, 1.62, 0.22, 0.80, [...neta.col, 1], [0.22, 0, neta.id === 'gold' ? 0.18 : 0, 2]);
-    // Crisp dark nori band if tamago/gunkan/gold
-    if (neta.nori) {
-      q(MESH.box, x, y + 0.02, z, rx, ry, rz, 0.34, 0.48, 0.84, [0.10, 0.14, 0.10, 1], [0.75, 0, 0, 0]);
+    // Rounded shari rice pillow
+    S.draw(S.meshes.chamfer, x, y - 0.10, z, rx, ry, rz, 1.38, 0.30, 0.72, [0.98, 0.97, 0.93, 1], [0.78, 0.04, 0, 0]);
+    if (neta.id === 'ikura' || neta.id === 'uni') {
+      // Crisp gunkan nori cup + sparkling roe / creamy uni on top
+      S.draw(S.meshes.chamfer, x, y + 0.04, z, rx, ry, rz, 1.44, 0.36, 0.78, [0.09, 0.14, 0.09, 1], [0.75, 0.05, 0, 0]);
+      for (let i = -2; i <= 2; i++) {
+        S.draw(S.meshes.sphere, x + i * 0.23, y + 0.23, z + ((i % 2) * 0.1 - 0.04), rx, ry, rz, 0.16, 0.14, 0.16, [...neta.col, 1], [0.10, 0.45, 0.08, 0]);
+      }
+    } else {
+      // Glossy fresh sashimi topping
+      const isGold = neta.id === 'gold';
+      S.draw(S.meshes.chamfer, x, y + 0.12, z, rx, ry, rz, 1.62, 0.21, 0.80, [...neta.col, 1], [isGold ? 0.16 : 0.18, isGold ? 0.88 : 0.22, isGold ? 0.22 : 0, 0]);
+      if (neta.nori) {
+        S.draw(S.meshes.box, x, y + 0.02, z, rx, ry, rz, 0.32, 0.46, 0.83, [0.09, 0.13, 0.09, 1], [0.78, 0.04, 0, 0]);
+      }
     }
   }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  }
-  window.addEventListener('resize', resize); resize();
 
   let last = performance.now();
   function render(now) {
@@ -698,74 +649,71 @@
     state.camY += (Math.max(2.6, topY + 1.4) - state.camY) * 0.07;
 
     const camPos = [0, state.camY + 1.4, 8.6];
-    M4.perspective(projMat, 0.62, canvas.width / Math.max(1, canvas.height), 0.2, 80);
-    M4.lookAt(viewMat, camPos, [0, state.camY - 0.4, 0], [0, 1, 0]);
-    M4.multiply(vpMat, projMat, viewMat);
 
-    draws.length = 0;
-    // Hinoki Sushi Counter & Wooden Geta Plate
-    q(MESH.box, 0, -0.35, 0, 0,0,0, 18, 0.7, 6.5, [0.86, 0.72, 0.50, 1], [0.55, 0, 0, 1]);
-    q(MESH.box, 0, 0.07, 0, 0,0,0, 2.5, 0.14, 1.5, [0.78, 0.60, 0.36, 1], [0.5, 0, 0, 1]);
-    // Warm Wooden Noren Back Wall & Glowing Paper Lanterns
-    q(MESH.box, 0, 4.5, -4.5, 0,0,0, 22, 12, 0.4, [0.24, 0.18, 0.14, 1], [0.85, 0, 0, 0]);
-    [-4.2, 4.2].forEach(lx => {
-      q(MESH.sphere, lx, 4.8, -3.5, 0,0,0, 0.62, 0.82, 0.62, [0.98, 0.42, 0.22, 1], [0.4, 0, 0.45, 0]);
+    // Shift sky from warm izakaya timber to twilight indigo as tower climbs above the roof!
+    const skyMix = Math.min(1, state.stack.length / 22);
+    S.opts.skyTop = [0.18 - skyMix * 0.10, 0.13 - skyMix * 0.02, 0.10 + skyMix * 0.22];
+    S.opts.skyHorizon = [0.34 - skyMix * 0.10, 0.24 + skyMix * 0.02, 0.18 + skyMix * 0.25];
+
+    S.beginFrame();
+
+    // 1. Hinoki Cedar Sushi Counter, Wooden Geta Board, Ceramic Yunomi & Soy Dish
+    S.draw(S.meshes.chamfer, 0, -0.35, 0, 0,0,0, 18, 0.7, 6.5, [0.92, 0.80, 0.62, 1], [0.42, 0.12, 0, 0], { tex: S.tex.wood, uvScale: [6, 2], cast: false });
+    S.draw(S.meshes.chamfer, 0, 0.07, 0, 0,0,0, 2.55, 0.14, 1.55, [0.80, 0.60, 0.36, 1], [0.45, 0.10, 0, 0], { tex: S.tex.wood, uvScale: [2, 1] });
+    [-1.12, 1.12].forEach(gx => S.draw(S.meshes.box, gx, 0.015, 0, 0,0,0, 0.18, 0.05, 1.45, [0.58, 0.38, 0.20, 1], [0.55, 0.05, 0, 0], { tex: S.tex.wood }));
+    // Ceramic yunomi teacup & black lacquer soy sauce dish
+    S.draw(S.meshes.cylinder, 3.0, 0.35, 1.2, 0,0,0, 0.34, 0.70, 0.34, [0.88, 0.86, 0.80, 1], [0.22, 0.35, 0, 0]);
+    S.draw(S.meshes.cylinder, 3.0, 0.65, 1.2, 0,0,0, 0.29, 0.04, 0.29, [0.34, 0.56, 0.22, 1], [0.12, 0.3, 0, 0]);
+    S.draw(S.meshes.chamfer, -2.6, 0.06, 1.1, 0, 0.2, 0, 0.92, 0.12, 0.66, [0.12, 0.10, 0.10, 1], [0.18, 0.45, 0, 0]);
+    S.draw(S.meshes.box, -2.6, 0.11, 1.1, 0, 0.2, 0, 0.74, 0.03, 0.48, [0.22, 0.10, 0.06, 1], [0.06, 0.75, 0, 0]);
+
+    // 2. Warm Cedar Noren Back Wall, Indigo Noren Curtains & Glowing Chouchin Lanterns
+    S.draw(S.meshes.box, 0, 4.5, -4.5, 0,0,0, 22, 12, 0.4, [0.42, 0.28, 0.18, 1], [0.78, 0.04, 0, 0], { tex: S.tex.wood, uvScale: [5, 3], cast: false });
+    [-3.2, -1.6, 0, 1.6, 3.2].forEach(nx => {
+      S.draw(S.meshes.chamfer, nx, 5.2, -4.15, 0,0,0, 1.38, 1.75, 0.06, [0.14, 0.22, 0.40, 1], [0.85, 0.05, 0, 0], { tex: S.tex.velvet, cast: false });
     });
-    // 3D Sushi Master behind the counter
-    const bob = Math.sin(state.time * 2.6) * 0.04;
-    q(MESH.box, 0, 1.0, -2.5, 0,0,0, 1.15, 1.4, 0.55, [0.95, 0.94, 0.91, 1], [0.75, 0, 0, 0]);
-    q(MESH.sphere, 0, 2.05 + bob, -2.5, 0,0,0, 0.42, 0.44, 0.40, [0.95, 0.80, 0.68, 1], [0.6, 0, 0, 0]);
-    q(MESH.box, 0, 2.26 + bob, -2.5, 0,0,0, 0.86, 0.14, 0.84, [0.97, 0.96, 0.94, 1], [0.8, 0, 0, 0]); // Hachimaki headband!
+    [-4.3, 4.3].forEach(lx => {
+      S.draw(S.meshes.cylinder, lx, 5.6, -3.5, 0,0,0, 0.04, 0.9, 0.04, [0.12, 0.10, 0.09, 1], [0.5, 0, 0, 0], { cast: false });
+      S.draw(S.meshes.sphere, lx, 4.8, -3.5, 0,0,0, 0.62, 0.82, 0.62, [0.99, 0.45, 0.20, 1], [0.4, 0.05, 0.72, 0], { cast: false });
+      S.draw(S.meshes.torus, lx, 5.45, -3.5, Math.PI/2, 0, 0, 0.28, 0.28, 0.05, [0.12, 0.10, 0.09, 1], [0.5, 0, 0, 0], { cast: false });
+    });
 
-    // Stacked 3D Sushi Tower (with cumulative sway angle!)
+    // 3. Sculpted 3D Itamae (Sushi Master) behind counter
+    const bob = Math.sin(state.time * 2.6) * 0.04;
+    S.draw(S.meshes.chamfer, 0, 1.0, -2.5, 0,0,0, 1.15, 1.4, 0.55, [0.97, 0.96, 0.94, 1], [0.75, 0.04, 0, 0]);
+    S.draw(S.meshes.box, 0, 0.92, -2.21, 0,0,0, 0.45, 1.1, 0.04, [0.14, 0.22, 0.38, 1], [0.8, 0, 0, 0]);
+    S.draw(S.meshes.sphere, 0, 2.05 + bob, -2.5, 0,0,0, 0.42, 0.44, 0.40, [0.95, 0.80, 0.68, 1], [0.6, 0.04, 0, 0]);
+    S.draw(S.meshes.cylinder, 0, 2.26 + bob, -2.5, 0,0,0, 0.44, 0.16, 0.44, [0.98, 0.98, 0.96, 1], [0.8, 0, 0, 0]); // Crisp white Hachimaki!
+
+    // 4. Stacked 3D Sushi Tower (with cumulative sway angle!)
     for (const s of state.stack) {
       const sx = s.ox + Math.sin(-state.swayAngle) * s.y * 0.55;
       drawSushiPiece(sx, s.y, 0, 0, s.rotY, state.swayAngle, s.neta);
     }
 
-    // Guide Target Crosshair on top sushi (if upgraded)
+    // Guide Target Crosshair
     if (state.playing && save.upg.guide > 0 && !state.falling) {
       const gy = state.stack.length * SUSHI_H + 0.22;
-      q(MESH.box, state.craneX, gy, 0, 0,0,0, 0.12, 0.04, 0.95, [1.0, 0.82, 0.25, 1], [0.2, 0, 0.8, 0]);
+      S.draw(S.meshes.box, state.craneX, gy, 0, 0,0,0, 0.12, 0.04, 0.95, [1.0, 0.82, 0.25, 1], [0.2, 0, 0.9, 0], { cast: false });
     }
 
-    // Swinging 3D Chopsticks + Held Sushi
+    // Swinging Lacquered Chopsticks + Held Sushi
     if (state.playing && !state.falling) {
       const cy = topY + 2.4;
-      q(MESH.box, state.craneX, cy + 0.85, -0.35, 0.18, 0, 0, 0.08, 1.9, 0.08, [0.72, 0.48, 0.26, 1], [0.4, 0, 0, 0]);
-      q(MESH.box, state.craneX, cy + 0.85,  0.35,-0.18, 0, 0, 0.08, 1.9, 0.08, [0.72, 0.48, 0.26, 1], [0.4, 0, 0, 0]);
+      S.draw(S.meshes.cylinder, state.craneX, cy + 0.85, -0.35, 0.18, 0, 0, 0.045, 1.9, 0.045, [0.32, 0.14, 0.08, 1], [0.22, 0.35, 0, 0]);
+      S.draw(S.meshes.cylinder, state.craneX, cy + 0.85,  0.35,-0.18, 0, 0, 0.045, 1.9, 0.045, [0.32, 0.14, 0.08, 1], [0.22, 0.35, 0, 0]);
       drawSushiPiece(state.craneX, cy, 0, 0, 0, 0, state.nextNeta);
     }
 
-    // Currently Dropping Sushi
     if (state.falling) {
       drawSushiPiece(state.falling.x, state.falling.y, 0, 0, state.falling.rotY, 0, state.falling.neta);
     }
 
-    // Collapsed Tumbling Sushi Pieces
     for (const c of state.collapsedPieces) {
       drawSushiPiece(c.x, c.y, c.z, c.rx, c.ry, c.rz, c.neta);
     }
 
-    // Sky shifts from warm izakaya interior to twilight indigo as tower climbs high!
-    const skyMix = Math.min(1, state.stack.length / 24);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.15 - skyMix * 0.08, 0.11 - skyMix * 0.02, 0.09 + skyMix * 0.14, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(prog);
-    gl.uniformMatrix4fv(loc.uVP, false, vpMat);
-    gl.uniform3fv(loc.uCamPos, camPos);
-    gl.uniform3fv(loc.uLightPos, [4, state.camY + 6, 7]);
-
-    for (const it of draws) {
-      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
-      gl.uniformMatrix4fv(loc.uModel, false, mMat);
-      gl.uniform4fv(loc.uColor, it.col);
-      gl.uniform4fv(loc.uMat, it.mat);
-      gl.bindVertexArray(it.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
-    }
+    S.render(camPos, [0, state.camY - 0.4, 0], 0.62, 0.2, 80.0, state.time, [0, Math.max(0, state.camY - 1.2), 0]);
   }
 
   renderMenu();
