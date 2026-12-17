@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CASE 05 — 物理3D・無限お寿司タワーバランス</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23231914'/%3E%3Crect x='6' y='15' width='20' height='8' rx='3' fill='%23f7f4ed'/%3E%3Crect x='5' y='10' width='22' height='7' rx='3' fill='%23d94136'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(30, 22, 17, 0.85);
+    --border: rgba(235, 198, 134, 0.24);
+    --ivory: #f8f4eb;
+    --muted: rgba(248, 244, 235, 0.65);
+    --gold: #e6b450;
+    --tuna: #d94136;
+  }
+
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #221914; color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #gl-canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(16, 10, 6, 0.36) 100%);
+  }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 20px 18px;
+  }
+
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+  .plaque {
+    pointer-events: auto; background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; max-width: 300px;
+  }
+  .plaque-meta { font-size: 10px; letter-spacing: 0.18em; color: var(--gold); font-weight: 700; margin-bottom: 3px; display: flex; gap: 8px; }
+  .plaque-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 14.5px; font-weight: 600; margin: 0; }
+
+  .center-toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 12;
+    pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .master-say {
+    background: rgba(24, 17, 13, 0.88); border: 1px solid var(--border); color: var(--ivory);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; white-space: nowrap;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .master-say.hidden { opacity: 0; transform: translateY(-6px); }
+
+  .fever-pill {
+    background: linear-gradient(135deg, #f0b842, #d95226); color: #fff;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.14em; padding: 4px 14px;
+    border-radius: 999px; opacity: 0; transform: scale(0.9); transition: all 0.25s ease;
+  }
+  .fever-pill.show { opacity: 1; transform: scale(1); }
+
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+  .stats-row { display: flex; gap: 8px; }
+  .stat-card {
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 11px; text-align: right; min-width: 82px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; display: block; }
+  .stat-value { font-family: "SF Mono", monospace; font-size: 15px; font-weight: 700; display: block; margin-top: 1px; }
+  .stat-value.gold { color: var(--gold); }
+
+  .btn-row { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    height: 32px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; color: var(--ivory); font-size: 11px; font-weight: 600;
+  }
+  .icon-btn:hover { background: rgba(58, 44, 34, 0.95); }
+  .icon-btn.active { background: var(--gold); color: #1c140e; border-color: var(--gold); }
+
+  .hud-bottom { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .drop-btn {
+    pointer-events: auto;
+    background: linear-gradient(180deg, #e04d42 0%, #a8251d 100%);
+    color: #fff; border: 2px solid rgba(255, 224, 180, 0.6); border-radius: 999px;
+    padding: 13px 40px; font-size: 15px; font-weight: 800; letter-spacing: 0.12em;
+    cursor: pointer; box-shadow: 0 10px 26px rgba(217, 65, 54, 0.35);
+  }
+  .drop-btn:active { transform: scale(0.95); }
+
+  .balance-wrap {
+    display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px;
+  }
+  .bal-track { width: 140px; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; position: relative; }
+  .bal-dot { position: absolute; top: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); left: 50%; transform: translateX(-50%); transition: left 0.08s linear; }
+
+  /* Shop & Encyclopedia Modal */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(18, 13, 10, 0.88); backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .modal {
+    max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
+    background: #241b15; border: 1px solid var(--border); border-radius: 8px;
+    padding: 26px 24px 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+  }
+  .modal-kicker { font-size: 10px; letter-spacing: 0.24em; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+  .modal-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .modal-desc { font-size: 12.5px; color: var(--muted); margin: 0 0 16px; line-height: 1.65; }
+
+  .sec-lbl { font-size: 10px; letter-spacing: 0.16em; color: var(--gold); font-weight: 700; margin: 14px 0 8px; display: flex; justify-content: space-between; }
+
+  .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .shop-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 9px; display: flex; flex-direction: column; gap: 3px;
+    cursor: pointer; color: var(--ivory); text-align: left;
+  }
+  .shop-card:hover:not(:disabled) { border-color: var(--gold); background: rgba(230,180,80,0.12); }
+  .shop-card:disabled { opacity: 0.45; cursor: not-allowed; }
+  .shop-title { font-size: 11.5px; font-weight: 700; }
+  .shop-lv { font-family: "SF Mono", monospace; font-size: 10px; color: var(--gold); }
+  .shop-cost { font-family: "SF Mono", monospace; font-size: 11px; margin-top: auto; padding-top: 4px; color: #ffcf70; }
+
+  .dex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .dex-item {
+    padding: 7px 6px; border-radius: 5px; text-align: center;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    font-size: 10.5px;
+  }
+  .dex-item.locked { opacity: 0.35; }
+  .dex-swatch { width: 22px; height: 8px; border-radius: 4px; margin: 0 auto 4px; }
+
+  .primary-btn {
+    width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 5px;
+    background: var(--tuna); color: #fff; font-size: 14px; font-weight: 800;
+    letter-spacing: 0.12em; cursor: pointer;
+  }
+  .primary-btn:hover { background: #ec4c40; }
+
+  #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+  .pop {
+    position: absolute; font-weight: 800; font-family: "SF Mono", sans-serif;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.65); animation: popUp 0.85s ease forwards;
+  }
+  @keyframes popUp {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.75); }
+    20% { opacity: 1; transform: translate(-50%, -18px) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -62px) scale(0.95); }
+  }
+
+  @media (max-width: 720px) {
+    .plaque { display: none; }
+    .shop-grid { grid-template-columns: 1fr; }
+    .dex-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+<div class="vignette"></div>
+<div id="fx-layer"></div>
+
+<!-- Menu / Shop / Sushi Dex -->
+<div class="overlay" id="menu-overlay">
+  <div class="modal">
+    <div class="modal-kicker">CASE 05 — SUSHI SKYSCRAPER 3D</div>
+    <h1 class="modal-title" id="modal-title">物理3D・無限お寿司タワーバランス</h1>
+    <p class="modal-desc" id="modal-desc">
+      左右に揺れる箸から3Dのお寿司を落として、どこまで高く積めるかに挑戦！<br>
+      中心にピタリと重ねると<strong>JUST着地（コンボ＆揺れ安定）</strong>、5連続JUSTで<strong>FEVER（×3倍）</strong>！<br>
+      稼いだお会計は自動セーブ。カウンター強化＆全8種のネタ図鑑コンプリートを目指そう。
+    </p>
+
+    <div class="sec-lbl">
+      <span>カウンター強化（永続セーブ）</span>
+      <span id="bank-yen">累計資金: ¥0</span>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+
+    <div class="sec-lbl">
+      <span>ネタ図鑑（コレクション）</span>
+      <span id="best-record">最高記録: 0貫 / ¥0</span>
+    </div>
+    <div class="dex-grid" id="dex-grid"></div>
+
+    <button class="primary-btn" id="play-btn">カウンターに着席して挑戦</button>
+  </div>
+</div>
+
+<!-- Center Callout -->
+<div class="center-toast">
+  <div class="master-say" id="master-say">大将「へいお待ち！ 落とさないでくれよ！」</div>
+  <div class="fever-pill" id="fever-pill">FEVER TIME ×3.0</div>
+</div>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;letter-spacing:0.06em;color:#f6f1e6;text-decoration:none;border:1px solid rgba(255,255,255,0.22);border-radius:3px;padding:2px 7px;margin-bottom:5px;opacity:0.85;">← 一覧へ</a>
+      <div class="plaque-meta">
+        <span>CASE 05</span>
+        <span>•</span>
+        <span id="next-neta">次：まぐろ</span>
+      </div>
+      <h2 class="plaque-title">無限お寿司タワーバランス</h2>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Height</span>
+          <span class="stat-value" id="stat-height">0貫</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Bill</span>
+          <span class="stat-value gold" id="stat-bill">¥0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Combo</span>
+          <span class="stat-value" id="stat-combo">0x</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-menu">図鑑・強化</button>
+        <button class="icon-btn active" id="btn-sound" title="音声オン/オフ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h2M6 8v8M10 5v14M14 9v6M18 7v10M22 12h-1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="balance-wrap">
+      <span>重心バランス</span>
+      <div class="bal-track"><div class="bal-dot" id="bal-dot"></div></div>
+    </div>
+    <button class="drop-btn" id="drop-btn">お寿司を落とす（クリック / Space）</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PERSISTENT SAVE, SUSHI ENCYCLOPEDIA & UPGRADES
+  // =========================================================================
+  const SAVE_KEY = 'bizarre_sushi_tower_v1';
+  const NETAS = [
+    { id: 'maguro', name: 'まぐろ赤身', yen: 320, col: [0.84, 0.22, 0.20], nori: false, rare: 0 },
+    { id: 'salmon', name: 'サーモン',   yen: 350, col: [0.96, 0.48, 0.28], nori: false, rare: 0 },
+    { id: 'tamago', name: '厚焼き玉子', yen: 280, col: [0.96, 0.80, 0.28], nori: true,  rare: 0 },
+    { id: 'ebi',    name: '蒸し海老',   yen: 380, col: [0.95, 0.42, 0.32], nori: false, rare: 0 },
+    { id: 'ikura',  name: 'いくら軍艦', yen: 550, col: [0.92, 0.30, 0.12], nori: true,  rare: 1 },
+    { id: 'uni',    name: '特上うに',   yen: 880, col: [0.94, 0.64, 0.16], nori: true,  rare: 1 },
+    { id: 'otoro',  name: '大トロ',     yen: 1200, col: [0.96, 0.58, 0.56], nori: false, rare: 2 },
+    { id: 'gold',   name: '黄金極上トロ', yen: 3000, col: [0.98, 0.82, 0.26], nori: true, rare: 3 },
+  ];
+
+  const UPGRADES = [
+    { id: 'grip',  name: '特上シャリ粘着', desc: 'バランス許容＆安定UP', base: 1200, max: 5 },
+    { id: 'guide', name: '職人の目利き',   desc: '落下ガイド表示＆精度UP', base: 1500, max: 3 },
+    { id: 'rare',  name: '高級ネタ仕入れ', desc: '大トロ・黄金ネタ率UP', base: 1800, max: 5 },
+  ];
+
+  function loadSave() {
+    try { const r = localStorage.getItem(SAVE_KEY); if (r) return JSON.parse(r); } catch (_) {}
+    return { bank: 0, bestH: 0, bestBill: 0, dex: {}, upg: { grip: 0, guide: 0, rare: 0 } };
+  }
+  const save = loadSave();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+  // =========================================================================
+  // 2. WEB AUDIO SUSHI COUNTER FOLEY
+  // =========================================================================
+  class SushiAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.42; this.master.connect(this.ctx.destination);
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    land(just = false, combo = 0) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = just ? 'sine' : 'triangle';
+      const base = just ? 520 + Math.min(12, combo) * 65 : 220;
+      o.frequency.setValueAtTime(base, now);
+      o.frequency.exponentialRampToValueAtTime(just ? base * 1.35 : 140, now + 0.1);
+      g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.24);
+    }
+    collapse() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [260, 210, 165, 120].forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sawtooth'; const t = now + i * 0.08;
+        o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.14);
+        g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.18);
+      });
+    }
+  }
+  const audio = new SushiAudio();
+
+  // =========================================================================
+  // 3. WEBGL2 ENGINE
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+  if (!gl) { document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>'; return; }
+
+  const M4 = {
+    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+    multiply(o,a,b){for(let i=0;i<4;i++){const b0=b[i*4],b1=b[i*4+1],b2=b[i*4+2],b3=b[i*4+3];o[i*4]=b0*a[0]+b1*a[4]+b2*a[8]+b3*a[12];o[i*4+1]=b0*a[1]+b1*a[5]+b2*a[9]+b3*a[13];o[i*4+2]=b0*a[2]+b1*a[6]+b2*a[10]+b3*a[14];o[i*4+3]=b0*a[3]+b1*a[7]+b2*a[11]+b3*a[15];}return o;},
+    perspective(o,fovy,asp,n,f){const s=1/Math.tan(fovy/2),nf=1/(n-f);o.fill(0);o[0]=s/asp;o[5]=s;o[10]=(f+n)*nf;o[11]=-1;o[14]=2*f*n*nf;return o;},
+    lookAt(o,e,t,u){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;return o;},
+    compose(o,tx,ty,tz,rx,ry,rz,sx,sy,sz){const cx=Math.cos(rx),sxr=Math.sin(rx),cy=Math.cos(ry),syr=Math.sin(ry),cz=Math.cos(rz),szr=Math.sin(rz);o[0]=(cy*cz+syr*sxr*szr)*sx;o[1]=(cx*szr)*sx;o[2]=(-syr*cz+cy*sxr*szr)*sx;o[3]=0;o[4]=(-cy*szr+syr*sxr*cz)*sy;o[5]=(cx*cz)*sy;o[6]=(syr*szr+cy*sxr*cz)*sy;o[7]=0;o[8]=(syr*cx)*sz;o[9]=(-sxr)*sz;o[10]=(cy*cx)*sz;o[11]=0;o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;return o;}
+  };
+
+  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, `#version 300 es
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm;
+    uniform mat4 uVP, uModel; out vec3 vWP, vN;
+    void main() { vec4 wp = uModel * vec4(aPos, 1.0); vWP = wp.xyz; vN = normalize(mat3(uModel) * aNorm); gl_Position = uVP * wp; }`));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float; in vec3 vWP, vN;
+    uniform vec3 uCamPos, uLightPos; uniform vec4 uColor, uMat;
+    out vec4 fragColor;
+    void main() {
+      vec3 N = normalize(vN), V = normalize(uCamPos - vWP), L = normalize(uLightPos - vWP), H = normalize(L + V);
+      vec3 base = uColor.rgb;
+      if (int(uMat.w + 0.5) == 1) {
+        // Hinoki counter wood grain
+        base *= (0.94 + sin(vWP.x * 12.0 + sin(vWP.z * 5.0) * 1.5) * 0.05);
+      } else if (int(uMat.w + 0.5) == 2) {
+        // Sashimi marbling sheen
+        base += vec3(0.08, 0.06, 0.05) * smoothstep(0.3, 0.9, sin(vWP.x * 26.0 + vWP.z * 14.0));
+      }
+      float ndl = max(dot(N, L), 0.0);
+      float spec = pow(max(dot(N, H), 0.0), mix(140.0, 14.0, uMat.x)) * mix(1.2, 0.1, uMat.x);
+      vec3 amb = mix(vec3(0.35, 0.26, 0.20), vec3(0.92, 0.84, 0.72), N.y * 0.5 + 0.5) * 0.58;
+      vec3 col = base * (amb + vec3(1.0, 0.95, 0.85) * ndl * 0.88) + vec3(1.0, 0.97, 0.92) * spec + base * uMat.z;
+      col = col / (col + vec3(0.82)) * 1.46;
+      fragColor = vec4(col, uColor.a);
+    }`));
+  gl.linkProgram(prog);
+  const loc = {
+    uVP: gl.getUniformLocation(prog, 'uVP'), uModel: gl.getUniformLocation(prog, 'uModel'),
+    uCamPos: gl.getUniformLocation(prog, 'uCamPos'), uLightPos: gl.getUniformLocation(prog, 'uLightPos'),
+    uColor: gl.getUniformLocation(prog, 'uColor'), uMat: gl.getUniformLocation(prog, 'uMat'),
+  };
+
+  function upload(p, n, i) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    [[0,p,3],[1,n,3]].forEach(([l,a,s])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0);});
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW);
+    gl.bindVertexArray(null); return { vao, count: i.length };
+  }
+  function mkBox() {
+    const h=0.5, f=[{n:[0,0,1],v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]]},{n:[0,0,-1],v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]]},{n:[0,1,0],v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]]},{n:[0,-1,0],v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]]},{n:[1,0,0],v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]]},{n:[-1,0,0],v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]]}];
+    const p=[],n=[],i=[]; f.forEach((fc,fi)=>{fc.v.forEach(pt=>{p.push(...pt);n.push(...fc.n);}); const o=fi*4; i.push(o,o+1,o+2,o,o+2,o+3);}); return upload(p,n,i);
+  }
+  function mkSphere(s=18,r=12){const p=[],n=[],i=[];for(let y=0;y<=r;y++){const ph=y/r*Math.PI;for(let x=0;x<=s;x++){const th=x/s*Math.PI*2,nx=Math.sin(ph)*Math.cos(th),ny=Math.cos(ph),nz=Math.sin(ph)*Math.sin(th);p.push(nx,ny,nz);n.push(nx,ny,nz);}}for(let y=0;y<r;y++)for(let x=0;x<s;x++){const a=y*(s+1)+x,b=a+s+1;i.push(a,a+1,b,b,a+1,b+1);}return upload(p,n,i);}
+  const MESH = { box: mkBox(), sphere: mkSphere() };
+
+  // =========================================================================
+  // 4. SUSHI STACKING PHYSICS & GAMEPLAY STATE
+  // =========================================================================
+  const SUSHI_H = 0.56;
+  const state = {
+    playing: false,
+    time: 0,
+    stack: [], // { ox, y, neta, rotY }
+    falling: null, // currently dropping piece
+    collapsedPieces: [],
+    bill: 0,
+    combo: 0,
+    fever: false,
+    comX: 0,
+    swayAngle: 0,
+    swayVel: 0,
+    craneX: 0,
+    cranePhase: 0,
+    nextNeta: NETAS[0],
+    camY: 2.6,
+  };
+
+  function pickNeta() {
+    const rareBonus = save.upg.rare * 0.08 + (state.fever ? 0.35 : 0);
+    const r = Math.random();
+    if (r < 0.04 + rareBonus * 0.35) return NETAS[7]; // Golden Otoro
+    if (r < 0.14 + rareBonus * 0.65) return NETAS[6]; // Otoro
+    if (r < 0.34 + rareBonus) return NETAS[4 + Math.floor(Math.random() * 2)]; // Ikura/Uni
+    return NETAS[Math.floor(Math.random() * 4)];
+  }
+
+  const fxLayer = document.getElementById('fx-layer');
+  function popup(txt, col = '#ffe082', sz = 22) {
+    const el = document.createElement('div');
+    el.className = 'pop'; el.textContent = txt;
+    el.style.left = '50%'; el.style.top = '34%'; el.style.color = col; el.style.fontSize = sz + 'px';
+    fxLayer.appendChild(el); setTimeout(() => el.remove(), 860);
+  }
+
+  const sayEl = document.getElementById('master-say');
+  function sayMaster(txt) {
+    sayEl.textContent = `大将「${txt}」`;
+    sayEl.classList.remove('hidden');
+  }
+
+  function updateHud() {
+    document.getElementById('stat-height').textContent = `${state.stack.length}貫`;
+    document.getElementById('stat-bill').textContent = `¥${state.bill.toLocaleString()}`;
+    document.getElementById('stat-combo').textContent = `${state.combo}x`;
+    document.getElementById('next-neta').textContent = `次：${state.nextNeta.name}`;
+    document.getElementById('fever-pill').classList.toggle('show', state.fever);
+    const maxCom = 0.72 + save.upg.grip * 0.07;
+    const pct = Math.max(5, Math.min(95, 50 + (state.comX / maxCom) * 45));
+    const dot = document.getElementById('bal-dot');
+    dot.style.left = pct + '%';
+    dot.style.background = Math.abs(state.comX) > maxCom * 0.72 ? '#ff594d' : '#e6b450';
+  }
+
+  function startRun() {
+    audio.init();
+    state.playing = true;
+    state.stack = [];
+    state.falling = null;
+    state.collapsedPieces = [];
+    state.bill = 0;
+    state.combo = 0;
+    state.fever = false;
+    state.comX = 0;
+    state.swayAngle = 0;
+    state.swayVel = 0;
+    state.cranePhase = 0;
+    state.nextNeta = pickNeta();
+    state.camY = 2.6;
+    document.getElementById('menu-overlay').classList.add('hidden');
+    sayMaster('へいお待ち！ まっすぐ積んでくれよ！');
+    updateHud();
+  }
+
+  function triggerCollapse(reason) {
+    state.playing = false;
+    audio.collapse();
+    sayMaster(reason);
+
+    // Convert stacked sushi into tumbling 3D physics debris!
+    const dir = state.comX >= 0 ? 1 : -1;
+    state.collapsedPieces = state.stack.map((s, idx) => ({
+      x: s.ox + Math.sin(state.swayAngle) * s.y,
+      y: s.y,
+      z: (Math.random() - 0.5) * 0.3,
+      vx: dir * (1.5 + idx * 0.32) + (Math.random() - 0.5) * 1.4,
+      vy: 1.2 + Math.random() * 1.8,
+      vz: (Math.random() - 0.5) * 2.5,
+      rx: 0, ry: s.rotY, rz: state.swayAngle,
+      avx: (Math.random()-0.5)*7, avz: -dir * (3 + Math.random()*5),
+      neta: s.neta,
+    }));
+    if (state.falling) {
+      state.collapsedPieces.push({
+        x: state.falling.x, y: state.falling.y, z: 0,
+        vx: (Math.random()-0.5)*2, vy: state.falling.vy, vz: (Math.random()-0.5)*2,
+        rx: 0, ry: 0, rz: 0, avx: 4, avz: 4, neta: state.falling.neta
+      });
+      state.falling = null;
+    }
+    state.stack = [];
+
+    // Save earnings & personal records!
+    save.bank += state.bill;
+    if (state.collapsedPieces.length > save.bestH) save.bestH = state.collapsedPieces.length;
+    if (state.bill > save.bestBill) save.bestBill = state.bill;
+    persist();
+
+    setTimeout(() => {
+      document.getElementById('modal-title').textContent = `お会計：¥${state.bill.toLocaleString()}（${state.collapsedPieces.length}貫）`;
+      document.getElementById('modal-desc').textContent = `累計資金に ¥${state.bill.toLocaleString()} を加算しました！ カウンターを強化してさらなる高みを目指しましょう。`;
+      renderMenu();
+      document.getElementById('menu-overlay').classList.remove('hidden');
+    }, 1250);
+  }
+
+  function dropSushi() {
+    if (!state.playing || state.falling) return;
+    audio.init();
+    const topY = state.stack.length * SUSHI_H + 0.35;
+    state.falling = {
+      x: state.craneX,
+      y: topY + 2.6,
+      vy: -2.2,
+      neta: state.nextNeta,
+      rotY: (Math.random() - 0.5) * 0.14,
+    };
+  }
+
+  function stepSim(dt) {
+    // Collapsed tumbling pieces physics
+    for (const c of state.collapsedPieces) {
+      c.vy -= 14.5 * dt;
+      c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      c.rx += c.avx * dt; c.rz += c.avz * dt;
+      if (c.y < 0.22) { c.y = 0.22; c.vy = -c.vy * 0.32; c.vx *= 0.8; c.vz *= 0.8; c.avx *= 0.7; c.avz *= 0.7; }
+    }
+
+    if (!state.playing) return;
+
+    // Crane swing speed scales gently with tower height
+    const spd = 2.0 + Math.min(2.6, state.stack.length * 0.11);
+    const amp = 1.85;
+    state.cranePhase += dt * spd;
+    state.craneX = Math.sin(state.cranePhase) * amp;
+
+    // Real spring-pendulum tower sway driven by Center-of-Mass offset!
+    const targetTilt = -state.comX * (0.14 + state.stack.length * 0.008);
+    const stiffness = 14.0 + save.upg.grip * 2.5;
+    state.swayVel += ((targetTilt - state.swayAngle) * stiffness - state.swayVel * 2.8) * dt;
+    state.swayAngle += state.swayVel * dt;
+
+    // Falling sushi landing check
+    if (state.falling) {
+      const f = state.falling;
+      f.vy -= 18.0 * dt;
+      f.y += f.vy * dt;
+      const targetY = state.stack.length * SUSHI_H + 0.32;
+      if (f.y <= targetY) {
+        const prevX = state.stack.length === 0 ? 0 : (state.stack[state.stack.length - 1].ox + Math.sin(-state.swayAngle) * targetY * 0.55);
+        const dx = f.x - prevX;
+        const maxCatch = 0.92 + save.upg.grip * 0.06;
+
+        if (Math.abs(dx) > maxCatch) {
+          triggerCollapse('おっと！ 皿から外れちまった！');
+          return;
+        }
+
+        // Landed!
+        const justMargin = 0.22 + save.upg.guide * 0.04;
+        const isJust = Math.abs(dx) <= justMargin;
+        const newOx = state.stack.length === 0 ? dx * 0.65 : state.stack[state.stack.length - 1].ox + dx * 0.88;
+        state.stack.push({ ox: newOx, y: targetY, neta: f.neta, rotY: f.rotY });
+        state.falling = null;
+
+        // Unlock in Sushi Encyclopedia
+        save.dex[f.neta.id] = (save.dex[f.neta.id] || 0) + 1;
+
+        // Recompute Center of Mass
+        let sumX = 0;
+        for (const s of state.stack) sumX += s.ox;
+        state.comX = sumX / state.stack.length;
+
+        if (isJust) {
+          state.combo++;
+          if (state.combo >= 5) state.fever = true;
+          state.swayVel *= 0.35; // Just drop stabilizes the tower!
+          const mult = (state.fever ? 3.0 : 1.0) * (1 + state.combo * 0.15);
+          const addYen = Math.round(f.neta.yen * mult);
+          state.bill += addYen;
+          audio.land(true, state.combo);
+          popup(`JUST! +¥${addYen.toLocaleString()}`, '#ffe066', 23);
+          if (state.combo === 5) sayMaster('おおっ！ 職人の腕前だ！ フィーバー突入！！');
+        } else {
+          state.combo = 0;
+          state.fever = false;
+          state.swayVel -= dx * 0.9; // Off-center impact rocks the tower!
+          state.bill += f.neta.yen;
+          audio.land(false, 0);
+          popup(`+¥${f.neta.yen}`, '#f6f2e8', 17);
+        }
+
+        // Check Center-of-Mass tipping collapse
+        const maxCom = 0.72 + save.upg.grip * 0.07;
+        if (Math.abs(state.comX) > maxCom) {
+          triggerCollapse('うわぁぁ！ 重心が崩れたぁ！！');
+          return;
+        }
+
+        state.nextNeta = pickNeta();
+        updateHud();
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. MENU, SHOP & CONTROLS
+  // =========================================================================
+  function renderMenu() {
+    document.getElementById('bank-yen').textContent = `累計資金: ¥${save.bank.toLocaleString()}`;
+    document.getElementById('best-record').textContent = `最高記録: ${save.bestH}貫 / ¥${save.bestBill.toLocaleString()}`;
+
+    const sg = document.getElementById('shop-grid');
+    sg.innerHTML = '';
+    UPGRADES.forEach(u => {
+      const lv = save.upg[u.id] || 0;
+      const maxed = lv >= u.max;
+      const cost = Math.round(u.base * Math.pow(1.75, lv));
+      const btn = document.createElement('button');
+      btn.className = 'shop-card';
+      btn.disabled = maxed || save.bank < cost;
+      btn.innerHTML = `
+        <div class="shop-title">${u.name}</div>
+        <div class="shop-lv">Lv.${lv} / ${u.max}</div>
+        <div style="font-size:10px;color:var(--muted);">${u.desc}</div>
+        <div class="shop-cost">${maxed ? 'MAX' : `¥${cost.toLocaleString()}`}</div>
+      `;
+      btn.addEventListener('click', () => {
+        if (maxed || save.bank < cost) return;
+        audio.init(); audio.land(true, 6);
+        save.bank -= cost;
+        save.upg[u.id] = lv + 1;
+        persist();
+        renderMenu();
+      });
+      sg.appendChild(btn);
+    });
+
+    const dg = document.getElementById('dex-grid');
+    dg.innerHTML = '';
+    NETAS.forEach(n => {
+      const cnt = save.dex[n.id] || 0;
+      const d = document.createElement('div');
+      d.className = `dex-item${cnt ? '' : ' locked'}`;
+      const rgb = `rgb(${Math.round(n.col[0]*255)},${Math.round(n.col[1]*255)},${Math.round(n.col[2]*255)})`;
+      d.innerHTML = `<div class="dex-swatch" style="background:${rgb};"></div><div>${cnt ? n.name : '？？？'}</div><div style="font-size:9px;color:var(--gold);">${cnt ? `${cnt}貫` : '未発見'}</div>`;
+      dg.appendChild(d);
+    });
+  }
+
+  document.getElementById('play-btn').addEventListener('click', startRun);
+  document.getElementById('drop-btn').addEventListener('click', dropSushi);
+  canvas.addEventListener('pointerdown', dropSushi);
+  window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); dropSushi(); } });
+  document.getElementById('btn-menu').addEventListener('click', () => {
+    state.playing = false;
+    renderMenu();
+    document.getElementById('menu-overlay').classList.remove('hidden');
+  });
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.addEventListener('click', () => soundBtn.classList.toggle('active', audio.toggle()));
+
+  // =========================================================================
+  // 6. 3D SUSHI COUNTER RENDERER
+  // =========================================================================
+  const vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create(), mMat = M4.create();
+  const draws = [];
+  function q(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat) {
+    draws.push({ mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat });
+  }
+
+  function drawSushiPiece(x, y, z, rx, ry, rz, neta) {
+    // Snowy white shari rice pillow
+    q(MESH.box, x, y - 0.10, z, rx, ry, rz, 1.38, 0.30, 0.72, [0.97, 0.96, 0.92, 1], [0.85, 0, 0, 0]);
+    // Glossy sashimi topping
+    q(MESH.box, x, y + 0.12, z, rx, ry, rz, 1.62, 0.22, 0.80, [...neta.col, 1], [0.22, 0, neta.id === 'gold' ? 0.18 : 0, 2]);
+    // Crisp dark nori band if tamago/gunkan/gold
+    if (neta.nori) {
+      q(MESH.box, x, y + 0.02, z, rx, ry, rz, 0.34, 0.48, 0.84, [0.10, 0.14, 0.10, 1], [0.75, 0, 0, 0]);
+    }
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener('resize', resize); resize();
+
+  let last = performance.now();
+  function render(now) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    state.time += dt;
+    stepSim(dt);
+
+    const topY = state.stack.length * SUSHI_H + 0.5;
+    state.camY += (Math.max(2.6, topY + 1.4) - state.camY) * 0.07;
+
+    const camPos = [0, state.camY + 1.4, 8.6];
+    M4.perspective(projMat, 0.62, canvas.width / Math.max(1, canvas.height), 0.2, 80);
+    M4.lookAt(viewMat, camPos, [0, state.camY - 0.4, 0], [0, 1, 0]);
+    M4.multiply(vpMat, projMat, viewMat);
+
+    draws.length = 0;
+    // Hinoki Sushi Counter & Wooden Geta Plate
+    q(MESH.box, 0, -0.35, 0, 0,0,0, 18, 0.7, 6.5, [0.86, 0.72, 0.50, 1], [0.55, 0, 0, 1]);
+    q(MESH.box, 0, 0.07, 0, 0,0,0, 2.5, 0.14, 1.5, [0.78, 0.60, 0.36, 1], [0.5, 0, 0, 1]);
+    // Warm Wooden Noren Back Wall & Glowing Paper Lanterns
+    q(MESH.box, 0, 4.5, -4.5, 0,0,0, 22, 12, 0.4, [0.24, 0.18, 0.14, 1], [0.85, 0, 0, 0]);
+    [-4.2, 4.2].forEach(lx => {
+      q(MESH.sphere, lx, 4.8, -3.5, 0,0,0, 0.62, 0.82, 0.62, [0.98, 0.42, 0.22, 1], [0.4, 0, 0.45, 0]);
+    });
+    // 3D Sushi Master behind the counter
+    const bob = Math.sin(state.time * 2.6) * 0.04;
+    q(MESH.box, 0, 1.0, -2.5, 0,0,0, 1.15, 1.4, 0.55, [0.95, 0.94, 0.91, 1], [0.75, 0, 0, 0]);
+    q(MESH.sphere, 0, 2.05 + bob, -2.5, 0,0,0, 0.42, 0.44, 0.40, [0.95, 0.80, 0.68, 1], [0.6, 0, 0, 0]);
+    q(MESH.box, 0, 2.26 + bob, -2.5, 0,0,0, 0.86, 0.14, 0.84, [0.97, 0.96, 0.94, 1], [0.8, 0, 0, 0]); // Hachimaki headband!
+
+    // Stacked 3D Sushi Tower (with cumulative sway angle!)
+    for (const s of state.stack) {
+      const sx = s.ox + Math.sin(-state.swayAngle) * s.y * 0.55;
+      drawSushiPiece(sx, s.y, 0, 0, s.rotY, state.swayAngle, s.neta);
+    }
+
+    // Guide Target Crosshair on top sushi (if upgraded)
+    if (state.playing && save.upg.guide > 0 && !state.falling) {
+      const gy = state.stack.length * SUSHI_H + 0.22;
+      q(MESH.box, state.craneX, gy, 0, 0,0,0, 0.12, 0.04, 0.95, [1.0, 0.82, 0.25, 1], [0.2, 0, 0.8, 0]);
+    }
+
+    // Swinging 3D Chopsticks + Held Sushi
+    if (state.playing && !state.falling) {
+      const cy = topY + 2.4;
+      q(MESH.box, state.craneX, cy + 0.85, -0.35, 0.18, 0, 0, 0.08, 1.9, 0.08, [0.72, 0.48, 0.26, 1], [0.4, 0, 0, 0]);
+      q(MESH.box, state.craneX, cy + 0.85,  0.35,-0.18, 0, 0, 0.08, 1.9, 0.08, [0.72, 0.48, 0.26, 1], [0.4, 0, 0, 0]);
+      drawSushiPiece(state.craneX, cy, 0, 0, 0, 0, state.nextNeta);
+    }
+
+    // Currently Dropping Sushi
+    if (state.falling) {
+      drawSushiPiece(state.falling.x, state.falling.y, 0, 0, state.falling.rotY, 0, state.falling.neta);
+    }
+
+    // Collapsed Tumbling Sushi Pieces
+    for (const c of state.collapsedPieces) {
+      drawSushiPiece(c.x, c.y, c.z, c.rx, c.ry, c.rz, c.neta);
+    }
+
+    // Sky shifts from warm izakaya interior to twilight indigo as tower climbs high!
+    const skyMix = Math.min(1, state.stack.length / 24);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.15 - skyMix * 0.08, 0.11 - skyMix * 0.02, 0.09 + skyMix * 0.14, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(loc.uVP, false, vpMat);
+    gl.uniform3fv(loc.uCamPos, camPos);
+    gl.uniform3fv(loc.uLightPos, [4, state.camY + 6, 7]);
+
+    for (const it of draws) {
+      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(loc.uModel, false, mMat);
+      gl.uniform4fv(loc.uColor, it.col);
+      gl.uniform4fv(loc.uMat, it.mat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
+  renderMenu();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

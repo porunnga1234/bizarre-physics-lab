@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CASE 04 — 厳粛なオーケストラ・シンバル乱入バトル</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23d8a846'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23211a14'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --panel: rgba(24, 19, 16, 0.86);
+    --border: rgba(232, 196, 120, 0.24);
+    --ivory: #f6f1e6;
+    --muted: rgba(246, 241, 230, 0.64);
+    --gold: #e0b04f;
+    --crimson: #d93832;
+    --green: #48b878;
+  }
+
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #1a1410; color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #gl-canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 56%, rgba(12, 8, 5, 0.45) 100%);
+  }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px 20px 18px;
+  }
+
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+  }
+
+  .plaque {
+    pointer-events: auto;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 14px; max-width: 300px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+  }
+
+  .plaque-meta {
+    font-size: 10px; letter-spacing: 0.18em; color: var(--gold); font-weight: 700;
+    margin-bottom: 3px; display: flex; gap: 8px;
+  }
+
+  .plaque-title {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 14px; font-weight: 600; margin: 0;
+  }
+
+  /* Center Boss Bar */
+  .boss-bar-wrap {
+    flex: 1; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+
+  .boss-card {
+    width: 100%; background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.32);
+  }
+
+  .boss-header {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px;
+    font-size: 12px; font-weight: 600;
+  }
+
+  .boss-name { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--ivory); }
+  .boss-hp-txt { font-family: "SF Mono", monospace; font-size: 11px; color: var(--gold); }
+
+  .hp-track {
+    width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden;
+  }
+  .hp-fill {
+    height: 100%; width: 100%; background: linear-gradient(90deg, #c9332b, #f07b38);
+    transition: width 0.16s ease;
+  }
+
+  .tension-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 10px; color: var(--muted);
+  }
+  .tension-track {
+    flex: 1; height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden;
+  }
+  .tension-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #e0b04f, #fff3b0);
+    transition: width 0.08s linear;
+  }
+
+  .callout {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 14px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 5px 14px; border-radius: 999px;
+    background: rgba(20, 15, 12, 0.88); border: 1px solid var(--border);
+    color: var(--gold); transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+  .callout.danger { color: #ff6b63; border-color: rgba(255, 107, 99, 0.55); }
+  .callout.hidden { opacity: 0; transform: translateY(-6px); }
+
+  /* Right Stats */
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+  .stats-row { display: flex; gap: 8px; }
+  .stat-card {
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 11px; text-align: right; min-width: 82px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; display: block; }
+  .stat-value { font-family: "SF Mono", monospace; font-size: 15px; font-weight: 700; display: block; margin-top: 1px; }
+  .stat-value.gold { color: var(--gold); }
+
+  .hearts-row {
+    display: flex; gap: 5px; align-items: center; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 99px; padding: 4px 10px; font-size: 13px;
+  }
+
+  .btn-row { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    height: 32px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; color: var(--ivory); font-size: 11px; font-weight: 600;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .icon-btn:hover { background: rgba(54, 42, 34, 0.94); transform: translateY(-1px); }
+  .icon-btn.active { background: var(--gold); color: #1b1510; border-color: var(--gold); }
+
+  /* Bottom Crash Prompt */
+  .hud-bottom { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+  .crash-btn {
+    pointer-events: auto;
+    background: linear-gradient(180deg, #e8be63 0%, #b58228 100%);
+    color: #1c150c; border: 2px solid #fff0c2; border-radius: 999px;
+    padding: 13px 38px; font-size: 15px; font-weight: 800; letter-spacing: 0.12em;
+    cursor: pointer; box-shadow: 0 10px 28px rgba(224, 176, 79, 0.35);
+    transition: transform 0.08s ease;
+  }
+  .crash-btn:active { transform: scale(0.95); }
+
+  .hint-line {
+    font-size: 11px; color: var(--muted); background: rgba(18, 14, 10, 0.72);
+    padding: 4px 12px; border-radius: 999px;
+  }
+
+  /* Modal / Stage Select & Upgrade Shop */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(16, 12, 9, 0.88); backdrop-filter: blur(16px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .modal {
+    max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
+    background: #211a15; border: 1px solid var(--border); border-radius: 8px;
+    padding: 28px 26px 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+  }
+
+  .modal-kicker { font-size: 10px; letter-spacing: 0.24em; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+  .modal-title { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; margin: 0 0 8px; }
+  .modal-desc { font-size: 12.5px; color: var(--muted); margin: 0 0 18px; line-height: 1.65; }
+
+  .section-lbl {
+    font-size: 10px; letter-spacing: 0.18em; color: var(--gold); text-transform: uppercase;
+    font-weight: 700; margin: 16px 0 8px; display: flex; justify-content: space-between;
+  }
+
+  .stage-list { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  .stage-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 13px; border-radius: 6px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+    color: var(--ivory); cursor: pointer; text-align: left; transition: all 0.14s ease;
+  }
+  .stage-item:hover:not(.locked) { background: rgba(224, 176, 79, 0.14); border-color: var(--gold); }
+  .stage-item.locked { opacity: 0.42; cursor: not-allowed; }
+  .stage-name { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 13.5px; font-weight: 600; }
+  .stage-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .stage-rank { font-family: "SF Mono", monospace; font-size: 13px; font-weight: 800; color: var(--gold); }
+
+  .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .shop-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 4px;
+    cursor: pointer; color: var(--ivory); text-align: left; transition: all 0.14s ease;
+  }
+  .shop-card:hover:not(:disabled) { border-color: var(--gold); background: rgba(224, 176, 79, 0.12); }
+  .shop-card:disabled { opacity: 0.45; cursor: not-allowed; }
+  .shop-title { font-size: 11.5px; font-weight: 700; }
+  .shop-lv { font-family: "SF Mono", monospace; font-size: 10px; color: var(--gold); }
+  .shop-cost { font-family: "SF Mono", monospace; font-size: 11px; margin-top: auto; padding-top: 4px; color: #ffcf70; }
+
+  .primary-btn {
+    width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 5px;
+    background: var(--gold); color: #1a140d; font-size: 14px; font-weight: 800;
+    letter-spacing: 0.1em; cursor: pointer;
+  }
+
+  /* Floating Damage / Combo Popups */
+  #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+  .pop {
+    position: absolute; font-weight: 800; font-family: "SF Mono", sans-serif;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.65); animation: popUp 0.85s ease forwards;
+  }
+  @keyframes popUp {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+    18% { opacity: 1; transform: translate(-50%, -18px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -68px) scale(0.95); }
+  }
+
+  @media (max-width: 720px) {
+    .hud { padding: 10px; }
+    .plaque { display: none; }
+    .shop-grid { grid-template-columns: 1fr; }
+    .hint-line { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl-canvas"></canvas>
+<div class="vignette"></div>
+<div id="fx-layer"></div>
+
+<!-- Stage Select & Upgrade Shop Modal -->
+<div class="overlay" id="menu-overlay">
+  <div class="modal">
+    <div class="modal-kicker">CASE 04 — SYMPHONY CRASH BATTLE</div>
+    <h1 class="modal-title" id="modal-title">厳粛なオーケストラ・シンバル乱入バトル</h1>
+    <p class="modal-desc" id="modal-desc">
+      静寂の瞬間（静寂ゲージMAX）にシンバルを叩いて指揮者の精神を削れ！<br>
+      怒った指揮者が投げてくる<strong>指揮棒</strong>はタイミング良く叩いて<strong>パリィ（弾き返し）</strong>！<br>
+      セーブデータ自動保存：稼いだ「喝采ポイント」でシンバルを強化し、全5楽章を制覇しよう。
+    </p>
+
+    <div class="section-lbl">
+      <span>強化ショップ（永続セーブ）</span>
+      <span id="shop-pts">所持: 0 pt</span>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+
+    <div class="section-lbl">
+      <span>楽章セレクト（全5ステージ）</span>
+      <span id="total-best">BEST: 0</span>
+    </div>
+    <div class="stage-list" id="stage-list"></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-top">
+    <div class="plaque">
+      <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;letter-spacing:0.06em;color:#f6f1e6;text-decoration:none;border:1px solid rgba(255,255,255,0.22);border-radius:3px;padding:2px 7px;margin-bottom:5px;opacity:0.85;">← 一覧へ</a>
+      <div class="plaque-meta">
+        <span>CASE 04</span>
+        <span>•</span>
+        <span id="hud-stage">第1楽章</span>
+      </div>
+      <h2 class="plaque-title">シンバル乱入バトル</h2>
+    </div>
+
+    <div class="boss-bar-wrap">
+      <div class="boss-card">
+        <div class="boss-header">
+          <span class="boss-name" id="boss-name">指揮者：マエストロ・静寂</span>
+          <span class="boss-hp-txt" id="boss-hp-txt">HP 100 / 100</span>
+        </div>
+        <div class="hp-track"><div class="hp-fill" id="boss-hp-fill"></div></div>
+        <div class="tension-row">
+          <span>静寂ボーナス</span>
+          <div class="tension-track"><div class="tension-fill" id="tension-fill"></div></div>
+          <span id="tension-mult">×1.0</span>
+        </div>
+      </div>
+      <div class="callout hidden" id="callout">今だ！ 静寂をぶち壊せ！</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Score</span>
+          <span class="stat-value gold" id="stat-score">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Combo</span>
+          <span class="stat-value" id="stat-combo">0</span>
+        </div>
+      </div>
+      <div class="hearts-row" id="hearts-row"></div>
+      <div class="btn-row">
+        <button class="icon-btn" id="btn-menu">楽章・強化</button>
+        <button class="icon-btn active" id="btn-sound" title="音声オン/オフ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12h2M6 8v8M10 5v14M14 9v6M18 7v10M22 12h-1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <button class="crash-btn" id="crash-btn">CRASH!（クリック / Space）</button>
+    <div class="hint-line">静寂ゲージが満タンに近いほど高火力 ／ 飛んでくる赤い指揮棒を叩いてパリィ反撃！</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PERSISTENT SAVE DATA (localStorage) & STAGES / UPGRADES
+  // =========================================================================
+  const SAVE_KEY = 'bizarre_symphony_save_v1';
+  const STAGES = [
+    { id: 0, title: '第1楽章：運命の静寂', boss: 'マエストロ・フォン・シズカ', hp: 140, bpm: 92, attackRate: 3.1, batonSpd: 7.5, reward: 120,
+      melody: [392,392,392,311.1,0,349.2,349.2,349.2,293.7,0] },
+    { id: 1, title: '第2楽章：歓喜のメトロノーム', boss: '厳格指揮者・タケダ', hp: 230, bpm: 112, attackRate: 2.5, batonSpd: 9.2, reward: 220,
+      melody: [329.6,329.6,349.2,392,392,349.2,329.6,293.7,261.6,261.6,293.7,329.6] },
+    { id: 2, title: '第3楽章：疾風のウィリアム・テル', boss: '超速マエストロ・ロッシーニ', hp: 340, bpm: 136, attackRate: 2.0, batonSpd: 11.0, reward: 360,
+      melody: [293.7,293.7,293.7,293.7,392,440,493.9,293.7,293.7,392,493.9,587.3] },
+    { id: 3, title: '第4楽章：地獄の天国と地獄', boss: '狂乱の指揮神・オッフェン', hp: 480, bpm: 152, attackRate: 1.65, batonSpd: 12.6, reward: 550,
+      melody: [392,523.3,493.9,440,392,523.3,587.3,523.3,493.9,440,392,440] },
+    { id: 4, title: '最終楽章：大砲入り1812年', boss: '大楽長・チャイコフスキーΩ', hp: 680, bpm: 164, attackRate: 1.35, batonSpd: 14.2, reward: 900,
+      melody: [261.6,329.6,392,523.3,493.9,440,392,329.6,349.2,440,523.3,659.3] },
+  ];
+
+  const UPGRADES = [
+    { id: 'power', name: '超大口径シンバル', desc: '攻撃力・パリィ幅UP', baseCost: 100, maxLv: 5 },
+    { id: 'score', name: '純金共鳴メッキ', desc: 'スコア＆報酬倍率UP', baseCost: 120, maxLv: 5 },
+    { id: 'hp',    name: '鋼鉄のメンタル', desc: '最大ライフ増加', baseCost: 150, maxLv: 4 },
+  ];
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { pts: 0, unlockedStage: 0, bestScores: {}, bestRanks: {}, upg: { power: 0, score: 0, hp: 0 } };
+  }
+  const save = loadSave();
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+  }
+
+  // =========================================================================
+  // 2. WEB AUDIO ORCHESTRA SYNTH & BRASS CYMBAL CRASH
+  // =========================================================================
+  class OrchestraAudio {
+    constructor() { this.ctx = null; this.enabled = true; this.master = null; }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.42;
+      this.master.connect(this.ctx.destination);
+    }
+    toggle() { this.enabled = !this.enabled; if (this.enabled) this.init(); return this.enabled; }
+    playStringNote(freq, dur = 0.35) {
+      if (!this.enabled || !this.ctx || !freq) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, now);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(1100, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.065, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(f); f.connect(g); g.connect(this.master);
+      o.start(now); o.stop(now + dur + 0.02);
+    }
+    cymbalCrash(power = 1.0, parry = false) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const dur = parry ? 1.4 : 1.05;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.9);
+      }
+      const n = this.ctx.createBufferSource(); n.buffer = buf;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(Math.min(0.7, 0.36 * power), now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      n.connect(hp); hp.connect(g); g.connect(this.master); n.start(now);
+
+      // Metallic brass shimmer partials
+      const partials = parry ? [1420, 2180, 3290, 4680] : [1180, 1890, 2840];
+      partials.forEach(fr => {
+        const o = this.ctx.createOscillator(), og = this.ctx.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(fr * (0.97 + Math.random()*0.06), now);
+        og.gain.setValueAtTime(0.055 * power, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        o.connect(og); og.connect(this.master); o.start(now); o.stop(now + 0.6);
+      });
+    }
+    hitPlayer() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(190, now); o.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+      g.gain.setValueAtTime(0.35, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.3);
+    }
+    victory() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; const t = now + i * 0.09;
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.7);
+      });
+    }
+  }
+  const audio = new OrchestraAudio();
+
+  // =========================================================================
+  // 3. WEBGL2 3D CONCERT HALL ENGINE
+  // =========================================================================
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+  if (!gl) { document.body.innerHTML = '<div style="padding:40px;text-align:center;">WebGL2に対応したブラウザでお開きください。</div>'; return; }
+
+  const M4 = {
+    create() { const m = new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1; return m; },
+    multiply(o,a,b){for(let i=0;i<4;i++){const b0=b[i*4],b1=b[i*4+1],b2=b[i*4+2],b3=b[i*4+3];o[i*4]=b0*a[0]+b1*a[4]+b2*a[8]+b3*a[12];o[i*4+1]=b0*a[1]+b1*a[5]+b2*a[9]+b3*a[13];o[i*4+2]=b0*a[2]+b1*a[6]+b2*a[10]+b3*a[14];o[i*4+3]=b0*a[3]+b1*a[7]+b2*a[11]+b3*a[15];}return o;},
+    perspective(o,fovy,asp,n,f){const s=1/Math.tan(fovy/2),nf=1/(n-f);o.fill(0);o[0]=s/asp;o[5]=s;o[10]=(f+n)*nf;o[11]=-1;o[14]=2*f*n*nf;return o;},
+    lookAt(o,e,t,u){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;return o;},
+    compose(o,tx,ty,tz,rx,ry,rz,sx,sy,sz){const cx=Math.cos(rx),sxr=Math.sin(rx),cy=Math.cos(ry),syr=Math.sin(ry),cz=Math.cos(rz),szr=Math.sin(rz);o[0]=(cy*cz+syr*sxr*szr)*sx;o[1]=(cx*szr)*sx;o[2]=(-syr*cz+cy*sxr*szr)*sx;o[3]=0;o[4]=(-cy*szr+syr*sxr*cz)*sy;o[5]=(cx*cz)*sy;o[6]=(syr*szr+cy*sxr*cz)*sy;o[7]=0;o[8]=(syr*cx)*sz;o[9]=(-sxr)*sz;o[10]=(cy*cx)*sz;o[11]=0;o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;return o;}
+  };
+
+  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, `#version 300 es
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm;
+    uniform mat4 uVP, uModel;
+    out vec3 vWP, vN;
+    void main() { vec4 wp = uModel * vec4(aPos, 1.0); vWP = wp.xyz; vN = normalize(mat3(uModel) * aNorm); gl_Position = uVP * wp; }`));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float;
+    in vec3 vWP, vN;
+    uniform vec3 uCamPos, uLightPos;
+    uniform vec4 uColor, uMat; // x: rough, y: fresnel, z: emissive, w: pattern
+    out vec4 fragColor;
+    void main() {
+      vec3 N = normalize(vN), V = normalize(uCamPos - vWP), L = normalize(uLightPos - vWP), H = normalize(L + V);
+      vec3 base = uColor.rgb;
+      if (int(uMat.w + 0.5) == 1) {
+        float plank = sin(vWP.x * 10.0) * 0.04 + sin(vWP.z * 3.0) * 0.02;
+        base *= (0.94 + plank);
+      }
+      float ndl = max(dot(N, L), 0.0);
+      float spec = pow(max(dot(N, H), 0.0), mix(160.0, 14.0, uMat.x)) * mix(1.4, 0.1, uMat.x);
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0) * uMat.y;
+      vec3 amb = mix(vec3(0.24, 0.18, 0.14), vec3(0.58, 0.48, 0.36), N.y * 0.5 + 0.5) * 0.65;
+      vec3 col = base * (amb + vec3(1.0, 0.90, 0.72) * ndl * 0.95) + vec3(1.0, 0.95, 0.82) * spec + vec3(1.0, 0.85, 0.5) * fres + base * uMat.z;
+      col = col / (col + vec3(0.8)) * 1.45;
+      fragColor = vec4(col, uColor.a);
+    }`));
+  gl.linkProgram(prog);
+  const loc = {
+    uVP: gl.getUniformLocation(prog, 'uVP'), uModel: gl.getUniformLocation(prog, 'uModel'),
+    uCamPos: gl.getUniformLocation(prog, 'uCamPos'), uLightPos: gl.getUniformLocation(prog, 'uLightPos'),
+    uColor: gl.getUniformLocation(prog, 'uColor'), uMat: gl.getUniformLocation(prog, 'uMat'),
+  };
+
+  function upload(p, n, i) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    [[0,p,3],[1,n,3]].forEach(([l,a,s])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0);});
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), gl.STATIC_DRAW);
+    gl.bindVertexArray(null); return { vao, count: i.length };
+  }
+  function mkBox() {
+    const h=0.5, f=[{n:[0,0,1],v:[[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]]},{n:[0,0,-1],v:[[h,-h,-h],[-h,-h,-h],[-h,h,-h],[h,h,-h]]},{n:[0,1,0],v:[[-h,h,h],[h,h,h],[h,h,-h],[-h,h,-h]]},{n:[0,-1,0],v:[[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h]]},{n:[1,0,0],v:[[h,-h,h],[h,-h,-h],[h,h,-h],[h,h,h]]},{n:[-1,0,0],v:[[-h,-h,-h],[-h,-h,h],[-h,h,h],[-h,h,-h]]}];
+    const p=[],n=[],i=[]; f.forEach((fc,fi)=>{fc.v.forEach(pt=>{p.push(...pt);n.push(...fc.n);}); const o=fi*4; i.push(o,o+1,o+2,o,o+2,o+3);}); return upload(p,n,i);
+  }
+  function mkSphere(s=18,r=12){const p=[],n=[],i=[];for(let y=0;y<=r;y++){const ph=y/r*Math.PI;for(let x=0;x<=s;x++){const th=x/s*Math.PI*2,nx=Math.sin(ph)*Math.cos(th),ny=Math.cos(ph),nz=Math.sin(ph)*Math.sin(th);p.push(nx,ny,nz);n.push(nx,ny,nz);}}for(let y=0;y<r;y++)for(let x=0;x<s;x++){const a=y*(s+1)+x,b=a+s+1;i.push(a,a+1,b,b,a+1,b+1);}return upload(p,n,i);}
+  function mkLathe(pts,s=24){const p=[],n=[],i=[];for(let k=0;k<pts.length;k++){const[r,y]=pts[k],pv=pts[Math.max(0,k-1)],nx=pts[Math.min(pts.length-1,k+1)];let nr=nx[1]-pv[1],ny=-(nx[0]-pv[0]);const l=Math.hypot(nr,ny)||1;nr/=l;ny/=l;for(let j=0;j<=s;j++){const a=j/s*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);p.push(r*ca,y,r*sa);n.push(nr*ca,ny,nr*sa);}}for(let k=0;k<pts.length-1;k++)for(let j=0;j<s;j++){const a=k*(s+1)+j,b=a+s+1;i.push(a,b,a+1,a+1,b,b+1);}return upload(p,n,i);}
+
+  const MESH = {
+    box: mkBox(),
+    sphere: mkSphere(),
+    cyl: mkLathe([[0.001,-0.5],[1,-0.5],[1,0.5],[0.001,0.5]], 18),
+    cymbal: mkLathe([[0.001,0.14],[0.24,0.13],[0.32,0.04],[0.95,0.01],[1.0,0],[0.95,-0.02],[0.001,-0.01]], 28),
+  };
+
+  // =========================================================================
+  // 4. GAME STATE & BATTLE LOOP
+  // =========================================================================
+  const state = {
+    playing: false,
+    time: 0,
+    stageIdx: 0,
+    bossHp: 140,
+    bossMaxHp: 140,
+    playerHp: 3,
+    playerMaxHp: 3,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    tension: 0, // 0..1 silence tension gauge
+    cymbalClap: 0,
+    bossFlinch: 0,
+    shake: 0,
+    noteTimer: 0,
+    noteIdx: 0,
+    attackTimer: 2.0,
+    batons: [], // flying conductor batons to parry!
+    rings: [],  // golden brass shockwaves
+    musicians: [],
+  };
+
+  // Populate 3D orchestra musicians in a semicircle
+  for (let i = 0; i < 10; i++) {
+    const a = -1.15 + (i / 9) * 2.3;
+    const rad = i % 2 === 0 ? 5.2 : 6.8;
+    state.musicians.push({ x: Math.sin(a) * rad, z: -2.2 - Math.cos(a) * rad * 0.55, phase: i * 0.7, jump: 0 });
+  }
+
+  const fxLayer = document.getElementById('fx-layer');
+  function spawnPopup(txt, color = '#ffe082', size = 20) {
+    const el = document.createElement('div');
+    el.className = 'pop';
+    el.textContent = txt;
+    el.style.left = (46 + (Math.random()-0.5)*16) + '%';
+    el.style.top = (34 + (Math.random()-0.5)*12) + '%';
+    el.style.color = color;
+    el.style.fontSize = size + 'px';
+    fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 880);
+  }
+
+  const calloutEl = document.getElementById('callout');
+  let calloutTimeout = null;
+  function showCallout(txt, danger = false) {
+    calloutEl.textContent = txt;
+    calloutEl.className = `callout${danger ? ' danger' : ''}`;
+    clearTimeout(calloutTimeout);
+    calloutTimeout = setTimeout(() => calloutEl.classList.add('hidden'), 1800);
+  }
+
+  function updateHud() {
+    document.getElementById('stat-score').textContent = state.score.toLocaleString();
+    document.getElementById('stat-combo').textContent = state.combo + 'x';
+    document.getElementById('boss-hp-txt').textContent = `HP ${Math.max(0, Math.ceil(state.bossHp))} / ${state.bossMaxHp}`;
+    document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (state.bossHp / state.bossMaxHp) * 100)}%`;
+    document.getElementById('tension-fill').style.width = `${Math.round(state.tension * 100)}%`;
+    const mult = (1.0 + state.tension * 2.0).toFixed(1);
+    document.getElementById('tension-mult').textContent = `×${mult}`;
+    const hr = document.getElementById('hearts-row');
+    hr.textContent = '♥'.repeat(Math.max(0, state.playerHp)) + '♡'.repeat(Math.max(0, state.playerMaxHp - state.playerHp));
+    hr.style.color = state.playerHp <= 1 ? '#ff645c' : '#f0b854';
+  }
+
+  function startStage(idx) {
+    audio.init();
+    const st = STAGES[idx];
+    state.stageIdx = idx;
+    state.playing = true;
+    state.bossMaxHp = st.hp;
+    state.bossHp = st.hp;
+    state.playerMaxHp = 3 + save.upg.hp;
+    state.playerHp = state.playerMaxHp;
+    state.score = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.tension = 0.25;
+    state.batons = [];
+    state.rings = [];
+    state.attackTimer = st.attackRate;
+    state.noteIdx = 0;
+
+    document.getElementById('hud-stage').textContent = st.title.split('：')[0];
+    document.getElementById('boss-name').textContent = `指揮者：${st.boss}`;
+    document.getElementById('menu-overlay').classList.add('hidden');
+    showCallout(`${st.title} 開演！ 静寂を狙え！`);
+    updateHud();
+  }
+
+  function endStage(won) {
+    state.playing = false;
+    const st = STAGES[state.stageIdx];
+    const scoreMult = 1 + save.upg.score * 0.25;
+    const earnedPts = won ? Math.round((st.reward + state.score * 0.04) * scoreMult) : Math.round(state.score * 0.015);
+    save.pts += earnedPts;
+
+    let rank = 'C';
+    if (won) {
+      audio.victory();
+      if (state.stageIdx + 1 > save.unlockedStage && state.stageIdx + 1 < STAGES.length) {
+        save.unlockedStage = state.stageIdx + 1;
+      }
+      if (state.playerHp === state.playerMaxHp && state.maxCombo >= 8) rank = 'S';
+      else if (state.playerHp >= 2) rank = 'A';
+      else rank = 'B';
+      if ((save.bestScores[st.id] || 0) < state.score) {
+        save.bestScores[st.id] = state.score;
+        save.bestRanks[st.id] = rank;
+      }
+    }
+    persistSave();
+
+    document.getElementById('modal-title').textContent = won
+      ? `楽章制覇！ RANK ${rank}（+${earnedPts} pt 獲得）`
+      : `退場処分……（+${earnedPts} pt 獲得）`;
+    document.getElementById('modal-desc').textContent = won
+      ? `${st.boss}は完全に戦意喪失しました！ スコア ${state.score.toLocaleString()} / 最大コンボ ${state.maxCombo}x。強化ショップでシンバルを鍛えて次の楽章へ！`
+      : `指揮棒の連打に耐えられませんでした。シンバルを強化して再挑戦しましょう！`;
+    renderMenu();
+    document.getElementById('menu-overlay').classList.remove('hidden');
+  }
+
+  function crashCymbals() {
+    if (!state.playing) return;
+    audio.init();
+    state.cymbalClap = 1.0;
+    state.shake = Math.min(0.32, state.shake + 0.14);
+    state.rings.push({ r: 0.4, a: 1.0 });
+    state.musicians.forEach(m => { m.jump = 0.65; });
+
+    const pwrLv = save.upg.power;
+    const parryRange = 2.8 + pwrLv * 0.38;
+
+    // 1. Check for PARRY against incoming conductor batons!
+    let parried = false;
+    for (const b of state.batons) {
+      if (!b.reflected && b.z > 4.2 - parryRange && b.z < 6.4) {
+        b.reflected = true;
+        b.vz = -18.5;
+        parried = true;
+      }
+    }
+
+    if (parried) {
+      audio.cymbalCrash(1.4, true);
+      state.combo += 2;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      const pts = Math.round(450 * (1 + state.combo * 0.12) * (1 + save.upg.score * 0.25));
+      state.score += pts;
+      spawnPopup(`PARRY COUNTER! +${pts}`, '#7effb2', 24);
+      showCallout('見事な指揮棒パリィ！ そのまま弾き返した！');
+    } else {
+      // 2. Normal / Forbidden Silence Crash!
+      const isPeak = state.tension >= 0.72;
+      const dmg = Math.round((10 + pwrLv * 4.5) * (1 + state.tension * 2.2));
+      const pts = Math.round(dmg * 14 * (1 + state.combo * 0.08) * (1 + save.upg.score * 0.25));
+      audio.cymbalCrash(0.85 + state.tension * 0.55, false);
+      state.bossHp -= dmg;
+      state.bossFlinch = 1.0;
+      state.score += pts;
+      if (isPeak) {
+        state.combo++;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        spawnPopup(`静寂粉砕! -${dmg} (+${pts})`, '#ffe066', 23);
+      } else {
+        spawnPopup(`-${dmg}`, '#f5efe2', 17);
+      }
+      state.tension = 0;
+    }
+
+    if (state.bossHp <= 0) {
+      endStage(true);
+    }
+    updateHud();
+  }
+
+  function stepGame(dt) {
+    state.cymbalClap = Math.max(0, state.cymbalClap - dt * 5.2);
+    state.bossFlinch = Math.max(0, state.bossFlinch - dt * 3.0);
+    state.shake = Math.max(0, state.shake - dt * 1.1);
+    for (const m of state.musicians) m.jump = Math.max(0, m.jump - dt * 2.8);
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      state.rings[i].r += dt * 14; state.rings[i].a -= dt * 2.4;
+      if (state.rings[i].a <= 0) state.rings.splice(i, 1);
+    }
+
+    if (!state.playing) return;
+    const st = STAGES[state.stageIdx];
+
+    // Silence tension charges smoothly when player holds off crashing
+    state.tension = Math.min(1.0, state.tension + dt * 0.36);
+
+    // Classical orchestra melody step
+    state.noteTimer -= dt;
+    if (state.noteTimer <= 0) {
+      state.noteTimer = 60 / st.bpm;
+      const note = st.melody[state.noteIdx % st.melody.length];
+      state.noteIdx++;
+      audio.playStringNote(note, state.noteTimer * 0.9);
+    }
+
+    // Boss Conductor throws batons!
+    state.attackTimer -= dt;
+    if (state.attackTimer <= 0) {
+      state.attackTimer = st.attackRate * (0.78 + Math.random() * 0.42);
+      state.batons.push({
+        x: (Math.random() - 0.5) * 0.7, y: 1.55, z: -2.0,
+        vz: st.batonSpd, rot: 0, reflected: false,
+      });
+      showCallout('警告！ 指揮棒が飛んでくる！ 叩いてパリィ！', true);
+    }
+
+    // Update flying batons
+    for (let i = state.batons.length - 1; i >= 0; i--) {
+      const b = state.batons[i];
+      b.z += b.vz * dt;
+      b.rot += dt * 18;
+      if (b.reflected && b.z <= -2.2) {
+        // Reflected baton slams into Conductor Boss!
+        const dmg = Math.round(32 + save.upg.power * 9);
+        state.bossHp -= dmg;
+        state.bossFlinch = 1.4;
+        state.shake = 0.25;
+        spawnPopup(`COUNTER HIT! -${dmg}`, '#ff9457', 24);
+        state.batons.splice(i, 1);
+        if (state.bossHp <= 0) endStage(true);
+      } else if (!b.reflected && b.z >= 6.1) {
+        // Hit player!
+        state.batons.splice(i, 1);
+        state.playerHp--;
+        state.combo = 0;
+        state.shake = 0.35;
+        audio.hitPlayer();
+        spawnPopup('痛っ！ 指揮棒直撃！', '#ff5b52', 22);
+        if (state.playerHp <= 0) endStage(false);
+      }
+    }
+    updateHud();
+  }
+
+  // =========================================================================
+  // 5. MENU, SHOP & CONTROLS
+  // =========================================================================
+  function renderMenu() {
+    document.getElementById('shop-pts').textContent = `所持: ${save.pts.toLocaleString()} pt`;
+    const totalBest = Object.values(save.bestScores).reduce((a, b) => a + b, 0);
+    document.getElementById('total-best').textContent = `TOTAL BEST: ${totalBest.toLocaleString()}`;
+
+    const sg = document.getElementById('shop-grid');
+    sg.innerHTML = '';
+    UPGRADES.forEach(u => {
+      const lv = save.upg[u.id] || 0;
+      const maxed = lv >= u.maxLv;
+      const cost = Math.round(u.baseCost * Math.pow(1.65, lv));
+      const btn = document.createElement('button');
+      btn.className = 'shop-card';
+      btn.disabled = maxed || save.pts < cost;
+      btn.innerHTML = `
+        <div class="shop-title">${u.name}</div>
+        <div class="shop-lv">Lv.${lv} / ${u.maxLv}</div>
+        <div style="font-size:10px;color:var(--muted);">${u.desc}</div>
+        <div class="shop-cost">${maxed ? 'MAX' : `${cost} pt`}</div>
+      `;
+      btn.addEventListener('click', () => {
+        if (maxed || save.pts < cost) return;
+        audio.init(); audio.victory();
+        save.pts -= cost;
+        save.upg[u.id] = lv + 1;
+        persistSave();
+        renderMenu();
+      });
+      sg.appendChild(btn);
+    });
+
+    const sl = document.getElementById('stage-list');
+    sl.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const locked = idx > save.unlockedStage;
+      const best = save.bestScores[st.id] || 0;
+      const rk = save.bestRanks[st.id] || (locked ? 'LOCKED' : 'NEW');
+      const btn = document.createElement('button');
+      btn.className = `stage-item${locked ? ' locked' : ''}`;
+      btn.innerHTML = `
+        <div>
+          <div class="stage-name">${st.title}</div>
+          <div class="stage-sub">${st.boss}（HP ${st.hp} / 報酬 ${st.reward}pt〜）</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="stage-rank">${rk}</div>
+          <div style="font-size:10px;color:var(--muted);">${best ? best.toLocaleString() : '—'}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => { if (!locked) startStage(idx); });
+      sl.appendChild(btn);
+    });
+  }
+
+  document.getElementById('crash-btn').addEventListener('click', crashCymbals);
+  canvas.addEventListener('pointerdown', crashCymbals);
+  window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); crashCymbals(); } });
+  document.getElementById('btn-menu').addEventListener('click', () => {
+    state.playing = false;
+    renderMenu();
+    document.getElementById('menu-overlay').classList.remove('hidden');
+  });
+  const soundBtn = document.getElementById('btn-sound');
+  soundBtn.addEventListener('click', () => soundBtn.classList.toggle('active', audio.toggle()));
+
+  // =========================================================================
+  // 6. 3D CONCERT HALL RENDERER
+  // =========================================================================
+  const vpMat = M4.create(), projMat = M4.create(), viewMat = M4.create(), mMat = M4.create();
+  const draws = [];
+  function q(mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat) {
+    draws.push({ mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, mat });
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener('resize', resize); resize();
+
+  let last = performance.now();
+  function render(now) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    state.time += dt;
+    stepGame(dt);
+
+    const t = state.time;
+    const sx = (Math.random()-0.5)*state.shake, sy = (Math.random()-0.5)*state.shake;
+    const camPos = [sx, 2.25 + sy, 6.2];
+    M4.perspective(projMat, 0.72, canvas.width / Math.max(1, canvas.height), 0.15, 60);
+    M4.lookAt(viewMat, camPos, [0, 1.55, -2.5], [0, 1, 0]);
+    M4.multiply(vpMat, projMat, viewMat);
+
+    draws.length = 0;
+    // Concert Hall Stage Floor & Warm Acoustic Wood Panels + Pipe Organ Pipes
+    q(MESH.box, 0, -0.15, -2, 0,0,0, 24, 0.3, 20, [0.46, 0.30, 0.19, 1], [0.5, 0.1, 0, 1]);
+    q(MESH.box, 0, 5.5, -9.5, 0,0,0, 24, 12, 0.4, [0.30, 0.18, 0.12, 1], [0.7, 0, 0, 0]);
+    for (let p = -6; p <= 6; p++) {
+      const h = 5.5 - Math.abs(p) * 0.35;
+      q(MESH.cyl, p * 0.85, 3.8, -9.0, 0,0,0, 0.22, h, 0.22, [0.85, 0.72, 0.40, 1], [0.2, 0.5, 0.05, 0]);
+    }
+
+    // Orchestra Musicians
+    for (const m of state.musicians) {
+      const y = m.jump * 0.45;
+      q(MESH.cyl, m.x, 0.7 + y, m.z, 0,0,0, 0.24, 1.1, 0.24, [0.11, 0.10, 0.12, 1], [0.7, 0, 0, 0]);
+      q(MESH.sphere, m.x, 1.48 + y, m.z, 0,0,0, 0.24, 0.25, 0.24, [0.94, 0.80, 0.68, 1], [0.6, 0, 0, 0]);
+      // Violin/Cello wood silhouette
+      q(MESH.box, m.x + 0.28, 1.05 + y, m.z + 0.25, 0, 0.3, Math.sin(t * 5 + m.phase) * 0.2, 0.18, 0.55, 0.08, [0.62, 0.30, 0.14, 1], [0.4, 0.2, 0, 0]);
+    }
+
+    // Boss Conductor on Red Velvet Podium at z = -2.2
+    const bZ = -2.2 - state.bossFlinch * 0.45;
+    const bShiver = state.bossHp < state.bossMaxHp * 0.35 ? Math.sin(t * 40) * 0.05 : 0;
+    q(MESH.box, 0, 0.25, -2.2, 0,0,0, 1.8, 0.5, 1.4, [0.55, 0.12, 0.14, 1], [0.75, 0, 0, 0]);
+    q(MESH.cyl, bShiver, 1.35, bZ, state.bossFlinch * 0.3, 0, 0, 0.36, 1.4, 0.32, [0.09, 0.09, 0.11, 1], [0.65, 0.1, 0, 0]);
+    q(MESH.sphere, bShiver, 2.38, bZ, 0, 0, 0, 0.34, 0.36, 0.34, [0.96, 0.80, 0.68, 1], [0.55, 0.1, 0, 0]);
+    // Wild conductor hair
+    q(MESH.sphere, bShiver, 2.55, bZ - 0.06, 0, 0, 0, 0.38, 0.26, 0.36, [0.85, 0.85, 0.86, 1], [0.6, 0.1, 0, 0]);
+    // Waving arms
+    const wave = Math.sin(t * 6.5) * 0.8;
+    q(MESH.cyl, -0.58 + bShiver, 1.85, bZ + 0.25, -1.2 + wave, 0, 0.4, 0.10, 0.85, 0.10, [0.1, 0.1, 0.12, 1], [0.6, 0, 0, 0]);
+    q(MESH.cyl,  0.58 + bShiver, 1.85, bZ + 0.25, -1.2 - wave, 0, -0.4, 0.10, 0.85, 0.10, [0.1, 0.1, 0.12, 1], [0.6, 0, 0, 0]);
+
+    // Flying Conductor Batons (glowing red when incoming, green when parried!)
+    for (const b of state.batons) {
+      const col = b.reflected ? [0.42, 0.98, 0.65, 1] : [1.0, 0.26, 0.22, 1];
+      q(MESH.cyl, b.x, b.y, b.z, b.rot, 0.4, b.rot * 0.7, 0.055, 0.95, 0.055, col, [0.2, 0.5, 0.9, 0]);
+    }
+
+    // Foreground Left & Right Brass Cymbals (Player's hands!)
+    const cScale = 0.78 + save.upg.power * 0.07;
+    const sep = 1.05 - state.cymbalClap * 0.98;
+    const glow = state.tension >= 0.72 ? 0.25 : 0.04;
+    q(MESH.cymbal, -sep, 1.38, 4.45, 0.2, 0, -1.42 + state.cymbalClap * 0.14, cScale, cScale, cScale, [0.92, 0.74, 0.30, 1], [0.14, 0.7, glow, 0]);
+    q(MESH.cymbal,  sep, 1.38, 4.45, 0.2, 0,  1.42 - state.cymbalClap * 0.14, cScale, cScale, cScale, [0.92, 0.74, 0.30, 1], [0.14, 0.7, glow, 0]);
+
+    // Draw
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.12, 0.09, 0.07, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(loc.uVP, false, vpMat);
+    gl.uniform3fv(loc.uCamPos, camPos);
+    gl.uniform3fv(loc.uLightPos, [3.0, 8.5, 4.0]);
+
+    for (const it of draws) {
+      M4.compose(mMat, it.tx, it.ty, it.tz, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz);
+      gl.uniformMatrix4fv(loc.uModel, false, mMat);
+      gl.uniform4fv(loc.uColor, it.col);
+      gl.uniform4fv(loc.uMat, it.mat);
+      gl.bindVertexArray(it.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
+  renderMenu();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
