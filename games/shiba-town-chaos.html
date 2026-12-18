@@ -155,6 +155,27 @@
     .act-btn { min-width: 58px; height: 42px; padding: 0 8px; font-size: 11px; }
   }
 </style>
+
+<style>
+/* Short-screen fix: keep start/result cards scrollable so the CTA is always reachable */
+.intro-overlay, .overlay {
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
+}
+.intro-card, .modal {
+  max-height: calc(100dvh - 32px) !important;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+@media (max-height: 520px) {
+  .intro-overlay, .overlay { padding: 10px !important; }
+  .intro-card, .modal { max-height: calc(100dvh - 20px) !important; padding: 16px !important; }
+}
+</style>
 </head>
 <body>
 
