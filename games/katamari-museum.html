@@ -21,7 +21,7 @@
     background: #1b1814; color: var(--ivory);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
   }
-  #gl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   #gl-canvas:active { cursor: grabbing; }
 
   .hud {
@@ -599,6 +599,9 @@
     lx = e.clientX; ly = e.clientY;
   });
   window.addEventListener('pointerup', () => { orbiting = false; });
+  window.addEventListener('pointercancel', () => { orbiting = false; });
+  window.addEventListener('blur', () => { clearKeys(); orbiting = false; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearKeys(); orbiting = false; } });
 
   document.querySelectorAll('.pad-btn[data-key], .act-btn[data-key]').forEach(btn => {
     const code = btn.dataset.key;

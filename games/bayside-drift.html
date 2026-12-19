@@ -365,6 +365,7 @@
       el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
     });
   }
+  function clearKeys() { for (const k in keys) keys[k] = false; syncPadUI(); }
   window.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     keys[e.code] = true;
@@ -372,6 +373,8 @@
     syncPadUI();
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
+  window.addEventListener('blur', clearKeys);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
 
   const RAMPS = [
     { x:  0, z: -12, w: 6.5, l: 10, h: 3.4, dir: 'N' },
