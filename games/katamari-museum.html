@@ -362,8 +362,10 @@
       el.classList.toggle('active', !!(keys[k] || (alt && keys[alt])));
     });
   }
+  function clearKeys() { for (const k in keys) keys[k] = false; syncPadUI(); }
   window.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    if (state.paused) return; // 図鑑・強化メニュー表示中はキー入力を受け付けない
     keys[e.code] = true;
     if (e.code === 'Space') doDashJump();
     syncPadUI();
@@ -371,7 +373,7 @@
   window.addEventListener('keyup', e => { keys[e.code] = false; syncPadUI(); });
 
   const state = {
-    started: false, timedMode: false, timeLeft: 120, time: 0,
+    started: false, paused: true, timedMode: false, timeLeft: 120, time: 0,
     score: 0, absorbedCount: 0, tierNotified: 0, trauma: 0,
     ball: { x: 0, y: 0.275, z: 10, vx: 0, vy: 0, vz: 0, rad: 0.275, q: [0, 0, 0, 1], grounded: true, dashCD: 0 },
     camYaw: 0, camPitch: 0.36, camDist: 5.5,
@@ -452,7 +454,7 @@
   }
 
   function doDashJump() {
-    if (!state.started || state.ball.dashCD > 0) return;
+    if (!state.started || state.paused || state.ball.dashCD > 0) return;
     const b = state.ball;
     b.dashCD = Math.max(0.45, 1.0 - save.upg.dash * 0.1);
     const spd = Math.hypot(b.vx, b.vz);
@@ -471,10 +473,13 @@
     }
     state.trauma = Math.max(0, state.trauma - dt * 1.4);
 
+    // メニュー（図鑑・強化）表示中はタイマー・移動・吸着を止める
+    if (state.paused) return;
+
     if (state.started && state.timedMode && state.timeLeft > 0) {
       state.timeLeft -= dt;
       if (state.timeLeft <= 0) {
-        state.timeLeft = 0; state.started = false;
+        state.timeLeft = 0; state.started = false; state.paused = true; clearKeys();
         showToast(`タイムアップ！最終サイズ ${(state.ball.rad*2).toFixed(2)}m！`);
         renderShopAndDex(); document.getElementById('intro-overlay').classList.remove('hidden');
       }
@@ -615,10 +620,11 @@
     document.getElementById('mode-endless').classList.remove('active'); e.currentTarget.blur();
   });
   document.getElementById('start-btn').addEventListener('click', e => {
-    audio.init(); state.started = true;
+    audio.init(); state.started = true; state.paused = false; clearKeys();
     document.getElementById('intro-overlay').classList.add('hidden'); updateHud(); e.currentTarget.blur();
   });
   document.getElementById('btn-menu').addEventListener('click', e => {
+    state.paused = true; clearKeys();
     renderShopAndDex(); document.getElementById('intro-overlay').classList.remove('hidden'); e.currentTarget.blur();
   });
   document.getElementById('btn-reset').addEventListener('click', e => { audio.init(); spawnWorld(); e.currentTarget.blur(); });
